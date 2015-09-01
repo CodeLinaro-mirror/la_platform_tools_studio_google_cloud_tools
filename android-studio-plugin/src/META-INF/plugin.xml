@@ -38,13 +38,13 @@
     <action id="GoogleCloudTools.SampleImport"
             class="com.google.gct.idea.samples.SampleImportAction"
             text="Import Sample...">
-      <add-to-group group-id="OpenProjectGroup" relative-to-action="ImportModule" anchor="after"/>
+      <add-to-group group-id="NewProjectOrModuleGroup" relative-to-action="ImportModule" anchor="after"/>
     </action>
     <action id="WelcomeScreen.GoogleCloudTools.SampleImport"
             class="com.google.gct.idea.samples.SampleImportAction"
             text="Import an Android code sample"
             icon="/icons/sampleImport.png">
-      <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.GetFromVcs" anchor="before"/>
+      <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.ImportProject" anchor="after"/>
     </action>
   </actions>
 
