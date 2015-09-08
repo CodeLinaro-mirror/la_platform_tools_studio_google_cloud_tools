@@ -90,6 +90,14 @@ public class GoogleLoginUtils {
           //requires a logged in state.
           LOG.warn("Error retrieving user information.", e);
         }
+        catch (Throwable e) {
+          // Some other unexpected error related to JRE setup, e.g.
+          // java.lang.NoClassDefFoundError: Could not initialize class javax.crypto.SunJCE_b
+          //     at javax.crypto.KeyGenerator.a(DashoA13*..)
+          //     ....
+          // See http://b.android.com/149270 for more.
+          LOG.warn("Error retrieving user information.", e);
+        }
 
         if (userInfo != null && userInfo.getId() != null) {
           callback.setProperty(userInfo);
