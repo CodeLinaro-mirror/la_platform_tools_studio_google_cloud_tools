@@ -102,6 +102,10 @@ public final class GithubRepoContents {
         if (e != null) {
           throw e;
         }
+        if (outcome.isCancelled()) {
+          returnValue.cancelled = true;
+          return returnValue;
+        }
         ZipUtil.unzip(ProgressManager.getInstance().getProgressIndicator(), unzippedDir, outputFile, null, null, true);
       }
       catch (Exception e) {
@@ -149,6 +153,7 @@ public final class GithubRepoContents {
   private File rootFolder;
   private List<File> sampleRoots;
   private String errorMessage;
+  private boolean cancelled = false;
 
   /**
    * Use {@link #download(Project, String, String, File)} instead.
@@ -178,6 +183,10 @@ public final class GithubRepoContents {
    */
   public List<File> getSampleRoots() {
     return sampleRoots;
+  }
+
+  public boolean isCancelled() {
+    return cancelled;
   }
 
 }

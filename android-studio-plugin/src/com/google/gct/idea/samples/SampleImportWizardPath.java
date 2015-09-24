@@ -108,9 +108,14 @@ public class SampleImportWizardPath extends DynamicWizardPath {
 
     GithubRepoContents downloadResult = GithubRepoContents.download(project, url, null, null);
 
+    if (downloadResult.isCancelled()) {
+      LOG.info("Sample download cancelled by user");
+      return false;
+    }
+
     String errorMessage = downloadResult.getErrorMessage();
     if (errorMessage != null) {
-      LOG.error(errorMessage);
+      LOG.warn(errorMessage);
       Messages.showErrorDialog(errorMessage, GctBundle.message("sample.import.error.title"));
       return false;
     }
