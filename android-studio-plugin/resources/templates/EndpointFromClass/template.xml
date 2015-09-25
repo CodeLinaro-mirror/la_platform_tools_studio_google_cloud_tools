@@ -16,7 +16,7 @@
   -->
 <template
     format="5"
-    revision="1"
+    revision="2"
     name="Endpoints Class Generation"
     description="Creates a rudimentary Endpoint class">
 
