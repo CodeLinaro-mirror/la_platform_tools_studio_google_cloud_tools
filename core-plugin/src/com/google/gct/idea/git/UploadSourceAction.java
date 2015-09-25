@@ -16,10 +16,10 @@
 package com.google.gct.idea.git;
 
 import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.idea.util.GctTracking;
 import com.google.gct.login.CredentialedUser;
+import com.google.gct.login.stats.UsageTrackerService;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.notification.NotificationListener;
 import com.intellij.openapi.actionSystem.*;
@@ -455,7 +455,7 @@ public class UploadSourceAction extends DumbAwareAction {
       handler.endOptions();
       handler.run();
 
-      VcsFileUtil.refreshFiles(project, modified);
+      VcsFileUtil.markFilesDirty(project, modified);
     }
     catch (final VcsException e) {
       LOG.warn(e);

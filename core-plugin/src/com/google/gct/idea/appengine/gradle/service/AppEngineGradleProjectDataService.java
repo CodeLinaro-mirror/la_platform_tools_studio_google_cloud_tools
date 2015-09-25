@@ -38,13 +38,17 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.externalSystem.model.DataNode;
 import com.intellij.openapi.externalSystem.model.Key;
 import com.intellij.openapi.externalSystem.model.ProjectKeys;
+import com.intellij.openapi.externalSystem.model.project.ProjectData;
+import com.intellij.openapi.externalSystem.service.project.IdeModifiableModelsProvider;
 import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataService;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.MessageType;
 
+import com.intellij.openapi.util.Computable;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
@@ -67,10 +71,21 @@ public class AppEngineGradleProjectDataService implements ProjectDataService<Ide
     return IDE_APP_ENGINE_PROJECT;
   }
 
+  @NotNull
+  @Override
+  public Computable<Collection<Void>> computeOrphanData(@NotNull Collection<DataNode<IdeaAppEngineProject>> toImport,
+                                                        @NotNull ProjectData projectData,
+                                                        @NotNull Project project,
+                                                        @NotNull IdeModifiableModelsProvider modelsProvider) {
+    throw new RuntimeException("Not yet implemented");
+  }
+
   /** Add facet to App Engine module on imported modules */
   @Override
   public void importData(@NotNull final Collection<DataNode<IdeaAppEngineProject>> toImport,
-                         @NotNull final Project project, boolean synchronous) {
+                         @Nullable ProjectData projectData,
+                         @NotNull final Project project,
+                         @NotNull IdeModifiableModelsProvider modelsProvider) {
     if (toImport.isEmpty()) {
       return;
     }
@@ -109,7 +124,11 @@ public class AppEngineGradleProjectDataService implements ProjectDataService<Ide
   }
 
   @Override
-  public void removeData(@NotNull Collection<? extends Void> toRemove, @NotNull Project project, boolean synchronous) {
+  public void removeData(@NotNull Computable<Collection<Void>> toRemove,
+                         @NotNull Collection<DataNode<IdeaAppEngineProject>> toIgnore,
+                         @NotNull ProjectData projectData,
+                         @NotNull Project project,
+                         @NotNull IdeModifiableModelsProvider modelsProvider) {
 
   }
 
