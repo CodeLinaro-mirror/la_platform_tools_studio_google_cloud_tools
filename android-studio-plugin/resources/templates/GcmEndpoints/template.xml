@@ -15,7 +15,7 @@
   ~ limitations under the License.
   -->
 <template
-    format="4"
+    format="5"
     revision="1"
     name="App Engine Backend with Google Cloud Messaging"
     description="Creates a backend module which uses Google Cloud Messaging (GCM) to send

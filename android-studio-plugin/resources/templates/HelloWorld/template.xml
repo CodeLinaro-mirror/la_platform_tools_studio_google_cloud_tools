@@ -15,7 +15,7 @@
   ~ limitations under the License.
   -->
 <template
-    format="4"
+    format="5"
     revision="1"
     name="App Engine Java Servlet Module"
     description="Creates the simplest example of an App Engine backend module containing a Java servlet.

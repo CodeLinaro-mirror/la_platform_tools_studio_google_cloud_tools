@@ -15,7 +15,7 @@
   ~ limitations under the License.
   -->
 <template
-    format="4"
+    format="5"
     revision="1"
     name="App Engine Java Endpoints Module"
     description="Creates an App Engine backend module which uses Cloud Endpoints to convert
