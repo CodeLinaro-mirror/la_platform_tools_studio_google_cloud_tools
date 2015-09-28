@@ -16,7 +16,7 @@
   -->
 <template
     format="5"
-    revision="1"
+    revision="2"
     name="App Engine Java Endpoints Module"
     description="Creates an App Engine backend module which uses Cloud Endpoints to convert
     very simple server-side Java code annotations into a RESTful backend API.&lt;br&gt;&lt;br&gt;

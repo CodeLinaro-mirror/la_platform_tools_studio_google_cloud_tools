@@ -16,7 +16,7 @@
   -->
 <template
     format="5"
-    revision="1"
+    revision="2"
     name="App Engine Backend with Google Cloud Messaging"
     description="Creates a backend module which uses Google Cloud Messaging (GCM) to send
     push notifications from your server to your user's Android devices. The GCM service

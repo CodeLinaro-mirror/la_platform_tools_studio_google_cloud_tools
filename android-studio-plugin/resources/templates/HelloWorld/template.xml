@@ -16,7 +16,7 @@
   -->
 <template
     format="5"
-    revision="1"
+    revision="2"
     name="App Engine Java Servlet Module"
     description="Creates the simplest example of an App Engine backend module containing a Java servlet.
     This module contains the smallest amount of boilerplate code, which makes it perfect for setting up
