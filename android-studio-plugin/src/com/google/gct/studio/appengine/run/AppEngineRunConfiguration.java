@@ -303,7 +303,7 @@ public class AppEngineRunConfiguration extends ModuleBasedConfiguration<JavaRunC
       }
 
       //TODO : allow selectable alternate jre
-      params.setJdk(JavaParameters.getModuleJdk(appEngineModule));
+      params.setJdk(JavaParameters.getValidJdkToRunModule(appEngineModule, false));
 
       UsageTrackerService.getInstance()
         .trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.RUN, configuration.isSyncWithGradle() ? "sync" : "custom", null);
