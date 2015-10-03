@@ -18,10 +18,8 @@ package com.google.gct.idea.appengine.wizard;
 
 import com.android.builder.model.SourceProvider;
 import com.android.tools.idea.gradle.invoker.GradleInvoker;
-import com.android.tools.idea.templates.KeystoreUtils;
-import com.android.tools.idea.templates.Template;
-import com.android.tools.idea.templates.TemplateMetadata;
-import com.android.tools.idea.templates.TemplateUtils;
+import com.android.tools.idea.templates.*;
+import com.android.tools.idea.templates.recipe.RenderingContext;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
@@ -105,11 +103,13 @@ public final class CloudModuleUtils {
     final Template template = Template.createFromPath(templateFile);
 
     final List<File> allFilesToOpen = Lists.newArrayList();
-    template.render(projectRoot, moduleRoot, replacementMap, project);
+    RenderingContext context = RenderingContext.Builder.newContext(template, project).withParams(replacementMap)
+      .withOutputRoot(projectRoot).withModuleRoot(moduleRoot).build();
+    template.render(context);
 
     UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.WIZARD, templateFile.getName(), null);
 
-    allFilesToOpen.addAll(template.getFilesToOpen());
+    allFilesToOpen.addAll(context.getFilesToOpen());
 
     ApplicationManager.getApplication().runReadAction(new Runnable() {
       @Override
@@ -130,8 +130,10 @@ public final class CloudModuleUtils {
           @Override
           public void run() {
             if (clientModule != null) {
-              patchClientModule(clientModule, clientTemplate, replacementMap, project);
-              allFilesToOpen.addAll(clientTemplate.getFilesToOpen());
+              RenderingContext context = patchClientModule(clientModule, clientTemplate, replacementMap, project);
+              if (context != null) {
+                allFilesToOpen.addAll(context.getFilesToOpen());
+              }
             }
             TemplateUtils.openEditors(project, allFilesToOpen, true);
           }
@@ -168,19 +170,23 @@ public final class CloudModuleUtils {
     }
   }
 
-  private static void patchClientModule(Module clientModule, Template clientTemplate, Map<String, Object> replacementMap, Project project) {
+  private static RenderingContext patchClientModule(Module clientModule, Template clientTemplate, Map<String, Object> replacementMap, Project project) {
     final AndroidFacet facet = AndroidFacet.getInstance(clientModule);
     final VirtualFile targetFolder = findTargetContentRoot(clientModule);
-    if (targetFolder != null && facet != null) {
-      final String backendModulePath = (String)replacementMap.get(TemplateMetadata.ATTR_PROJECT_OUT);
-      replacementMap.put(ATTR_SERVER_MODULE_PATH, FileUtil.getRelativePath(targetFolder.getPath(), backendModulePath, '/'));
-      replacementMap.put(TemplateMetadata.ATTR_PROJECT_OUT, targetFolder.getPath());
-      final List<SourceProvider> sourceProviders =
-        IdeaSourceProvider.getSourceProvidersForFile(facet, targetFolder, facet.getMainSourceProvider());
-      replacementMap.put(TemplateMetadata.ATTR_MANIFEST_DIR, sourceProviders.get(0).getManifestFile().getParentFile().getPath());
-      final File clientContentRoot = new File(targetFolder.getPath());
-      clientTemplate.render(clientContentRoot, clientContentRoot, replacementMap, project);
+    if (targetFolder == null || facet == null) {
+      return null;
     }
+    final String backendModulePath = (String)replacementMap.get(TemplateMetadata.ATTR_PROJECT_OUT);
+    replacementMap.put(ATTR_SERVER_MODULE_PATH, FileUtil.getRelativePath(targetFolder.getPath(), backendModulePath, '/'));
+    replacementMap.put(TemplateMetadata.ATTR_PROJECT_OUT, targetFolder.getPath());
+    final List<SourceProvider> sourceProviders =
+      IdeaSourceProvider.getSourceProvidersForFile(facet, targetFolder, facet.getMainSourceProvider());
+    replacementMap.put(TemplateMetadata.ATTR_MANIFEST_DIR, sourceProviders.get(0).getManifestFile().getParentFile().getPath());
+    final File clientContentRoot = new File(targetFolder.getPath());
+    RenderingContext context = RenderingContext.Builder.newContext(clientTemplate, project).withParams(replacementMap)
+      .withOutputRoot(clientContentRoot).withModuleRoot(clientContentRoot).build();
+    clientTemplate.render(context);
+    return context;
   }
 
   @Nullable
@@ -221,4 +227,3 @@ public final class CloudModuleUtils {
     // This utility class should not be instantiated.
   }
 }
-
