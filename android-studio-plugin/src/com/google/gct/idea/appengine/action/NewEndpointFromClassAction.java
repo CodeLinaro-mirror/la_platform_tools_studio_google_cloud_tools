@@ -21,10 +21,8 @@ import com.android.tools.idea.gradle.parser.Dependency;
 import com.android.tools.idea.gradle.parser.GradleBuildFile;
 import com.android.tools.idea.gradle.project.GradleProjectImporter;
 import com.android.tools.idea.gradle.util.GradleUtil;
-import com.android.tools.idea.templates.Parameter;
-import com.android.tools.idea.templates.Template;
-import com.android.tools.idea.templates.TemplateMetadata;
-import com.android.tools.idea.templates.TemplateUtils;
+import com.android.tools.idea.templates.*;
+import com.android.tools.idea.templates.recipe.RenderingContext;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.gct.idea.appengine.dom.WebApp;
@@ -195,14 +193,14 @@ public class NewEndpointFromClassAction extends AnAction {
    * to include endpoint dependencies if they don't already exist.
    */
   private static void doAction(Project project,
-                        Module module,
-                        String packageName,
-                        String directory,
-                        @NonNls String classType,
-                        boolean isObjectifyEntity,
-                        @Nullable String idType,
-                        @Nullable String idName,
-                        @Nullable String idGetterName) {
+                               Module module,
+                               String packageName,
+                               String directory,
+                               @NonNls String classType,
+                               boolean isObjectifyEntity,
+                               @Nullable String idType,
+                               @Nullable String idName,
+                               @Nullable String idGetterName) {
     if (classType.isEmpty()) {
       Messages.showErrorDialog(project, "Class object is required for Endpoint generation", ERROR_MESSAGE_TITLE);
       return;
@@ -226,11 +224,11 @@ public class NewEndpointFromClassAction extends AnAction {
     }
 
     final Template template = Template.createFromPath(templateInfo.getFile());
-    final File projectRoot = new File(project.getBasePath());
-    final File moduleRoot = new File(projectRoot, module.getName());
+    File projectRoot = new File(project.getBasePath());
+    File moduleRoot = new File(projectRoot, module.getName());
 
     // Create the replacement map
-    final Map<String, Object> replacementMap = Maps.newHashMap();
+    Map<String, Object> replacementMap = Maps.newHashMap();
     try {
       replacementMap.put(TemplateMetadata.ATTR_PROJECT_OUT, moduleRoot.getCanonicalPath());
     }
@@ -257,10 +255,13 @@ public class NewEndpointFromClassAction extends AnAction {
     replacementMap.put(CloudModuleUtils.ATTR_ENDPOINTS_OWNER, StringUtil.join(ArrayUtil.reverseArray(packageName.split("\\.")), "."));
     replacementMap.put(CloudModuleUtils.ATTR_ENDPOINTS_PACKAGE, "");
 
+    final RenderingContext context = RenderingContext.Builder.newContext(template, project).withParams(replacementMap)
+      .withOutputRoot(projectRoot).withModuleRoot(moduleRoot).build();
+
     ApplicationManager.getApplication().runWriteAction(new Runnable() {
       @Override
       public void run() {
-        template.render(projectRoot, moduleRoot, replacementMap);
+        template.render(context);
       }
     });
 
@@ -298,7 +299,7 @@ public class NewEndpointFromClassAction extends AnAction {
       }, "Update App Engine web.xml", null);
     }
 
-      String result = validateWebXml(webApp);
+    String result = validateWebXml(webApp);
     if (result != null) {
       Messages.showErrorDialog(result, ERROR_MESSAGE_TITLE);
       return;
