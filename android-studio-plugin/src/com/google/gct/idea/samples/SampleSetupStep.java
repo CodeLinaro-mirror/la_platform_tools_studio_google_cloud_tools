@@ -15,10 +15,10 @@
  */
 package com.google.gct.idea.samples;
 
-import com.android.tools.idea.npw.NewProjectWizardState;
 import com.android.tools.idea.npw.WizardUtils;
 import com.android.tools.idea.wizard.dynamic.DynamicWizardStepWithHeaderAndDescription;
 import com.android.tools.idea.wizard.dynamic.ScopedStateStore;
+import com.android.tools.idea.wizard.dynamic.ScopedStateStore.Key;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.google.gct.idea.util.GctBundle;
 import com.intellij.openapi.Disposable;
@@ -29,18 +29,12 @@ import com.intellij.ui.HyperlinkLabel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.JComponent;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
+import javax.swing.*;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 
-import static com.google.gct.idea.samples.SampleImportWizardPath.SAMPLE_NAME;
-import static com.google.gct.idea.samples.SampleImportWizardPath.SAMPLE_DIR;
-import static com.google.gct.idea.samples.SampleImportWizardPath.SAMPLE_KEY;
-import static com.google.gct.idea.samples.SampleImportWizardPath.SAMPLE_URL;
-import static com.android.tools.idea.wizard.dynamic.ScopedStateStore.Key;
+import static com.google.gct.idea.samples.SampleImportWizardPath.*;
 
 /**
  * SampleSetupStep is the second/final page in the Sample Import wizard that sets project/module name, location, and other project-global
@@ -93,8 +87,8 @@ public class SampleSetupStep extends DynamicWizardStepWithHeaderAndDescription {
     return name;
   }
 
-  private static File getFileLocation(String projectName){
-    return new File(NewProjectWizardState.getProjectFileDirectory(), projectName.replaceAll("[^a-zA-Z0-9_\\-.]", ""));
+  private static File getFileLocation(String projectName) {
+    return new File(WizardUtils.getProjectLocationParent(), projectName.replaceAll("[^a-zA-Z0-9_\\-.]", ""));
   }
 
   @Override
