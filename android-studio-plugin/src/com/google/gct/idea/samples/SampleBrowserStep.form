@@ -63,13 +63,13 @@
                 <properties/>
                 <border type="none"/>
                 <children>
-                  <component id="f6278" class="javax.swing.JEditorPane" binding="myDescriptionLabel">
+                  <component id="1772d" class="com.intellij.ui.components.JBLabel" binding="myDescriptionLabel">
                     <constraints>
                       <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
                     </constraints>
                     <properties>
-                      <contentType value="text/html" noi18n="true"/>
-                      <editable value="false"/>
+                      <verticalAlignment value="1"/>
+                      <verticalTextPosition value="1"/>
                     </properties>
                   </component>
                   <component id="69a7a" class="com.intellij.ui.HyperlinkLabel" binding="myUrlField">

@@ -56,7 +56,7 @@ public class SampleBrowserStep extends DynamicWizardStepWithHeaderAndDescription
   private SampleImportTreeManager mySampleTreeManager;
   private JPanel myPanel;
   private HyperlinkLabel myUrlField;
-  private JEditorPane myDescriptionLabel;
+  private JBLabel myDescriptionLabel;
   private SearchTextField mySearchBox;
   private JPanel myDescriptionPanel;
   private SamplePreviewPanel mySamplePreviewPanel;
@@ -243,8 +243,7 @@ public class SampleBrowserStep extends DynamicWizardStepWithHeaderAndDescription
     }
   }
 
-  @Override
-  protected JEditorPane getDescriptionPane() {
+  protected JLabel getDescriptionLabel() {
     return myDescriptionLabel;
   }
 
@@ -252,10 +251,5 @@ public class SampleBrowserStep extends DynamicWizardStepWithHeaderAndDescription
   @Override
   protected WizardStepHeaderSettings getStepHeader() {
     return WizardStepHeaderSettings.createProductHeader(GctBundle.message("sample.import.title"));
-  }
-
-  @Override
-  protected boolean useHtmlViewer() {
-    return true;
   }
 }
