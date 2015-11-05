@@ -15,6 +15,9 @@
  */
 package com.google.gct.idea.samples;
 
+import com.android.tools.idea.ui.wizard.StudioWizardLayout;
+import com.android.tools.idea.wizard.model.ModelWizard;
+import com.android.tools.idea.wizard.model.ModelWizardDialog;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -29,6 +32,7 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.ui.Messages;
+import org.jetbrains.android.sdk.AndroidSdkUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -71,7 +75,22 @@ public class SampleImportAction extends AnAction {
     }
 
     UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.SAMPLES, "browse", null);
-    SampleImportWizard wizard = new SampleImportWizard(null, sampleList.get());
-    wizard.show();
+
+    if (!AndroidSdkUtils.isAndroidSdkAvailable()) {
+      String title = "SDK problem";
+      String msg =
+        "<html>Your Android SDK is missing or out of date.<br>" +
+        "You can configure your SDK via <b>Configure | Project Defaults | Project Structure | SDKs</b></html>";
+      Messages.showErrorDialog(msg, title);
+      return;
+    }
+
+    ModelWizard.Builder wizardBuilder = new ModelWizard.Builder();
+    SampleModel model = new SampleModel();
+    wizardBuilder.addStep(new SampleBrowserStep(model, sampleList.get()));
+
+    ModelWizard wizard = wizardBuilder.build();
+    ModelWizardDialog dialog = StudioWizardLayout.createDialog(wizard, GctBundle.message("sample.import.title"), null);
+    dialog.show();
   }
 }

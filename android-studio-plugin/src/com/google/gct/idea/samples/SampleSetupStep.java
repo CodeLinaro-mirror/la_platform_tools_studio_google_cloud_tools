@@ -15,64 +15,69 @@
  */
 package com.google.gct.idea.samples;
 
-import com.android.tools.idea.npw.WizardUtils;
-import com.android.tools.idea.wizard.dynamic.DynamicWizardStepWithHeaderAndDescription;
-import com.android.tools.idea.wizard.dynamic.ScopedStateStore;
-import com.android.tools.idea.wizard.dynamic.ScopedStateStore.Key;
+import com.android.repository.io.FileOpUtils;
+import com.android.tools.idea.ui.properties.BindingsManager;
+import com.android.tools.idea.ui.properties.InvalidationListener;
+import com.android.tools.idea.ui.properties.ObservableValue;
+import com.android.tools.idea.ui.properties.core.*;
+import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
+import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
+import com.android.tools.idea.ui.properties.swing.TextProperty;
+import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
+import com.android.tools.idea.ui.wizard.ValidationResult;
+import com.android.tools.idea.ui.wizard.WizardUtils;
+import com.android.tools.idea.wizard.model.ModelWizard;
+import com.android.tools.idea.wizard.model.ModelWizardStep;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.google.gct.idea.util.GctBundle;
-import com.intellij.openapi.Disposable;
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
 import com.intellij.openapi.ui.TextFieldWithBrowseButton;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
+import com.intellij.util.NotNullProducer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import java.io.File;
-import java.util.HashSet;
-import java.util.Set;
-
-import static com.google.gct.idea.samples.SampleImportWizardPath.*;
 
 /**
  * SampleSetupStep is the second/final page in the Sample Import wizard that sets project/module name, location, and other project-global
  * parameters.
  */
-public class SampleSetupStep extends DynamicWizardStepWithHeaderAndDescription {
+public class SampleSetupStep extends ModelWizardStep<SampleModel> {
+
+  private static final String DEFAULT_SAMPLE_NAME = GctBundle.message("sample.default.name");
+
+  private final StudioWizardStepPanel myStudioPanel;
+  private final BindingsManager myBindings = new BindingsManager();
+  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<Sample>();
+  private final StringProperty myProjectName;
+  private final StringProperty myDir;
+  private final ObservableString myNameToPathExpression;
+
   private JTextField myProjectNameField;
   private HyperlinkLabel myUrlField;
   private TextFieldWithBrowseButton myProjectLocationField;
   private JPanel myPanel;
 
-  private static final String DEFAULT_SAMPLE_NAME = GctBundle.message("sample.default.name");
+  @NotNull private String myUrl = "";
 
-  public SampleSetupStep(Disposable parentDisposable) {
-    super(GctBundle.message("sample.setup.title"), GctBundle.message("sample.setup.subtitle"), parentDisposable);
-    setBodyComponent(myPanel);
-  }
+  public SampleSetupStep(@NotNull SampleModel model) {
+    super(model, GctBundle.message("sample.setup.title"));
 
-  @Override
-  public void init() {
-    super.init();
-    myProjectLocationField.addBrowseFolderListener(GctBundle.message("select.project.location"), null, null,
-                                                   FileChooserDescriptorFactory.createSingleFolderDescriptor());
-    String sampleName = getUniqueName(DEFAULT_SAMPLE_NAME);
-    myState.put(SAMPLE_NAME, sampleName);
-    myState.put(SAMPLE_DIR, getFileLocation(sampleName).getAbsolutePath());
-    register(SAMPLE_NAME, myProjectNameField);
-    register(SAMPLE_DIR, myProjectLocationField);
-    register(SAMPLE_URL, myUrlField, new ComponentBinding<String, HyperlinkLabel>() {
+    myProjectName = new TextProperty(myProjectNameField);
+    myDir = new TextProperty(myProjectLocationField.getTextField());
+
+    myStudioPanel = new StudioWizardStepPanel(this, myPanel, GctBundle.message("sample.setup.description"));
+
+    myNameToPathExpression = new StringExpression(myProjectName) {
+      @NotNull
       @Override
-      public void setValue(@Nullable String newValue, @NotNull HyperlinkLabel component) {
-        component.setHyperlinkTarget(newValue);
-        newValue = (newValue == null) ? "" : newValue;
-        component.setHyperlinkText(newValue);
+      public String get() {
+        return getFileLocation(myProjectName.get()).getAbsolutePath();
       }
-    });
-    registerValueDeriver(SAMPLE_NAME, new SampleNameValueDeriver());
-    registerValueDeriver(SAMPLE_DIR, new SampleDirValueDeriver());
+    };
   }
 
   private static String getUniqueName(String projectName) {
@@ -91,79 +96,91 @@ public class SampleSetupStep extends DynamicWizardStepWithHeaderAndDescription {
     return new File(WizardUtils.getProjectLocationParent(), projectName.replaceAll("[^a-zA-Z0-9_\\-.]", ""));
   }
 
-  @Override
-  public boolean validate() {
-    String applicationName = myState.get(SAMPLE_NAME);
-    if (applicationName == null || applicationName.trim().isEmpty()) {
-      setErrorHtml(GctBundle.message("application.name.not.set"));
-      return false;
-    }
-    String sampleDir = myState.get(SAMPLE_DIR);
-    WizardUtils.ValidationResult validationResult = WizardUtils.validateLocation(sampleDir);
-    setErrorHtml(validationResult.isOk() ? "" : validationResult.getFormattedMessage());
-    return !validationResult.isError();
+  /**
+   * Set the URL used by this step, or the empty string if no URL should be shown. This method
+   * should be called before the step is shown.
+   */
+  public void setUrl(@NotNull String url) {
+    myUrl = url;
   }
 
+  @NotNull
   @Override
-  public JComponent getPreferredFocusedComponent() {
+  protected JComponent getComponent() {
+    return myStudioPanel;
+  }
+
+  @Nullable
+  @Override
+  protected JComponent getPreferredFocusComponent() {
     return myProjectNameField;
   }
 
+  @Override
+  protected void onWizardStarting(@NotNull ModelWizard.Facade wizard) {
+    myProjectLocationField.addBrowseFolderListener(GctBundle.message("select.project.location"), null, null,
+                                                   FileChooserDescriptorFactory.createSingleFolderDescriptor());
+
+    myBindings.bind(myProjectName, new FromOptionalExpression<Sample, String>("", mySample) {
+      @Override
+      @NotNull
+      protected String transform(@NotNull Sample sample) {
+        String name = sample.getTitle();
+        return getUniqueName(StringUtil.isEmpty(name) ? DEFAULT_SAMPLE_NAME : name);
+      }
+    });
+
+    final BoolProperty isNameDirSynced = new BoolValueProperty(true);
+    myDir.addListener(new InvalidationListener() {
+      @Override
+      protected void onInvalidated(@NotNull ObservableValue<?> sender) {
+        isNameDirSynced.set(myDir.get().equals(myNameToPathExpression.get()));
+      }
+    });
+    myBindings.bind(myDir, myNameToPathExpression, isNameDirSynced);
+
+    myStudioPanel.registerErrorValidator(myProjectName, new NotNullProducer<String>() {
+      @NotNull
+      @Override
+      public String produce() {
+        return (myProjectName.get().trim().isEmpty() ? GctBundle.message("application.name.not.set") : "");
+      }
+    });
+
+    myStudioPanel.registerValidator(myDir, new NotNullProducer<ValidationResult>() {
+      @NotNull
+      @Override
+      public ValidationResult produce() {
+        return ValidationResult.validateLocation(myDir.get(), FileOpUtils.create());
+      }
+    });
+  }
+
+  @Override
+  protected void onEnter() {
+    mySample.setNullableValue(getModel().getSample());
+
+    myUrlField.setHyperlinkTarget(myUrl);
+    myUrlField.setHyperlinkText(myUrl);
+
+    myDir.set(myNameToPathExpression.get());
+  }
+
   @NotNull
   @Override
-  public String getStepName() {
-    return GctBundle.message("sample.setup.title");
+  protected ObservableBool canProceed() {
+    return myStudioPanel.hasErrors().not();
   }
 
-  private static class SampleNameValueDeriver extends ValueDeriver<String> {
-    @Override
-    public boolean respectUserEdits() {
-      return false;
-    }
-
-    @Nullable
-    @Override
-    public Set<Key<?>> getTriggerKeys() {
-      Set<Key<?>> filterKeys = new HashSet<Key<?>>(1);
-      filterKeys.add(SAMPLE_KEY);
-      return filterKeys;
-    }
-
-    @Nullable
-    @Override
-    public String deriveValue(@NotNull ScopedStateStore state, Key changedKey, @Nullable String currentValue) {
-      Sample sample = state.get(SAMPLE_KEY);
-      if (sample == null) {
-        return "";
-      }
-      String sampleName = sample.getTitle();
-      return getUniqueName(StringUtil.isEmpty(sampleName) ? DEFAULT_SAMPLE_NAME : sampleName);
-    }
-  }
-
-  private static class SampleDirValueDeriver extends ValueDeriver<String> {
-    @Nullable
-    @Override
-    public Set<Key<?>> getTriggerKeys() {
-      Set<Key<?>> filterKeys = new HashSet<Key<?>>(1);
-      filterKeys.add(SAMPLE_NAME);
-      return filterKeys;
-    }
-
-    @Nullable
-    @Override
-    public String deriveValue(@NotNull ScopedStateStore state, Key changedKey, @Nullable String currentValue) {
-      String name = state.get(SAMPLE_NAME);
-      if (name == null) {
-        return "";
-      }
-      return getFileLocation(name).getAbsolutePath();
-    }
-  }
-
-  @NotNull
   @Override
-  protected WizardStepHeaderSettings getStepHeader() {
-    return WizardStepHeaderSettings.createProductHeader(GctBundle.message("sample.import.title"));
+  protected void onProceeding() {
+    getModel().setProjectName(myProjectName.get());
+    getModel().setDir(new File(myDir.get()));
   }
+
+  @Override
+  public void dispose() {
+    myBindings.releaseAll();
+  }
+
 }
