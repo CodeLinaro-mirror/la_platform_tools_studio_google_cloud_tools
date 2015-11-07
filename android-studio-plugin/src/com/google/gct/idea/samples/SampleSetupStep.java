@@ -51,7 +51,6 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
 
   private final StudioWizardStepPanel myStudioPanel;
   private final BindingsManager myBindings = new BindingsManager();
-  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<Sample>();
   private final StringProperty myProjectName;
   private final StringProperty myDir;
   private final ObservableString myNameToPathExpression;
@@ -121,7 +120,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     myProjectLocationField.addBrowseFolderListener(GctBundle.message("select.project.location"), null, null,
                                                    FileChooserDescriptorFactory.createSingleFolderDescriptor());
 
-    myBindings.bind(myProjectName, new FromOptionalExpression<Sample, String>("", mySample) {
+    myBindings.bind(myProjectName, new FromOptionalExpression<Sample, String>("", getModel().sample()) {
       @Override
       @NotNull
       protected String transform(@NotNull Sample sample) {
@@ -158,8 +157,6 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
 
   @Override
   protected void onEnter() {
-    mySample.setNullableValue(getModel().getSample());
-
     myUrlField.setHyperlinkTarget(myUrl);
     myUrlField.setHyperlinkText(myUrl);
 
@@ -174,8 +171,10 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
 
   @Override
   protected void onProceeding() {
-    getModel().setProjectName(myProjectName.get());
-    getModel().setDir(new File(myDir.get()));
+    // We could have bound to these properties directly, but that spawns a lot of unnecessary
+    // intermediate objects (Optionals and Files), so we just set directly here instead.
+    getModel().projectName().setValue(myProjectName.get());
+    getModel().dir().setValue(new File(myDir.get()));
   }
 
   @Override

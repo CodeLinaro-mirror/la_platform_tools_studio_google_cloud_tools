@@ -19,7 +19,10 @@ import com.android.tools.idea.ui.properties.BindingsManager;
 import com.android.tools.idea.ui.properties.InvalidationListener;
 import com.android.tools.idea.ui.properties.ListenerManager;
 import com.android.tools.idea.ui.properties.ObservableValue;
-import com.android.tools.idea.ui.properties.core.*;
+import com.android.tools.idea.ui.properties.core.ObservableBool;
+import com.android.tools.idea.ui.properties.core.OptionalProperty;
+import com.android.tools.idea.ui.properties.core.StringProperty;
+import com.android.tools.idea.ui.properties.core.StringValueProperty;
 import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
@@ -58,7 +61,6 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
   private final ListenerManager myListeners = new ListenerManager();
 
   private final BindingsManager myBindings = new BindingsManager();
-  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<Sample>();
 
   private Tree mySampleTree;
   private SampleImportTreeManager mySampleTreeManager;
@@ -107,24 +109,27 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
 
   @Override
   protected void onWizardStarting(@NotNull ModelWizard.Facade wizard) {
-    mySample.setNullableValue(mySampleTreeManager.getSelectedSample());
+    final OptionalProperty<Sample> sample = getModel().sample();
+
+    sample.setNullableValue(mySampleTreeManager.getSelectedSample());
     mySampleTree.addTreeSelectionListener(new TreeSelectionListener() {
       @Override
       public void valueChanged(TreeSelectionEvent e) {
-        mySample.setNullableValue(mySampleTreeManager.getSelectedSample());
+        sample.setNullableValue(mySampleTreeManager.getSelectedSample());
       }
     });
 
-    myListeners.listenAndFire(mySample, new InvalidationListener() {
+    myListeners.listenAndFire(sample, new InvalidationListener() {
+      @Override
       protected void onInvalidated(@NotNull ObservableValue<?> sender) {
-        Sample sample = mySample.getValueOrNull();
-        mySamplePreviewPanel.setSample(sample);
-        mySampleSetupStep.setUrl(sample != null ? sample.getCloneUrl() : "");
+        Sample sampleValue = sample.getValueOrNull();
+        mySamplePreviewPanel.setSample(sampleValue);
+        mySampleSetupStep.setUrl(sampleValue != null ? sampleValue.getCloneUrl() : "");
       }
     });
 
     final StringProperty htmlDesc = new StringValueProperty();
-    myBindings.bind(htmlDesc, new FromOptionalExpression<Sample, String>("", mySample) {
+    myBindings.bind(htmlDesc, new FromOptionalExpression<Sample, String>("", sample) {
       @NotNull
       @Override
       protected String transform(@NotNull Sample sample) {
@@ -171,11 +176,11 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
       }
     });
 
-    myStudioPanel.registerErrorValidator(mySample, new NotNullProducer<String>() {
+    myStudioPanel.registerErrorValidator(sample, new NotNullProducer<String>() {
       @NotNull
       @Override
       public String produce() {
-        return (!mySample.get().isPresent() ? GctBundle.message("sample.browser.please.select") : "");
+        return (!sample.get().isPresent() ? GctBundle.message("sample.browser.please.select") : "");
       }
     });
   }
@@ -184,11 +189,6 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
   @Override
   protected ObservableBool canProceed() {
     return myStudioPanel.hasErrors().not();
-  }
-
-  @Override
-  protected void onProceeding() {
-    getModel().setSample(mySample.getValue());
   }
 
   @Override

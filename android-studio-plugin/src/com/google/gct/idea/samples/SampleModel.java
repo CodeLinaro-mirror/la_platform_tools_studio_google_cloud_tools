@@ -17,6 +17,8 @@ package com.google.gct.idea.samples;
 
 import com.android.SdkConstants;
 import com.android.tools.idea.gradle.project.GradleProjectImporter;
+import com.android.tools.idea.ui.properties.core.OptionalProperty;
+import com.android.tools.idea.ui.properties.core.OptionalValueProperty;
 import com.android.tools.idea.wizard.model.WizardModel;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.google.common.base.Strings;
@@ -31,7 +33,6 @@ import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,9 +42,9 @@ import java.util.List;
  * Data collected by a SampleImportWizard for a sample to download.
  */
 public final class SampleModel extends WizardModel {
-  @Nullable private Sample mySample;
-  @Nullable private String myProjectName;
-  @Nullable private File myDir;
+  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<Sample>();
+  private final OptionalProperty<String> myProjectName = new OptionalValueProperty<String>();
+  private final OptionalProperty<File> myDir = new OptionalValueProperty<File>();
 
   /**
    * Trim trailing and leading forward slashes from a string
@@ -63,38 +64,29 @@ public final class SampleModel extends WizardModel {
     return Logger.getInstance(SampleModel.class);
   }
 
-  public void setSample(@NotNull Sample sample) {
-    mySample = sample;
-  }
-
-  public void setProjectName(@NotNull String projectName) {
-    myProjectName = projectName;
-  }
-
-  public void setDir(@NotNull File dir) {
-    myDir = dir;
-  }
-
-  @Nullable
-  public Sample getSample() {
-    return mySample;
-  }
+  public OptionalProperty<Sample> sample() { return mySample; }
+  public OptionalProperty<String> projectName() { return myProjectName; }
+  public OptionalProperty<File> dir() { return myDir; }
 
   @Override
   protected void handleFinished() {
-    if (mySample == null || myProjectName == null || myDir == null) {
+    if (!mySample.get().isPresent() || !myDir.get().isPresent() || !myProjectName.get().isPresent()) {
       getLog().error("SampleImportWizard did not collect expected information and will not complete. Please report this error.");
       return;
     }
 
-    if (!FileUtilRt.createDirectory(myDir)) {
+    Sample sample = mySample.getValue();
+    File dir = myDir.getValue();
+    String projectName = myProjectName.getValue();
+
+    if (!FileUtilRt.createDirectory(dir)) {
       Messages.showErrorDialog(GctBundle.message("create.project.dir.failed"), GctBundle.message("sample.import.error.title"));
       return;
     }
-    Project project = ProjectManager.getInstance().createProject(myProjectName, myDir.getAbsolutePath());
+    Project project = ProjectManager.getInstance().createProject(projectName, dir.getAbsolutePath());
     assert project != null;
 
-    String url = trimSlashes(mySample.getCloneUrl());
+    String url = trimSlashes(sample.getCloneUrl());
 
     GithubRepoContents downloadResult = GithubRepoContents.download(project, url, null, null);
 
@@ -120,7 +112,7 @@ public final class SampleModel extends WizardModel {
     String basePath = project.getBasePath();
     assert basePath != null;
     try {
-      String path = mySample.getPath();
+      String path = sample.getPath();
       if (!Strings.isNullOrEmpty(path)) {
         // we have a path to work with, find the project that matches it
         path = trimSlashes(path);
@@ -153,20 +145,20 @@ public final class SampleModel extends WizardModel {
     if (SystemInfo.isUnix) {
       File gradlewFile = new File(basePath, SdkConstants.FN_GRADLE_WRAPPER_UNIX);
       if (!gradlewFile.isFile()) {
-        getLog().error("Could not find gradle wrapper for sample: " + myProjectName + ". Command line builds may not work properly.");
+        getLog().error("Could not find gradle wrapper for sample: " + projectName + ". Command line builds may not work properly.");
       }
       else {
         try {
           FileUtil.setExecutableAttribute(gradlewFile.getPath(), true);
         }
         catch (IOException e) {
-          Messages.showWarningDialog(GctBundle.message("sample.import.no.gradlew.exec", myProjectName),
+          Messages.showWarningDialog(GctBundle.message("sample.import.no.gradlew.exec", projectName),
                                      GctBundle.message("sample.import.warning.title"));
         }
       }
     }
 
-    UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.SAMPLES, myProjectName, null);
+    UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.SAMPLES, projectName, null);
     GradleProjectImporter.getInstance().importProject(project.getBaseDir());
     // TODO : display the correct starting file for users
   }
