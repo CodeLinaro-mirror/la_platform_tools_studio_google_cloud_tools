@@ -40,7 +40,7 @@ import com.intellij.openapi.externalSystem.model.Key;
 import com.intellij.openapi.externalSystem.model.ProjectKeys;
 import com.intellij.openapi.externalSystem.model.project.ProjectData;
 import com.intellij.openapi.externalSystem.service.project.IdeModifiableModelsProvider;
-import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataService;
+import com.intellij.openapi.externalSystem.service.project.manage.AbstractProjectDataService;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
 import com.intellij.openapi.project.Project;
@@ -57,7 +57,7 @@ import java.util.Map;
  * Add necessary configuration information to an appengine modules identified by
  * {@link com.google.gct.idea.appengine.gradle.project.AppEngineGradleProjectResolver}
  */
-public class AppEngineGradleProjectDataService implements ProjectDataService<IdeaAppEngineProject, Void> {
+public class AppEngineGradleProjectDataService extends AbstractProjectDataService<IdeaAppEngineProject,Void> {
   private static final Logger LOG = Logger.getInstance(AppEngineGradleProjectDataService.class);
   // TODO: move this somewhere else, maybe a keys file
   @NotNull public static final Key<IdeaAppEngineProject> IDE_APP_ENGINE_PROJECT =
@@ -69,15 +69,6 @@ public class AppEngineGradleProjectDataService implements ProjectDataService<Ide
   @Override
   public Key<IdeaAppEngineProject> getTargetDataKey() {
     return IDE_APP_ENGINE_PROJECT;
-  }
-
-  @NotNull
-  @Override
-  public Computable<Collection<Void>> computeOrphanData(@NotNull Collection<DataNode<IdeaAppEngineProject>> toImport,
-                                                        @NotNull ProjectData projectData,
-                                                        @NotNull Project project,
-                                                        @NotNull IdeModifiableModelsProvider modelsProvider) {
-    throw new RuntimeException("Not yet implemented");
   }
 
   /** Add facet to App Engine module on imported modules */
@@ -130,15 +121,6 @@ public class AppEngineGradleProjectDataService implements ProjectDataService<Ide
           registeredGroup != null ? registeredGroup : NotificationGroup.logOnlyGroup("Gradle sync");
     }
     return myLoggingNotification;
-  }
-
-  @Override
-  public void removeData(@NotNull Computable<Collection<Void>> toRemove,
-                         @NotNull Collection<DataNode<IdeaAppEngineProject>> toIgnore,
-                         @NotNull ProjectData projectData,
-                         @NotNull Project project,
-                         @NotNull IdeModifiableModelsProvider modelsProvider) {
-
   }
 
   @NotNull
