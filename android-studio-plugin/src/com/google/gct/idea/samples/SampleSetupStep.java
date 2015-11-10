@@ -15,7 +15,6 @@
  */
 package com.google.gct.idea.samples;
 
-import com.android.repository.io.FileOpUtils;
 import com.android.tools.idea.ui.properties.BindingsManager;
 import com.android.tools.idea.ui.properties.InvalidationListener;
 import com.android.tools.idea.ui.properties.ObservableValue;
@@ -24,7 +23,7 @@ import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpre
 import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
-import com.android.tools.idea.ui.wizard.ValidationResult;
+import com.android.tools.idea.ui.wizard.PathValidator;
 import com.android.tools.idea.ui.wizard.WizardUtils;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardStep;
@@ -146,11 +145,12 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
       }
     });
 
-    myStudioPanel.registerValidator(myDir, new NotNullProducer<ValidationResult>() {
+    final PathValidator pathValidator = PathValidator.createDefault("sample location");
+    myStudioPanel.registerPathValidator(myDir, new NotNullProducer<PathValidator.Result>() {
       @NotNull
       @Override
-      public ValidationResult produce() {
-        return ValidationResult.validateLocation(myDir.get(), FileOpUtils.create());
+      public PathValidator.Result produce() {
+        return pathValidator.validate(new File(myDir.get()));
       }
     });
   }
