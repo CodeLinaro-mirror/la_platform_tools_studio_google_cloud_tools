@@ -187,7 +187,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
 
   @NotNull
   @Override
-  protected ObservableBool canProceed() {
+  protected ObservableBool canGoForward() {
     return myStudioPanel.hasErrors().not();
   }
 
