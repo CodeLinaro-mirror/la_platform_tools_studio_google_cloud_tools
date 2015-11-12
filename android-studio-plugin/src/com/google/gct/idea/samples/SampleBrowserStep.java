@@ -26,11 +26,13 @@ import com.android.tools.idea.ui.properties.core.StringValueProperty;
 import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
+import com.android.tools.idea.ui.wizard.Validator;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardStep;
 import com.android.utils.HtmlBuilder;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
+import com.google.common.base.Optional;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.gct.idea.util.GctBundle;
@@ -40,7 +42,6 @@ import com.intellij.ui.SearchTextField;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.treeStructure.Tree;
 import com.intellij.util.Consumer;
-import com.intellij.util.NotNullProducer;
 import com.intellij.util.ui.SwingHelper;
 import com.intellij.util.ui.UIUtil;
 import org.jetbrains.annotations.NotNull;
@@ -176,11 +177,11 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
       }
     });
 
-    myStudioPanel.registerErrorValidator(sample, new NotNullProducer<String>() {
+    myStudioPanel.registerValidator(sample, new Validator<Optional<Sample>>() {
       @NotNull
       @Override
-      public String produce() {
-        return (!sample.get().isPresent() ? GctBundle.message("sample.browser.please.select") : "");
+      public Result validate(@NotNull Optional<Sample> sample) {
+        return (!sample.isPresent() ? new Result(Severity.ERROR, GctBundle.message("sample.browser.please.select")) : Result.OK);
       }
     });
   }
