@@ -91,7 +91,7 @@ public final class CloudTemplateUtils {
       for (String template : templateDirectories) {
         final File file = new File(root, template);
         if (file.exists() && file.isDirectory() && new File(file, Template.TEMPLATE_XML_NAME).exists()) {
-          final TemplateMetadata templateMetadata = TemplateManager.getInstance().getTemplate(file);
+          final TemplateMetadata templateMetadata = TemplateManager.getInstance().getTemplateMetadata(file);
           assert templateMetadata != null;
           templatesBuilder.add(new TemplateInfo(file, templateMetadata));
         } else {
