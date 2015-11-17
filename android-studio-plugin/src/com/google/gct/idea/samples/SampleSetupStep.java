@@ -15,16 +15,17 @@
  */
 package com.google.gct.idea.samples;
 
-import com.android.repository.io.FileOpUtils;
 import com.android.tools.idea.ui.properties.BindingsManager;
 import com.android.tools.idea.ui.properties.InvalidationListener;
 import com.android.tools.idea.ui.properties.ObservableValue;
 import com.android.tools.idea.ui.properties.core.*;
+import com.android.tools.idea.ui.properties.expressions.Expression;
 import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
 import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
+import com.android.tools.idea.ui.wizard.PathValidator;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
-import com.android.tools.idea.ui.wizard.ValidationResult;
+import com.android.tools.idea.ui.wizard.Validator;
 import com.android.tools.idea.ui.wizard.WizardUtils;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardStep;
@@ -34,7 +35,6 @@ import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
 import com.intellij.openapi.ui.TextFieldWithBrowseButton;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
-import com.intellij.util.NotNullProducer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -138,21 +138,25 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     });
     myBindings.bind(myDir, myNameToPathExpression, isNameDirSynced);
 
-    myStudioPanel.registerErrorValidator(myProjectName, new NotNullProducer<String>() {
+    myStudioPanel.registerValidator(myProjectName, new Validator<String>() {
       @NotNull
       @Override
-      public String produce() {
-        return (myProjectName.get().trim().isEmpty() ? GctBundle.message("application.name.not.set") : "");
+      public Result validate(@NotNull String projectName) {
+        return (StringUtil.isEmptyOrSpaces(projectName)
+                ? new Result(Severity.ERROR, GctBundle.message("application.name.not.set"))
+                : Result.OK);
       }
     });
 
-    myStudioPanel.registerValidator(myDir, new NotNullProducer<ValidationResult>() {
+    PathValidator pathValidator = PathValidator.createDefault("sample location");
+    Expression<File> myDirFile = new Expression<File>(myDir) {
       @NotNull
       @Override
-      public ValidationResult produce() {
-        return ValidationResult.validateLocation(myDir.get(), FileOpUtils.create());
+      public File get() {
+        return new File(myDir.get());
       }
-    });
+    };
+    myStudioPanel.registerValidator(myDirFile, pathValidator);
   }
 
   @Override
