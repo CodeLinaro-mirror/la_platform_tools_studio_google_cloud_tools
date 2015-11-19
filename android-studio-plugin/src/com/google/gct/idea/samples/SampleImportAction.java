@@ -15,7 +15,7 @@
  */
 package com.google.gct.idea.samples;
 
-import com.android.tools.idea.ui.wizard.StudioWizardLayout;
+import com.android.tools.idea.ui.wizard.StudioWizardDialogBuilder;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardDialog;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
@@ -90,7 +90,7 @@ public class SampleImportAction extends AnAction {
     wizardBuilder.addStep(new SampleBrowserStep(model, sampleList.get()));
 
     ModelWizard wizard = wizardBuilder.build();
-    ModelWizardDialog dialog = StudioWizardLayout.createDialog(wizard, GctBundle.message("sample.import.title"), null);
+    ModelWizardDialog dialog = new StudioWizardDialogBuilder(wizard, GctBundle.message("sample.import.title")).build();
     dialog.show();
   }
 }
