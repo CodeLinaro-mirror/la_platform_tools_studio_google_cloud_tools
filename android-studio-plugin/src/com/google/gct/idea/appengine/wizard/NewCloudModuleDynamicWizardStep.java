@@ -17,7 +17,7 @@ package com.google.gct.idea.appengine.wizard;
 
 import com.android.tools.idea.templates.Parameter;
 import com.android.tools.idea.templates.TemplateMetadata;
-import com.android.tools.idea.ui.ComboBoxItemWithApiTag;
+import com.android.tools.idea.ui.ApiComboBoxItem;
 import com.android.tools.idea.wizard.dynamic.DynamicWizardStepWithHeaderAndDescription;
 import com.android.tools.idea.wizard.dynamic.ScopedStateStore.Key;
 import com.android.tools.idea.wizard.WizardConstants;
@@ -105,7 +105,7 @@ public class NewCloudModuleDynamicWizardStep extends DynamicWizardStepWithHeader
   @SuppressWarnings("unchecked")
   private void initModuleTypes() {
     for (TemplateInfo template : CLOUD_TEMPLATES) {
-      myModuleTypesCombo.addItem(new ComboBoxItemWithApiTag(template.getFile(), template.getMetadata().getTitle(), 1, 1));
+      myModuleTypesCombo.addItem(new ApiComboBoxItem<File>(template.getFile(), template.getMetadata().getTitle(), 1, 1));
     }
   }
 
@@ -123,7 +123,7 @@ public class NewCloudModuleDynamicWizardStep extends DynamicWizardStepWithHeader
             moduleNameLabel += String.format(" (%s)", packageName);
           }
         }
-        myClientModuleCombo.addItem(new ComboBoxItemWithApiTag(module.getName(), moduleNameLabel, 1, 1));
+        myClientModuleCombo.addItem(new ApiComboBoxItem<String>(module.getName(), moduleNameLabel, 1, 1));
       }
     }
   }
