@@ -32,6 +32,8 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.wm.impl.welcomeScreen.NewWelcomeScreen;
+import icons.GoogleCloudToolsIcons;
 import org.jetbrains.android.sdk.AndroidSdkUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -45,6 +47,13 @@ import java.util.concurrent.atomic.AtomicReference;
 public class SampleImportAction extends AnAction {
 
   private static final Logger LOG = Logger.getInstance(SampleImportAction.class);
+
+  @Override
+  public void update(@NotNull AnActionEvent e) {
+    if (NewWelcomeScreen.isNewWelcomeScreen(e)) {
+      e.getPresentation().setIcon(GoogleCloudToolsIcons.Welcome.IMPORT_CODE_SAMPLE);
+    }
+  }
 
   @Override
   public void actionPerformed(AnActionEvent e) {
