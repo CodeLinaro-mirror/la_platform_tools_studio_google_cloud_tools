@@ -15,7 +15,7 @@
  */
 package com.google.gct.login.stats;
 
-import com.google.gct.idea.stats.AndroidStudioForwardingUsageTracker;
+import com.google.gct.studio.stats.AndroidStudioForwardingUsageTracker;
 import com.google.gct.login.stats.UsageTrackerService.UsageTracker;
 
 import com.intellij.testFramework.IdeaTestCase;

@@ -15,16 +15,41 @@
   <depends>Git4Idea</depends>
 
   <extensions defaultExtensionNs="org.jetbrains.android">
-    <newModuleDynamicPathFactory implementation="com.google.gct.idea.appengine.wizard.NewCloudModuleDynamicWizardPathFactory"/>
+    <newModuleDynamicPathFactory implementation="com.google.gct.studio.appengine.wizard.NewCloudModuleDynamicWizardPathFactory"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
+    <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
   </extensions>
 
   <extensions defaultExtensionNs="com.google.gct">
-    <login.usageTracker implementationClass="com.google.gct.idea.stats.AndroidStudioForwardingUsageTracker" key="AndroidStudio" />
+    <login.usageTracker implementationClass="com.google.gct.studio.stats.AndroidStudioForwardingUsageTracker" key="AndroidStudio" />
   </extensions>
 
+  <extensions defaultExtensionNs="com.intellij">
+    <facetType implementation="com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacetType"/>
+    <editorNotificationProvider implementation="com.google.gct.studio.appengine.gradle.notification.AppEngineStatusNotificationProvider" />
+    <externalProjectDataService implementation="com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectDataService" />
+    <configurationType implementation="com.google.gct.studio.appengine.run.AppEngineRunConfigurationType"/>
+    <stepsBeforeRunProvider implementation="com.google.gct.studio.appengine.run.AppEngineGradleBeforeRunTaskProvider" />
+
+    <dom.fileDescription implementation="com.google.gct.studio.appengine.dom.AppEngineWebFileDescription"/>
+    <dom.fileDescription implementation="com.google.gct.studio.appengine.dom.WebAppFileDescription"/>
+
+    <xml.schemaProvider implementation="com.google.gct.studio.appengine.sdk.AppEngineWebXmlSchemaProvider"/>
+  </extensions>
+
+
   <actions>
+
+    <action id="GoogleCloudTools.DeployToAppEngine"
+            class="com.google.gct.studio.deploy.AppEngineUpdateAction"
+            text="Deploy Module to App Engine...">
+      <add-to-group group-id="BuildMenu" anchor="after" relative-to-action="Android.GenerateSignedApk"/>
+    </action>
+
     <action id="GoogleCloudTools.NewEndpointFromClass"
-            class="com.google.gct.idea.appengine.action.NewEndpointFromClassAction"
+            class="com.google.gct.studio.appengine.action.NewEndpointFromClassAction"
             text="Generate Cloud Endpoint from Java class"
             icon="/icons/cloudEndpoints.png"/>
     <group id="GoogleCloudTools.GenerateGroup">
@@ -36,12 +61,12 @@
     </group>
 
     <action id="GoogleCloudTools.SampleImport"
-            class="com.google.gct.idea.samples.SampleImportAction"
+            class="com.google.gct.studio.samples.SampleImportAction"
             text="Import Sample...">
       <add-to-group group-id="NewProjectOrModuleGroup" relative-to-action="ImportModule" anchor="after"/>
     </action>
     <action id="WelcomeScreen.GoogleCloudTools.SampleImport"
-            class="com.google.gct.idea.samples.SampleImportAction"
+            class="com.google.gct.studio.samples.SampleImportAction"
             text="Import an Android code sample"
             icon="/icons/sampleImport.png">
       <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.ImportProject" anchor="after"/>
