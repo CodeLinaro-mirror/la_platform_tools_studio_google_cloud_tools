@@ -160,7 +160,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
   }
 
   @Override
-  protected void onEnter() {
+  protected void onEntering() {
     myUrlField.setHyperlinkTarget(myUrl);
     myUrlField.setHyperlinkText(myUrl);
 
