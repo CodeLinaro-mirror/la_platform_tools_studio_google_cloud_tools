@@ -122,7 +122,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
 
     myListeners.listenAndFire(sample, new InvalidationListener() {
       @Override
-      protected void onInvalidated(@NotNull ObservableValue<?> sender) {
+      public void onInvalidated(@NotNull ObservableValue<?> sender) {
         Sample sampleValue = sample.getValueOrNull();
         mySamplePreviewPanel.setSample(sampleValue);
         mySampleSetupStep.setUrl(sampleValue != null ? sampleValue.getCloneUrl() : "");
@@ -164,7 +164,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
 
     myListeners.listenAndFire(htmlDesc, new InvalidationListener() {
       @Override
-      protected void onInvalidated(@NotNull ObservableValue<?> sender) {
+      public void onInvalidated(@NotNull ObservableValue<?> sender) {
         SwingHelper.setHtml(myDescriptionPane, htmlDesc.get(), UIUtil.getLabelForeground());
       }
     });

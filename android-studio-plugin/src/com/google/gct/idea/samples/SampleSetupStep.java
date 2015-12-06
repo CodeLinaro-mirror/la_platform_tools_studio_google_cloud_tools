@@ -132,7 +132,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     final BoolProperty isNameDirSynced = new BoolValueProperty(true);
     myDir.addListener(new InvalidationListener() {
       @Override
-      protected void onInvalidated(@NotNull ObservableValue<?> sender) {
+      public void onInvalidated(@NotNull ObservableValue<?> sender) {
         isNameDirSynced.set(myDir.get().equals(myNameToPathExpression.get()));
       }
     });
