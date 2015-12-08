@@ -23,10 +23,7 @@ import com.android.tools.idea.ui.properties.expressions.Expression;
 import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
 import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
-import com.android.tools.idea.ui.wizard.PathValidator;
-import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
-import com.android.tools.idea.ui.wizard.Validator;
-import com.android.tools.idea.ui.wizard.WizardUtils;
+import com.android.tools.idea.ui.wizard.*;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardStep;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
@@ -50,6 +47,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
   private static final String DEFAULT_SAMPLE_NAME = GctStudioBundle.message("sample.default.name");
 
   private final StudioWizardStepPanel myStudioPanel;
+  private final ValidatorPanel myValidatorPanel;
   private final BindingsManager myBindings = new BindingsManager();
   private final StringProperty myProjectName;
   private final StringProperty myDir;
@@ -68,7 +66,8 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     myProjectName = new TextProperty(myProjectNameField);
     myDir = new TextProperty(myProjectLocationField.getTextField());
 
-    myStudioPanel = new StudioWizardStepPanel(this, myPanel, GctStudioBundle.message("sample.setup.description"));
+    myValidatorPanel = new ValidatorPanel(this, myPanel);
+    myStudioPanel = new StudioWizardStepPanel(myValidatorPanel, GctStudioBundle.message("sample.setup.description"));
 
     myNameToPathExpression = new StringExpression(myProjectName) {
       @NotNull
@@ -138,7 +137,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     });
     myBindings.bind(myDir, myNameToPathExpression, isNameDirSynced);
 
-    myStudioPanel.registerValidator(myProjectName, new Validator<String>() {
+    myValidatorPanel.registerValidator(myProjectName, new Validator<String>() {
       @NotNull
       @Override
       public Result validate(@NotNull String projectName) {
@@ -156,7 +155,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
         return new File(myDir.get());
       }
     };
-    myStudioPanel.registerValidator(myDirFile, pathValidator);
+    myValidatorPanel.registerValidator(myDirFile, pathValidator);
   }
 
   @Override
@@ -170,7 +169,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
   @NotNull
   @Override
   protected ObservableBool canGoForward() {
-    return myStudioPanel.hasErrors().not();
+    return myValidatorPanel.hasErrors().not();
   }
 
   @Override

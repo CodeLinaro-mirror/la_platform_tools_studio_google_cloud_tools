@@ -27,6 +27,7 @@ import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpre
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
 import com.android.tools.idea.ui.wizard.Validator;
+import com.android.tools.idea.ui.wizard.ValidatorPanel;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardStep;
 import com.android.utils.HtmlBuilder;
@@ -59,6 +60,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
   private final SampleCollection mySampleList;
   private final SampleSetupStep mySampleSetupStep;
   private final StudioWizardStepPanel myStudioPanel;
+  private final ValidatorPanel myValidatorPanel;
   private final ListenerManager myListeners = new ListenerManager();
 
   private final BindingsManager myBindings = new BindingsManager();
@@ -78,7 +80,8 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
     mySampleList = sampleList;
     mySampleTreeManager = new SampleImportTreeManager(mySampleTree, mySampleList);
 
-    myStudioPanel = new StudioWizardStepPanel(this, myPanel, GctStudioBundle.message("sample.browser.description"));
+    myValidatorPanel = new ValidatorPanel(this, myPanel);
+    myStudioPanel = new StudioWizardStepPanel(myValidatorPanel, GctStudioBundle.message("sample.browser.description"));
 
     mySampleSetupStep = new SampleSetupStep(model);
 
@@ -177,7 +180,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
       }
     });
 
-    myStudioPanel.registerValidator(sample, new Validator<Optional<Sample>>() {
+    myValidatorPanel.registerValidator(sample, new Validator<Optional<Sample>>() {
       @NotNull
       @Override
       public Result validate(@NotNull Optional<Sample> sample) {
@@ -189,7 +192,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
   @NotNull
   @Override
   protected ObservableBool canGoForward() {
-    return myStudioPanel.hasErrors().not();
+    return myValidatorPanel.hasErrors().not();
   }
 
   @Override
