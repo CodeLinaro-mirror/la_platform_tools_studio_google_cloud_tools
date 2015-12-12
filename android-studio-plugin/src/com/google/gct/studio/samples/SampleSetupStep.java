@@ -20,7 +20,7 @@ import com.android.tools.idea.ui.properties.InvalidationListener;
 import com.android.tools.idea.ui.properties.ObservableValue;
 import com.android.tools.idea.ui.properties.core.*;
 import com.android.tools.idea.ui.properties.expressions.Expression;
-import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
+import com.android.tools.idea.ui.properties.expressions.value.TransformOptionalExpression;
 import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.*;
@@ -119,7 +119,7 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     myProjectLocationField.addBrowseFolderListener(GctStudioBundle.message("select.project.location"), null, null,
                                                    FileChooserDescriptorFactory.createSingleFolderDescriptor());
 
-    myBindings.bind(myProjectName, new FromOptionalExpression<Sample, String>("", getModel().sample()) {
+    myBindings.bind(myProjectName, new TransformOptionalExpression<Sample, String>("", getModel().sample()) {
       @Override
       @NotNull
       protected String transform(@NotNull Sample sample) {

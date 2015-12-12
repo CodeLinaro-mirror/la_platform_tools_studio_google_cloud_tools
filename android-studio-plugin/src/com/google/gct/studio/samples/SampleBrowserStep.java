@@ -23,7 +23,7 @@ import com.android.tools.idea.ui.properties.core.ObservableBool;
 import com.android.tools.idea.ui.properties.core.OptionalProperty;
 import com.android.tools.idea.ui.properties.core.StringProperty;
 import com.android.tools.idea.ui.properties.core.StringValueProperty;
-import com.android.tools.idea.ui.properties.expressions.object.FromOptionalExpression;
+import com.android.tools.idea.ui.properties.expressions.value.TransformOptionalExpression;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
 import com.android.tools.idea.ui.wizard.Validator;
@@ -133,7 +133,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
     });
 
     final StringProperty htmlDesc = new StringValueProperty();
-    myBindings.bind(htmlDesc, new FromOptionalExpression<Sample, String>("", sample) {
+    myBindings.bind(htmlDesc, new TransformOptionalExpression<Sample, String>("", sample) {
       @NotNull
       @Override
       protected String transform(@NotNull Sample sample) {
