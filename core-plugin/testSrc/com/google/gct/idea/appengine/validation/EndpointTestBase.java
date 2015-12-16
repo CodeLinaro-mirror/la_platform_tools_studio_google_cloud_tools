@@ -42,6 +42,16 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
     addEndpointSdkToProject();
   }
 
+  @Override
+  protected void tearDown() throws Exception {
+    try {
+      removeEndpointsSdkFromProject();
+    }
+    finally {
+      super.tearDown();
+    }
+  }
+
   /**
    * Adds the App Engine - Endpoint SDK to the test project's library
    */
@@ -72,5 +82,23 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
         });
       }
     }
+  }
+
+  private void removeEndpointsSdkFromProject() {
+    ApplicationManager.getApplication().runWriteAction(new Runnable() {
+      @Override
+      public void run() {
+        final LibraryTable table =
+          LibraryTablesRegistrar.getInstance().getLibraryTableByLevel(LibraryTablesRegistrar.APPLICATION_LEVEL, myModule.getProject());
+        if (table != null) {
+          final LibraryTable.ModifiableModel tableModel = table.getModifiableModel();
+          Library library = tableModel.getLibraryByName("lib");
+          if (library != null) {
+            tableModel.removeLibrary(library);
+            tableModel.commit();
+          }
+        }
+      }
+    });
   }
 }
