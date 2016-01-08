@@ -53,6 +53,8 @@ public class SampleImportTreeManagerTest extends TestCase {
     assertTrue(SampleImportTreeManager.formatName("GooseMoose-Juice").equals("Goose Moose - Juice"));
     assertTrue(SampleImportTreeManager.formatName("GooseMoose - Juice").equals("Goose Moose - Juice"));
     assertTrue(SampleImportTreeManager.formatName("Goose        Moose  - Juice         ").equals("Goose Moose - Juice"));
+    assertTrue(SampleImportTreeManager.formatName("TV Input Framework (TIF)").equals("TV Input Framework (TIF)"));
+    assertTrue(SampleImportTreeManager.formatName("(TIF)").equals("(TIF)"));
   }
 
   public void testFilterSamples_emptySearch() {
