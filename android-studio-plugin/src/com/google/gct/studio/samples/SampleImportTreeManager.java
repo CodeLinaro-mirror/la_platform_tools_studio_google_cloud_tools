@@ -96,14 +96,14 @@ public class SampleImportTreeManager {
     name = name.replace("-"," - ");
     StringBuilder sb = new StringBuilder(2 * name.length());
     int n = name.length();
-    boolean lastWasUpperCase = Character.isUpperCase(name.charAt(0));
+    boolean lastWasLowerCase = Character.isLowerCase(name.charAt(0));
     for (int i = 0; i < n; i++) {
       char c = name.charAt(i);
       boolean isUpperCase = Character.isUpperCase(c);
-      if (isUpperCase && !lastWasUpperCase) {
+      if (isUpperCase && lastWasLowerCase) {
         sb.append(' ');
       }
-      lastWasUpperCase = isUpperCase;
+      lastWasLowerCase = Character.isLetter(c) && !isUpperCase;
       sb.append(c);
     }
 
