@@ -15,7 +15,7 @@
  */
 package com.google.gct.studio.appengine.wizard;
 
-import com.android.tools.idea.npw.FormFactorUtils;
+import com.android.tools.idea.npw.FormFactor;
 import com.android.tools.idea.npw.ModuleTemplate;
 import com.android.tools.idea.npw.NewModuleDynamicPath;
 import com.android.tools.idea.wizard.WizardConstants;
@@ -126,7 +126,7 @@ public class NewCloudModuleDynamicWizardPath extends DynamicWizardPath implement
 
     @Nullable
     @Override
-    public FormFactorUtils.FormFactor getFormFactor() {
+    public FormFactor getFormFactor() {
       return null;
     }
 
