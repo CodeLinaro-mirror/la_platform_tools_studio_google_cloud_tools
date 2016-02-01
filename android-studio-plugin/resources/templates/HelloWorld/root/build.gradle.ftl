@@ -22,13 +22,13 @@ sourceCompatibility = JavaVersion.VERSION_1_7
 targetCompatibility = JavaVersion.VERSION_1_7
 
 dependencies {
-  appengineSdk 'com.google.appengine:appengine-java-sdk:${appEngineVersion}'
-  compile 'javax.servlet:servlet-api:2.5'
+    appengineSdk 'com.google.appengine:appengine-java-sdk:${appEngineVersion}'
+    compile 'javax.servlet:servlet-api:2.5'
 }
 
 appengine {
-  downloadSdk = true
-  appcfg {
-    oauth2 = true
-  }
+    downloadSdk = true
+    appcfg {
+        oauth2 = true
+    }
 }
