@@ -23,7 +23,6 @@ import com.google.gct.login.MockGoogleLogin;
 import com.google.gdt.eclipse.login.common.GoogleLoginState;
 import com.intellij.mock.MockProjectEx;
 import com.intellij.psi.PsiManager;
-import com.intellij.testFramework.IdeaTestCase;
 import com.intellij.testFramework.UsefulTestCase;
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory;
@@ -52,11 +51,6 @@ public class CloudDebugProcessStateTest extends UsefulTestCase {
 
   private MockProjectEx myProject;
   private IdeaProjectTestFixture myFixture;
-
-  @SuppressWarnings("JUnitTestCaseWithNonTrivialConstructors")
-  public CloudDebugProcessStateTest() {
-    IdeaTestCase.initPlatformPrefix();
-  }
 
   private static boolean verifyList(List<Breakpoint> breakpoints, String... ids) {
     int bindex = 0;
