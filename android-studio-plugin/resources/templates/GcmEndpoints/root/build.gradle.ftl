@@ -27,7 +27,7 @@ dependencies {
     compile 'com.google.appengine:appengine-endpoints-deps:${appEngineVersion}'
     compile 'javax.servlet:servlet-api:2.5'
     compile 'com.googlecode.objectify:objectify:5.1.9'
-    compile 'com.ganyo:gcm-server:1.0.2'
+    compile 'com.google.gcm:gcm-server:1.0.0'
 }
 
 appengine {
