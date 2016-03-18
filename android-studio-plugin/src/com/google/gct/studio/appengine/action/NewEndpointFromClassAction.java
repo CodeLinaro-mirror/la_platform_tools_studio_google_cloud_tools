@@ -15,24 +15,24 @@
  */
 package com.google.gct.studio.appengine.action;
 
-import com.android.tools.idea.gradle.parser.BuildFileKey;
-import com.android.tools.idea.gradle.parser.BuildFileStatement;
-import com.android.tools.idea.gradle.parser.Dependency;
-import com.android.tools.idea.gradle.parser.GradleBuildFile;
+import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
+import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
+import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
 import com.android.tools.idea.gradle.project.GradleProjectImporter;
 import com.android.tools.idea.gradle.util.GradleUtil;
-import com.android.tools.idea.templates.*;
+import com.android.tools.idea.templates.Parameter;
+import com.android.tools.idea.templates.Template;
+import com.android.tools.idea.templates.TemplateMetadata;
+import com.android.tools.idea.templates.TemplateUtils;
 import com.android.tools.idea.templates.recipe.RenderingContext;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.dom.WebApp;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
 import com.google.gct.studio.appengine.util.AppEngineUtils;
 import com.google.gct.studio.appengine.wizard.CloudModuleUtils;
 import com.google.gct.studio.appengine.wizard.CloudTemplateUtils;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioTracking;
-
 import com.intellij.codeInsight.AnnotationUtil;
 import com.intellij.codeInsight.actions.ReformatCodeProcessor;
 import com.intellij.openapi.actionSystem.*;
@@ -57,8 +57,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
+
+import static com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames.COMPILE;
 
 /**
  * Action to generate an Endpoint class from a specified class.
@@ -388,31 +389,32 @@ public class NewEndpointFromClassAction extends AnAction {
     Parameter appEngineVersionParam = template.getMetadata().getParameter("appEngineVersion");
     String appEngineVersion = (appEngineVersionParam == null) ? "+" : appEngineVersionParam.initial;
 
-    final GradleBuildFile gradleBuildFile = new GradleBuildFile(buildFile, project);
-    Dependency endpointDependency =
-      new Dependency(Dependency.Scope.COMPILE, Dependency.Type.EXTERNAL, ENDPOINTS_DEPENDENCY + appEngineVersion);
-    Dependency endpointDepsDependency =
-      new Dependency(Dependency.Scope.COMPILE, Dependency.Type.EXTERNAL, ENDPOINTS_DEPS_DEPENDENCY + appEngineVersion);
-    List<Dependency> missingDependencies = Lists.newArrayList();
+    final GradleBuildModel buildModel = GradleBuildModel.get(module);
+    if (buildModel == null) {
+      return;
+    }
+    DependenciesModel dependenciesModel = buildModel.dependencies();
+
+    ArtifactDependencySpec endpointDependencySpec = ArtifactDependencySpec.create(ENDPOINTS_DEPENDENCY + appEngineVersion);
+    ArtifactDependencySpec endpointDepsDependencySpec = ArtifactDependencySpec.create(ENDPOINTS_DEPS_DEPENDENCY + appEngineVersion);
+
+    assert endpointDependencySpec != null && endpointDepsDependencySpec != null;
 
     // Check if the endpoint dependencies already exist in the gradle file
-    if (!gradleBuildFile.hasDependency(endpointDependency)) {
-      missingDependencies.add(endpointDependency);
+    if (!dependenciesModel.containsArtifact(COMPILE, endpointDependencySpec)) {
+      dependenciesModel.addArtifact(COMPILE, endpointDependencySpec);
     }
 
-    if (!gradleBuildFile.hasDependency(endpointDepsDependency)) {
-      missingDependencies.add(endpointDepsDependency);
+    if (!dependenciesModel.containsArtifact(COMPILE, endpointDepsDependencySpec)) {
+      dependenciesModel.addArtifact(COMPILE, endpointDepsDependencySpec);
     }
 
     // Add the missing dependencies to the gradle build file
-    if (!missingDependencies.isEmpty()) {
-      final List<BuildFileStatement> currentDependencies = gradleBuildFile.getDependencies();
-      currentDependencies.addAll(missingDependencies);
-
+    if (buildModel.isModified()) {
       WriteCommandAction.runWriteCommandAction(project, new Runnable() {
         @Override
         public void run() {
-          gradleBuildFile.setValue(BuildFileKey.DEPENDENCIES, currentDependencies);
+          buildModel.applyChanges();
         }
       });
 
