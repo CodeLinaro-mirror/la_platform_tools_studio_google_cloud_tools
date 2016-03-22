@@ -18,9 +18,10 @@ package com.google.gct.idea.elysium;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.api.services.developerprojects.Developerprojects;
-import com.google.api.services.developerprojects.model.ListProjectsResponse;
-import com.google.api.services.developerprojects.model.Project;
+import com.google.api.services.cloudresourcemanager.CloudResourceManager;
+import com.google.api.services.cloudresourcemanager.CloudResourceManager;
+import com.google.api.services.cloudresourcemanager.model.ListProjectsResponse;
+import com.google.api.services.cloudresourcemanager.model.Project;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
@@ -121,17 +122,17 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
   private void loadUserProjects(CredentialedUser user) {
     final List<DefaultMutableTreeNode> result = new ArrayList<DefaultMutableTreeNode>();
 
-    Developerprojects developerprojects =
-      new Developerprojects.Builder(new NetHttpTransport(), new JacksonFactory(),
+    CloudResourceManager cloudResourceManagerClient =
+      new CloudResourceManager.Builder(new NetHttpTransport(), new JacksonFactory(),
                                     user.getCredential()).setApplicationName("Android Studio")
         .build();
 
     try {
-      ListProjectsResponse response = developerprojects.projects().list().execute();
+      ListProjectsResponse response = cloudResourceManagerClient.projects().list().execute();
       if (response != null && response.getProjects() != null) {
         for (Project pantheonProject : response.getProjects()) {
           if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())) {
-            result.add(new ElysiumProjectModelItem(pantheonProject.getTitle(),
+            result.add(new ElysiumProjectModelItem(pantheonProject.getName(),
                                                    pantheonProject.getProjectId(),
                                                    pantheonProject.getProjectNumber()));
           }

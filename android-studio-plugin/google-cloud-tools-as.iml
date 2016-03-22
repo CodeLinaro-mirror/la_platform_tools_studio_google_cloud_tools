@@ -60,7 +60,7 @@
     <orderEntry type="module-library">
       <library>
         <CLASSES>
-          <root url="jar://$MODULE_DIR$/lib/google-api-services-developerprojects-v1-rev20140815212553-1.19.0.jar!/" />
+          <root url="jar://$MODULE_DIR$/lib/google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />
