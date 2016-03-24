@@ -47,6 +47,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -572,12 +573,12 @@ public class GoogleLogin {
    * An implementation of {@link UiFacade} using Swing dialogs and external browsers.
    */
   private class AndroidUiFacade implements UiFacade {
-    private GoogleLoginActionButton myButton;
+    private WeakReference<GoogleLoginActionButton> myButton;
     private volatile CancellableServerReceiver receiver = null;
 
     @Override
     public String obtainVerificationCodeFromUserInteraction(String title, GoogleAuthorizationCodeRequestUrl authCodeRequestUrl) {
-      GoogleLoginCopyAndPasteDialog dialog = new GoogleLoginCopyAndPasteDialog(myButton, authCodeRequestUrl, "Google Login");
+      GoogleLoginCopyAndPasteDialog dialog = new GoogleLoginCopyAndPasteDialog(myButton.get(), authCodeRequestUrl, "Google Login");
       dialog.show();
       if (dialog.getExitCode() == DialogWrapper.CANCEL_EXIT_CODE) {
         return null;
@@ -656,7 +657,10 @@ public class GoogleLogin {
         ApplicationManager.getApplication().invokeLater(new Runnable() {
           @Override
           public void run() {
-            myButton.updateUi();
+            GoogleLoginActionButton button = myButton.get();
+            if (button != null) {
+              button.updateUi();
+            }
           }
         });
       }
@@ -668,7 +672,7 @@ public class GoogleLogin {
      * @param button The login menu item.
      */
     public void setLoginMenuItemContribution(GoogleLoginActionButton trim) {
-      this.myButton = trim;
+      this.myButton = new WeakReference<GoogleLoginActionButton>(trim);
     }
   }
 
