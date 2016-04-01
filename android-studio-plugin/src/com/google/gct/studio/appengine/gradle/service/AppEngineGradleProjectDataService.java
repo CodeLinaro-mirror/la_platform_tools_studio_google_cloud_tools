@@ -75,7 +75,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   public void importData(@NotNull final Collection<DataNode<IdeaAppEngineProject>> toImport,
                          @Nullable ProjectData projectData,
                          @NotNull final Project project,
-                         @NotNull IdeModifiableModelsProvider modelsProvider) {
+                         @NotNull final IdeModifiableModelsProvider modelsProvider) {
     if (toImport.isEmpty()) {
       return;
     }
@@ -84,7 +84,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
       @Override
       protected void run() throws Throwable {
         Map<String, IdeaAppEngineProject> importModulesMap = indexByModuleName(toImport);
-        for (Module module : ModuleManager.getInstance(project).getModules()) {
+        for (Module module : modelsProvider.getModules()) {
           if (importModulesMap.containsKey(module.getName())) {
             AppEngineGradleFacet facet = addAppEngineGradleFacet(importModulesMap.get(module.getName()), module);
             addAppEngineRunConfiguration(module, facet);
