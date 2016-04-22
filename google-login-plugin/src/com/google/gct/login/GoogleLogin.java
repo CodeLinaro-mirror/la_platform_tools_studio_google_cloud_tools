@@ -313,6 +313,7 @@ public class GoogleLogin {
    * either succeeds or fails.
    */
   public void logIn(@Nullable final String message, @Nullable final IGoogleLoginCompletedCallback callback) {
+    final CredentialedUser lastActiveUser = users.getActiveUser();
     users.removeActiveUser();
     uiFacade.notifyStatusIndicator();
 
@@ -367,8 +368,19 @@ public class GoogleLogin {
           };
           users.addUser(new CredentialedUser(state, localCallback));
         }
-        else if (callback != null) {
-          callback.onLoginCompleted();
+        else {
+          // Login failed (or aborted), so restore the last active user, if any
+          restoreLastActiveUser();
+
+          if (callback != null) {
+            callback.onLoginCompleted();
+          }
+        }
+      }
+
+      private void restoreLastActiveUser() {
+        if (lastActiveUser != null) {
+          setActiveUser(lastActiveUser.getEmail());
         }
       }
     }.queue();
