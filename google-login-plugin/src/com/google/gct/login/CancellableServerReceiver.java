@@ -212,8 +212,8 @@ class CancellableServerReceiver implements VerificationCodeReceiver {
    * where {@link #waitForCode} will find it.
    */
   class CallbackHandler extends AbstractHandler {
-    private static final String AUTH_SUCCESS_LANDING_PAGE = "https://developers.google.com/cloud/mobile/auth_success";
-    private static final String AUTH_FAILURE_LANDING_PAGE = "https://developers.google.com/cloud/mobile/auth_failure";
+    private static final String AUTH_SUCCESS_LANDING_PAGE = "https://developer.android.com/studio/login.html?success=true";
+    private static final String AUTH_FAILURE_LANDING_PAGE = "https://developer.android.com/studio/login.html?success=false";
 
     @Override
     public void handle(String target, HttpServletRequest request, HttpServletResponse response, int dispatch) throws IOException {
