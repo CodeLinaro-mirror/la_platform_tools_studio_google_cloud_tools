@@ -45,7 +45,7 @@
     <action id="GoogleCloudTools.DeployToAppEngine"
             class="com.google.gct.studio.deploy.AppEngineUpdateAction"
             text="Deploy Module to App Engine...">
-      <add-to-group group-id="BuildMenu" anchor="after" relative-to-action="Android.GenerateSignedApk"/>
+      <add-to-group group-id="BuildMenu" anchor="after" relative-to-action="Android.AnalyzeApk"/>
     </action>
 
     <action id="GoogleCloudTools.NewEndpointFromClass"
