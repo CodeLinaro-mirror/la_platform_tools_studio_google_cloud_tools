@@ -70,9 +70,7 @@
           <root url="jar://$MODULE_DIR$/lib/google-api-services-debugger.jar!/" />
         </CLASSES>
         <JAVADOC />
-        <SOURCES>
-          <root url="file://$USER_HOME$/cdebugapi2" />
-        </SOURCES>
+        <SOURCES />
       </library>
     </orderEntry>
     <orderEntry type="module" module-name="google-cloud-tools-core" scope="PROVIDED" />
