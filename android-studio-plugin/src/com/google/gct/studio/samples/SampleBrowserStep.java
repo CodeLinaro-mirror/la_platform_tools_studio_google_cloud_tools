@@ -39,6 +39,7 @@ import com.google.common.collect.Lists;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.BrowserHyperlinkListener;
+import com.intellij.ui.DoubleClickListener;
 import com.intellij.ui.SearchTextField;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.treeStructure.Tree;
@@ -48,8 +49,10 @@ import com.intellij.util.ui.UIUtil;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
+import javax.swing.event.MouseInputAdapter;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
+import java.awt.event.MouseEvent;
 import java.util.Collection;
 
 /**
@@ -122,6 +125,14 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
         sample.setNullableValue(mySampleTreeManager.getSelectedSample());
       }
     });
+
+    DoubleClickListener treeDoubleClicked = new DoubleClickListener() {
+      @Override
+      protected boolean onDoubleClick(MouseEvent event) {
+        return wizard.goForward();
+      }
+    };
+    treeDoubleClicked.installOn(mySampleTree);
 
     myListeners.listenAndFire(sample, new InvalidationListener() {
       @Override
