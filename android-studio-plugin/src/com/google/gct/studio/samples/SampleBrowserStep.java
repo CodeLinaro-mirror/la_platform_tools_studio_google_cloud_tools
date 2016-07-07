@@ -33,7 +33,6 @@ import com.android.tools.idea.wizard.model.ModelWizardStep;
 import com.android.utils.HtmlBuilder;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
-import com.google.common.base.Optional;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.gct.studio.util.GctStudioBundle;
@@ -52,6 +51,7 @@ import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
 import java.awt.event.MouseEvent;
 import java.util.Collection;
+import java.util.Optional;
 
 /**
  * SampleBrowserStep is the first page in the Sample Import wizard that allows the user to select a sample to import
