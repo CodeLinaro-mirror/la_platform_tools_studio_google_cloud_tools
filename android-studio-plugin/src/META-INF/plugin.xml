@@ -22,10 +22,6 @@
     <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
   </extensions>
 
-  <extensions defaultExtensionNs="com.google.gct">
-    <login.usageTracker implementationClass="com.google.gct.studio.stats.AndroidStudioForwardingUsageTracker" key="AndroidStudio" />
-  </extensions>
-
   <extensions defaultExtensionNs="com.intellij">
     <facetType implementation="com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacetType"/>
     <editorNotificationProvider implementation="com.google.gct.studio.appengine.gradle.notification.AppEngineStatusNotificationProvider" />
