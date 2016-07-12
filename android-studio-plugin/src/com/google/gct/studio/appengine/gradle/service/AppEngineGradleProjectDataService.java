@@ -16,8 +16,6 @@
 package com.google.gct.studio.appengine.gradle.service;
 
 import com.android.tools.idea.gradle.AndroidProjectKeys;
-import com.android.tools.idea.gradle.JavaProject;
-import com.android.tools.idea.gradle.facet.JavaGradleFacet;
 import com.google.common.collect.Maps;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
@@ -42,23 +40,15 @@ import com.intellij.openapi.externalSystem.service.project.IdeModifiableModelsPr
 import com.intellij.openapi.externalSystem.service.project.manage.AbstractProjectDataService;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.roots.ContentEntry;
-import com.intellij.openapi.roots.ModifiableRootModel;
 import com.intellij.openapi.ui.MessageType;
-import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
 import java.util.Collection;
 import java.util.Map;
 
-import static com.android.tools.idea.gradle.util.Facets.findFacet;
-import static com.android.tools.idea.gradle.util.FilePaths.pathToIdeaUrl;
 import static com.intellij.openapi.ui.MessageType.ERROR;
-import static com.intellij.openapi.util.io.FileUtil.isAncestor;
 import static com.intellij.openapi.util.text.StringUtil.isNotEmpty;
-import static com.intellij.openapi.vfs.VfsUtilCore.virtualToIoFile;
 
 /**
  * Add necessary configuration information to an appengine modules identified by
@@ -71,9 +61,6 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   // TODO: move this somewhere else, maybe a keys file
   @NotNull public static final Key<IdeaAppEngineProject> IDE_APP_ENGINE_PROJECT =
     Key.create(IdeaAppEngineProject.class, AndroidProjectKeys.IMPORTED_MODULE.getProcessingWeight() + 10);
-
-  private static final String[] FOLDERS_IN_BUILD_TO_EXCLUDE =
-    {"classes", "client-libs", "dependency-cache", "discovery-docs", "exploded-app", "libs", "reports", "test-results", "tmp"};
 
   private NotificationGroup myLoggingNotification;
 
@@ -102,7 +89,6 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
         for (Module module : modelsProvider.getModules()) {
           if (importModulesMap.containsKey(module.getName())) {
             addAppEngineGradleFacet(importModulesMap.get(module.getName()), module, modelsProvider);
-            unhideGeneratedSourceFolder(module, modelsProvider);
             addAppEngineRunConfiguration(module);
             UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.GRADLE_IMPORT, null, null);
           }
@@ -167,46 +153,6 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
       state.DISABLE_UPDATE_CHECK = ideaAppEngineProject.getDelegate().isDisableUpdateCheck();
     }
     return facet;
-  }
-
-  private static void unhideGeneratedSourceFolder(@NotNull Module module, @NotNull IdeModifiableModelsProvider modelsProvider) {
-    File buildFolderPath = getBuildFilePath(module, modelsProvider);
-    if (buildFolderPath != null) {
-      // In Studio 2.2, dependencies on cloud modules are set as a "module dependency", instead of a "library dependency" pointing to
-      // the compiled jar.
-      // Because of this change we need to 'unhide' the 'build/generated-source' folder, to make generated source available to
-      // dependent modules.
-      // See https://code.google.com/p/android/issues/detail?id=215684
-      ModifiableRootModel modifiableRootModel = modelsProvider.getModifiableRootModel(module);
-      for (ContentEntry contentEntry : modifiableRootModel.getContentEntries()) {
-        VirtualFile virtualFile = contentEntry.getFile();
-        if (virtualFile == null) {
-          continue;
-        }
-        File contentEntryPath = virtualToIoFile(virtualFile);
-        if (isAncestor(contentEntryPath, buildFolderPath, false)) {
-          // Now "build" folder is not excluded, but all its children, except for 'generated-source'.
-          contentEntry.removeExcludeFolder(pathToIdeaUrl(buildFolderPath));
-
-          for (String folder : FOLDERS_IN_BUILD_TO_EXCLUDE) {
-            contentEntry.addExcludeFolder(pathToIdeaUrl(new File(buildFolderPath, folder)));
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  @Nullable
-  private static File getBuildFilePath(@NotNull Module module, @NotNull IdeModifiableModelsProvider modelsProvider) {
-    JavaGradleFacet facet = findFacet(module, modelsProvider, JavaGradleFacet.TYPE_ID);
-    if (facet != null) {
-      JavaProject javaProject = facet.getJavaProject();
-      if (javaProject != null) {
-        return javaProject.getBuildFolderPath();
-      }
-    }
-    return null;
   }
 
   private static void addAppEngineRunConfiguration(@NotNull Module appEngineModule) {
