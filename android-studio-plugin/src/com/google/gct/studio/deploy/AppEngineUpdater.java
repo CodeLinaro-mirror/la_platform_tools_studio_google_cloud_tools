@@ -203,6 +203,7 @@ class AppEngineUpdater {
     final ConsoleView console = TextConsoleBuilderFactory.getInstance().createBuilder(myModule.getProject()).getConsole();
     final RunnerLayoutUi ui = RunnerLayoutUi.Factory.getInstance(myModule.getProject())
       .create("Deploy", "Deploy to AppEngine", "Deploy Application", myModule.getProject());
+    ui.getComponent(); // to initialize the RunnerLayoutUiImpl.myContentUi.myComponent
     final DefaultActionGroup group = new DefaultActionGroup();
     ui.getOptions().setLeftToolbar(group, ActionPlaces.UNKNOWN);
     ui.addContent(ui.createContent("upload", console.getComponent(), "Deploy Application", null, console.getPreferredFocusableComponent()));
