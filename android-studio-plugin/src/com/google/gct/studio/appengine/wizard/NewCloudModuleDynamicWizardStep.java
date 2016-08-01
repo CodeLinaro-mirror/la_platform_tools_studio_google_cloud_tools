@@ -93,6 +93,10 @@ public class NewCloudModuleDynamicWizardStep extends DynamicWizardStepWithHeader
     register(NewCloudModuleDynamicWizardPath.KEY_PACKAGE_NAME, myPackageNameField);
     register(NewCloudModuleDynamicWizardPath.KEY_CLIENT_MODULE_NAME, myClientModuleCombo);
     register(NewCloudModuleDynamicWizardPath.KEY_SELECTED_TEMPLATE_FILE, myModuleTypesCombo);
+    myModuleNameField.setName("ModuleName");
+    myPackageNameField.setName("PackageName");
+    myModuleTypesCombo.setName("ModuleTypesCombo");
+    myClientModuleCombo.setName("ClientModule");
     myModuleTypesCombo.setSelectedIndex(0);
     if (myClientModuleCombo.getItemCount() == 1) {
       // Automatically select the client module if only one option exists. Otherwise
