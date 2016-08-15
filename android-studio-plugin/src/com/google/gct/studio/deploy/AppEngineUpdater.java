@@ -149,7 +149,7 @@ class AppEngineUpdater {
       }
       parameters.getClassPath().add(mySdk.getToolsApiJarFile().getAbsolutePath());
 
-      final List<KeyValue<String, String>> list = HttpConfigurable.getJvmPropertiesList(false, null);
+      final List<KeyValue<String, String>> list = HttpConfigurable.getInstance().getJvmProperties(false, null);
       final ParametersList vmParametersList = parameters.getVMParametersList();
       if (!list.isEmpty()) {
         for (KeyValue<String, String> value : list) {
