@@ -34,6 +34,7 @@ class OAuthScopeRegistry {
     scopes.add("https://www.googleapis.com/auth/cloud-platform");
     scopes.add("https://www.googleapis.com/auth/projecthosting");
     scopes.add("https://www.googleapis.com/auth/fetch-as-google");
+    scopes.add("https://www.googleapis.com/auth/firebase");
     SCOPES = Collections.unmodifiableSortedSet(scopes);
   }
 
