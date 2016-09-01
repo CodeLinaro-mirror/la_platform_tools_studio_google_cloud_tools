@@ -15,7 +15,7 @@
  */
 package com.google.gct.studio.appengine.wizard;
 
-import com.android.tools.idea.templates.AndroidGradleTestCase;
+import com.android.tools.idea.testing.AndroidGradleTestCase;
 import com.android.tools.idea.wizard.dynamic.AndroidStudioWizardPath;
 import com.android.tools.idea.npw.ModuleTemplate;
 import com.android.tools.idea.npw.NewModuleWizardDynamic;
