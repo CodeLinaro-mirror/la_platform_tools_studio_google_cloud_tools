@@ -128,7 +128,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
         .build();
 
     try {
-      ListProjectsResponse response = cloudResourceManagerClient.projects().list().execute();
+      ListProjectsResponse response = cloudResourceManagerClient.projects().list().setPageSize(300).execute();
       if (response != null && response.getProjects() != null) {
         for (Project pantheonProject : response.getProjects()) {
           if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())) {
