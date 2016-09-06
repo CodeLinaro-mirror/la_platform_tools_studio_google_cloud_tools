@@ -18,7 +18,7 @@ package com.google.gct.studio.appengine.action;
 import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
 import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
-import com.android.tools.idea.gradle.project.GradleProjectImporter;
+import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.gradle.util.GradleUtil;
 import com.android.tools.idea.templates.Parameter;
 import com.android.tools.idea.templates.Template;
@@ -418,13 +418,13 @@ public class NewEndpointFromClassAction extends AnAction {
         }
       });
 
-      GradleProjectImporter.getInstance().requestProjectSync(project, null);
+      GradleSyncInvoker.getInstance().requestProjectSyncAndSourceGeneration(project, null);
     }
   }
 
   @Nullable
   private static PsiJavaFile getPsiJavaFileFromContext(AnActionEvent actionEvent) {
-    PsiFile psiFile = actionEvent.getData(LangDataKeys.PSI_FILE);
+    PsiFile psiFile = actionEvent.getData(CommonDataKeys.PSI_FILE);
     if (psiFile == null || !(psiFile instanceof PsiJavaFile)) {
       return null;
     }

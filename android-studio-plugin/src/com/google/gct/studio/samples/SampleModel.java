@@ -16,7 +16,7 @@
 package com.google.gct.studio.samples;
 
 import com.android.SdkConstants;
-import com.android.tools.idea.gradle.project.GradleProjectImporter;
+import com.android.tools.idea.gradle.project.importing.GradleProjectImporter;
 import com.android.tools.idea.ui.properties.core.OptionalProperty;
 import com.android.tools.idea.ui.properties.core.OptionalValueProperty;
 import com.android.tools.idea.wizard.model.WizardModel;
