@@ -23,6 +23,7 @@ import com.intellij.openapi.roots.ModuleRootManager;
 import com.intellij.openapi.roots.libraries.Library;
 import com.intellij.openapi.roots.libraries.LibraryTable;
 import com.intellij.openapi.roots.libraries.LibraryTablesRegistrar;
+import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -34,6 +35,16 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
     String homePath = PathManagerEx.getHomePath(getClass());
     String homePathParent = homePath.substring(0, homePath.lastIndexOf('/'));
     return homePathParent + FileUtil.toSystemDependentName("/studio/google/cloud/tools/core-plugin/testData/");
+  }
+
+  @Override
+  protected boolean shouldRunTest() {
+    if (SystemInfo.isWindows) {
+      System.out.println("Class '" + getClass().getName() +
+                         "' is skipped because it does not run on Windows (http://b.android.com/222904).");
+      return false;
+    }
+    return super.shouldRunTest();
   }
 
   @Override
