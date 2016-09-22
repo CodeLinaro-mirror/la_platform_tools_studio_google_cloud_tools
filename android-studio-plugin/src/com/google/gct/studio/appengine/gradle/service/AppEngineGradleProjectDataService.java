@@ -15,7 +15,7 @@
  */
 package com.google.gct.studio.appengine.gradle.service;
 
-import com.android.tools.idea.gradle.AndroidProjectKeys;
+import com.android.tools.idea.gradle.project.sync.idea.data.service.AndroidProjectKeys;
 import com.google.common.collect.Maps;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
