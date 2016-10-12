@@ -40,6 +40,7 @@ import com.intellij.xdebugger.breakpoints.XLineBreakpoint;
 import com.intellij.xdebugger.breakpoints.ui.XBreakpointCustomPropertiesPanel;
 import com.intellij.xdebugger.evaluation.EvaluationMode;
 import com.intellij.xdebugger.evaluation.XDebuggerEditorsProvider;
+import com.intellij.xdebugger.frame.XStackFrame;
 import com.intellij.xdebugger.impl.XDebuggerUtilImpl;
 import com.intellij.xdebugger.impl.actions.XDebuggerActions;
 import com.intellij.xdebugger.impl.breakpoints.XBreakpointBase;
@@ -131,7 +132,7 @@ public class BreakpointConfigurationPanel
 
   @Override
   public void addWatchExpression(@NotNull XExpression expression, int index, boolean navigateToWatchNode) {
-    myRootNode.addWatchExpression(null, expression, index, navigateToWatchNode);
+    myRootNode.addWatchExpression((XStackFrame)null, expression, index, navigateToWatchNode);
   }
 
   @Override
@@ -208,7 +209,7 @@ public class BreakpointConfigurationPanel
       myConditionEnabledPanel.add(myConditionEnabledCheckbox, BorderLayout.CENTER);
       myConditionComboBox =
         new XDebuggerExpressionComboBox(cloudBreakpoint.getProject(), debuggerEditorsProvider, CONDITION_HISTORY_ID,
-                                        breakpoint.getSourcePosition());
+                                        breakpoint.getSourcePosition(), false);
       JComponent conditionComponent = myConditionComboBox.getComponent();
       myConditionExpressionPanel.add(conditionComponent, BorderLayout.CENTER);
       myConditionEnabledCheckbox.addActionListener(new ActionListener() {
