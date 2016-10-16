@@ -115,7 +115,7 @@ class AppEngineUpdater {
     final GradleInvoker.AfterGradleInvocationTask deployAfter = new GradleInvoker.AfterGradleInvocationTask() {
       @Override
       public void execute(@NotNull GradleInvocationResult result) {
-        invoker.removeAfterGradleInvocationTask(this);
+        invoker.remove(this);
         if (result.isBuildSuccessful()) {
           ApplicationManager.getApplication().invokeLater(new Runnable() {
             @Override
@@ -129,7 +129,7 @@ class AppEngineUpdater {
         }
       }
     };
-    invoker.addAfterGradleInvocationTask(deployAfter);
+    invoker.add(deployAfter);
     invoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
   }
 
