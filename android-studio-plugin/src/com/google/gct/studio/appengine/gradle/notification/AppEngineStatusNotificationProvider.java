@@ -15,7 +15,7 @@
  */
 package com.google.gct.studio.appengine.gradle.notification;
 
-import com.android.tools.idea.gradle.invoker.GradleInvoker;
+import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.util.GradleUtil;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
@@ -84,7 +84,7 @@ public class AppEngineStatusNotificationProvider extends EditorNotifications.Pro
       createActionLabel(GctStudioBundle.message("appengine.sdk.gradle.install"), new Runnable() {
         @Override
         public void run() {
-          GradleInvoker.getInstance(myProject).executeTasks(Collections.singletonList("appengineDownloadSdk"));
+          GradleBuildInvoker.getInstance(myProject).executeTasks(Collections.singletonList("appengineDownloadSdk"));
         }
       });
 

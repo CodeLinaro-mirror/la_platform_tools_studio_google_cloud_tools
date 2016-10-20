@@ -15,8 +15,8 @@
  */
 package com.google.gct.studio.deploy;
 
-import com.android.tools.idea.gradle.invoker.GradleInvocationResult;
-import com.android.tools.idea.gradle.invoker.GradleInvoker;
+import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
+import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.google.common.base.Strings;
 import com.google.gct.studio.appengine.sdk.AppEngineSdk;
 import com.google.gct.login.stats.UsageTrackerService;
@@ -111,8 +111,8 @@ class AppEngineUpdater {
 
   private void compileAndUpload() {
 
-    final GradleInvoker invoker = GradleInvoker.getInstance(myProject);
-    final GradleInvoker.AfterGradleInvocationTask deployAfter = new GradleInvoker.AfterGradleInvocationTask() {
+    final GradleBuildInvoker invoker = GradleBuildInvoker.getInstance(myProject);
+    final GradleBuildInvoker.AfterGradleInvocationTask deployAfter = new GradleBuildInvoker.AfterGradleInvocationTask() {
       @Override
       public void execute(@NotNull GradleInvocationResult result) {
         invoker.remove(this);
@@ -130,7 +130,7 @@ class AppEngineUpdater {
       }
     };
     invoker.add(deployAfter);
-    invoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
+    invoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
   }
 
   private void startUploadingProcess() {

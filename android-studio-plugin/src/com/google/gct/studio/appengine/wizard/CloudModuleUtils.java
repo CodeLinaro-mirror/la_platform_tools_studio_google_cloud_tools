@@ -17,7 +17,7 @@
 package com.google.gct.studio.appengine.wizard;
 
 import com.android.builder.model.SourceProvider;
-import com.android.tools.idea.gradle.invoker.GradleInvoker;
+import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.templates.*;
 import com.android.tools.idea.templates.recipe.RenderingContext;
 import com.google.common.annotations.VisibleForTesting;
@@ -145,7 +145,7 @@ public final class CloudModuleUtils {
     DumbService.getInstance(project).smartInvokeLater(new Runnable() {
       @Override
       public void run() {
-        GradleInvoker.getInstance(project).executeTasks(Collections.singletonList("appengineDownloadSdk"));
+        GradleBuildInvoker.getInstance(project).executeTasks(Collections.singletonList("appengineDownloadSdk"));
       }
     });
   }
