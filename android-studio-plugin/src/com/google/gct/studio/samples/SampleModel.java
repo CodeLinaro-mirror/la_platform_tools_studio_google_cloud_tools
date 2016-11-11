@@ -15,21 +15,20 @@
  */
 package com.google.gct.studio.samples;
 
-import com.android.SdkConstants;
 import com.android.tools.idea.gradle.project.importing.GradleProjectImporter;
+import com.android.tools.idea.npw.project.AndroidGradleModuleUtils;
 import com.android.tools.idea.ui.properties.core.OptionalProperty;
 import com.android.tools.idea.ui.properties.core.OptionalValueProperty;
 import com.android.tools.idea.wizard.model.WizardModel;
 import com.appspot.gsamplesindex.samplesindex.model.Sample;
 import com.google.common.base.Strings;
+import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.google.gct.studio.util.GctStudioTracking;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.ui.Messages;
-import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
 import org.jetbrains.annotations.NotNull;
@@ -42,9 +41,9 @@ import java.util.List;
  * Data collected by a SampleImportWizard for a sample to download.
  */
 public final class SampleModel extends WizardModel {
-  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<Sample>();
-  private final OptionalProperty<String> myProjectName = new OptionalValueProperty<String>();
-  private final OptionalProperty<File> myDir = new OptionalValueProperty<File>();
+  private final OptionalProperty<Sample> mySample = new OptionalValueProperty<>();
+  private final OptionalProperty<String> myProjectName = new OptionalValueProperty<>();
+  private final OptionalProperty<File> myDir = new OptionalValueProperty<>();
 
   /**
    * Trim trailing and leading forward slashes from a string
@@ -142,21 +141,14 @@ public final class SampleModel extends WizardModel {
       Messages.showErrorDialog(GctStudioBundle.message("sample.copy.to.project.failed"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }
-    // TODO : eventually refactor this out with common code from Android wizard Util
-    if (SystemInfo.isUnix) {
-      File gradlewFile = new File(basePath, SdkConstants.FN_GRADLE_WRAPPER_UNIX);
-      if (!gradlewFile.isFile()) {
-        getLog().error("Could not find gradle wrapper for sample: " + projectName + ". Command line builds may not work properly.");
-      }
-      else {
-        try {
-          FileUtil.setExecutableAttribute(gradlewFile.getPath(), true);
-        }
-        catch (IOException e) {
-          Messages.showWarningDialog(GctStudioBundle.message("sample.import.no.gradlew.exec", projectName),
-                                     GctStudioBundle.message("sample.import.warning.title"));
-        }
-      }
+
+    try {
+      AndroidGradleModuleUtils.setGradleWrapperExecutable(new File(basePath));
+    }
+    catch (IOException e) {
+      Messages.showWarningDialog(GctStudioBundle.message("sample.import.no.gradlew.exec", projectName),
+                                 GctStudioBundle.message("sample.import.warning.title"));
+      getLog().error(e);
     }
 
     UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.SAMPLES, projectName, null);
