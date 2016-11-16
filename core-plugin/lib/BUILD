@@ -1,0 +1,20 @@
+java_import(
+    name = "google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
+    jars = ["google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0.jar"],
+    tags = ["managed"],
+    visibility = ["//visibility:public"],
+)
+
+java_import(
+    name = "google-api-services-source",
+    jars = ["google-api-services-source.jar"],
+    tags = ["managed"],
+    visibility = ["//visibility:public"],
+)
+
+java_import(
+    name = "google-api-services-debugger",
+    jars = ["google-api-services-debugger.jar"],
+    tags = ["managed"],
+    visibility = ["//visibility:public"],
+)
