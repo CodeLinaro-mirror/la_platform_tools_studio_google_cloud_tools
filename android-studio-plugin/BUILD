@@ -21,7 +21,7 @@ iml_module(
         "//tools:idea.platform-impl_and_others[module]",
         "//tools:idea.java-impl[module]",
         "//tools/adt/idea:android[module]",
-        "//tools/adt/idea/android-test-framework:android-test-framework[module, test]",
+        "//tools/adt/idea/android-test-framework[module, test]",
         "//tools:idea.external-system-api[module]",
         "//tools:idea.gradle[module]",
         "//tools:idea.jetgroovy[module]",
@@ -39,7 +39,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-debugger",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin:google-cloud-tools-core-as[module]",
-        "//tools/adt/idea/observable:observable[module]",
-        "//tools/adt/idea/adt-ui:adt-ui[module]",
+        "//tools/adt/idea/observable[module]",
+        "//tools/adt/idea/adt-ui[module]",
     ],
 )
