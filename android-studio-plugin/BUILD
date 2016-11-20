@@ -20,7 +20,7 @@ iml_module(
         "//tools:idea.compiler-impl_and_others[module]",
         "//tools:idea.platform-impl_and_others[module]",
         "//tools:idea.java-impl[module]",
-        "//tools/adt/idea:android[module]",
+        "//tools/adt/idea/android[module]",
         "//tools/adt/idea/android-test-framework[module, test]",
         "//tools:idea.external-system-api[module]",
         "//tools:idea.gradle[module]",
