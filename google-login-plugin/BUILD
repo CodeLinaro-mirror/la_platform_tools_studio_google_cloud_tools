@@ -20,7 +20,7 @@ iml_module(
     ],
     # do not sort: must match IML order
     deps = [
-        "//tools:idea.openapi[module]",
+        "//tools/idea/java/openapi[module]",
         "//tools:idea.platform-impl_and_others[module]",
         "//tools/idea/.idea/libraries:Guava",
         "//tools/idea/.idea/libraries:google-api-java-client",
