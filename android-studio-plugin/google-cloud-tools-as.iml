@@ -103,6 +103,5 @@
     <orderEntry type="module" module-name="google-cloud-tools-core-as" />
     <orderEntry type="module" module-name="observable" />
     <orderEntry type="module" module-name="adt-ui" />
-    <orderEntry type="module" module-name="wizard" />
   </component>
 </module>
