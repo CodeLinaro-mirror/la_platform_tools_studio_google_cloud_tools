@@ -29,6 +29,7 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
 import org.jetbrains.annotations.NotNull;
@@ -82,12 +83,12 @@ public final class SampleModel extends WizardModel {
       Messages.showErrorDialog(GctStudioBundle.message("create.project.dir.failed"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }
-    Project project = ProjectManager.getInstance().createProject(projectName, dir.getAbsolutePath());
-    assert project != null;
+    Project tmpProject = ProjectManager.getInstance().createProject(projectName, dir.getAbsolutePath());
+    assert tmpProject != null;
 
     String url = trimSlashes(sample.getCloneUrl());
 
-    GithubRepoContents downloadResult = GithubRepoContents.download(project, url, null, null);
+    GithubRepoContents downloadResult = GithubRepoContents.download(tmpProject, url, null, null);
 
     if (downloadResult.isCancelled()) {
       getLog().info("Sample download cancelled by user");
@@ -108,7 +109,7 @@ public final class SampleModel extends WizardModel {
     }
 
     File rootFolder = downloadResult.getRootFolder();
-    String basePath = project.getBasePath();
+    String basePath = tmpProject.getBasePath();
     assert basePath != null;
     try {
       String path = sample.getPath();
@@ -152,7 +153,8 @@ public final class SampleModel extends WizardModel {
     }
 
     UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.SAMPLES, projectName, null);
-    GradleProjectImporter.getInstance().importProject(project.getBaseDir());
+    GradleProjectImporter.getInstance().importProject(tmpProject.getBaseDir());
+    Disposer.dispose(tmpProject);
     // TODO : display the correct starting file for users
   }
 }
