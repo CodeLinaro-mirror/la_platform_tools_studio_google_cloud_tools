@@ -25,6 +25,7 @@ import com.google.common.base.Strings;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.google.gct.studio.util.GctStudioTracking;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
@@ -154,7 +155,7 @@ public final class SampleModel extends WizardModel {
 
     UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.SAMPLES, projectName, null);
     GradleProjectImporter.getInstance().importProject(tmpProject.getBaseDir());
-    Disposer.dispose(tmpProject);
+    ApplicationManager.getApplication().runWriteAction(() -> Disposer.dispose(tmpProject));
     // TODO : display the correct starting file for users
   }
 }
