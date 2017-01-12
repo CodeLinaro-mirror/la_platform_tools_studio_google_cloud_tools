@@ -16,6 +16,7 @@
 package com.google.gct.idea.elysium;
 
 import com.google.api.client.repackaged.com.google.common.base.Strings;
+import com.google.api.services.cloudresourcemanager.model.Project;
 import com.google.gct.idea.ui.CustomizableComboBox;
 import com.google.gct.idea.ui.CustomizableComboBoxPopup;
 import com.google.gct.login.CredentialedUser;
@@ -36,10 +37,8 @@ import javax.swing.event.*;
 import javax.swing.tree.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.Enumeration;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.List;
 
 /**
  * ProjectSelector allows the user to select an Elysium project id.
@@ -62,6 +61,7 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
   private final boolean myQueryOnExpand;
   private JBPopup myJBPopup;
   private PopupPanel myPopupPanel;
+  private List<ProjectSelectionListener> projectSelectionListeners;
 
   public ProjectSelector() {
     this(false);
@@ -71,6 +71,7 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
     myQueryOnExpand = queryOnExpand;
     myModelRoot = new DefaultMutableTreeNode("root");
     myTreeModel = new SelectorTreeModel(myModelRoot);
+    projectSelectionListeners = new ArrayList<ProjectSelectionListener>();
 
     // synchronize selection between the treemodel and current text.
     myTreeModel.addTreeModelListener(new TreeModelListener() {
@@ -207,6 +208,18 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
   public Long getProjectNumber() {
     ElysiumProjectModelItem modelItem = getCurrentModelItem();
     return modelItem != null ? modelItem.getNumber() : null;
+  }
+
+  /**
+   * Returns the selected project.
+   * <p/>
+   * This has the same limitations as {@link #getSelectedUser()}  in that it may be null even if
+   * getText represents a valid ID if queryOnExpand is true.
+   */
+  @Nullable
+  public Project getProject() {
+    ElysiumProjectModelItem modelItem = getCurrentModelItem();
+    return modelItem != null ? modelItem.getProject() : null;
   }
 
   @Nullable
@@ -390,6 +403,7 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
               if (Strings.isNullOrEmpty(ProjectSelector.this.getText()) ||
                   !ProjectSelector.this.getText().equals(((ElysiumProjectModelItem) node).getProjectId())) {
                 ProjectSelector.this.setText(((ElysiumProjectModelItem) node).getProjectId());
+                onSelectionChanged((ElysiumProjectModelItem) node);
                 SwingUtilities.invokeLater(new Runnable() {
                   @Override
                   public void run() {
@@ -468,6 +482,18 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
       }
     }
 
+    private void onSelectionChanged(ElysiumProjectModelItem newSelection) {
+      CredentialedUser user = null;
+      if (newSelection.getParent() instanceof GoogleUserModelItem) {
+        user = ((GoogleUserModelItem) newSelection.getParent()).getCredentialedUser();
+      }
+      ProjectSelectionChangedEvent event
+        = new ProjectSelectionChangedEvent(newSelection.getProject(), user);
+      for (ProjectSelectionListener listener : projectSelectionListeners) {
+        listener.selectionChanged(event);
+      }
+    }
+
     @Override
     protected void doLogin() {
       GoogleLogin.getInstance().logIn(null, new IGoogleLoginCompletedCallback() {
@@ -492,6 +518,26 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
     return myJBPopup != null && !myJBPopup.isDisposed() && myJBPopup.isVisible();
   }
 
+
+  /**
+   * Adds a {@link ProjectSelectionListener} to this class's internal list of listeners. All
+   * ProjectSelectionListeners are notified when the selection is changed to a valid project.
+   *
+   * @param projectSelectionListener the listener to add
+   */
+  public void addProjectSelectionListener(ProjectSelectionListener projectSelectionListener) {
+    projectSelectionListeners.add(projectSelectionListener);
+  }
+
+  /**
+   * Removes a {@link ProjectSelectionListener} from this class's internal list of listeners.
+   *
+   * @param projectSelectionListener the listener to remove
+   */
+  public void removeProjectSelectionListener(ProjectSelectionListener projectSelectionListener) {
+    projectSelectionListeners.remove(projectSelectionListener);
+  }
+
   static class SelectorTreeModel extends DefaultTreeModel {
     private boolean myModelNeedsRefresh;
 
@@ -506,5 +552,36 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
     public void setModelNeedsRefresh(boolean modelNeedsRefresh) {
       this.myModelNeedsRefresh = modelNeedsRefresh;
     }
+  }
+
+  /**
+   * Interface that must be implemented in order to be informed of
+   * {@link ProjectSelectionChangedEvent} events.
+   */
+  public interface ProjectSelectionListener {
+    void selectionChanged(ProjectSelectionChangedEvent event);
+  }
+
+  /**
+   * Event for when the selection changes to a valid project.
+   */
+  public static class ProjectSelectionChangedEvent {
+    private final Project selectedProject;
+    private final CredentialedUser user;
+
+    public ProjectSelectionChangedEvent(
+      Project selectedProject, CredentialedUser user) {
+      this.selectedProject = selectedProject;
+      this.user = user;
+    }
+
+    public Project getSelectedProject() {
+      return selectedProject;
+    }
+
+    public CredentialedUser getUser() {
+      return user;
+    }
+
   }
 }
