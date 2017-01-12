@@ -31,5 +31,9 @@ public class GctTracking {
   public static final String WIZARD = "appengine.wizard";
   public static final String PROJECT_SELECTION = "project.selection";
   public static final String SAMPLES = "sample.importer";
+  public static final String APP_ENGINE = "appengine";
+  public static final String APP_ENGINE_APPLICATION_CREATE = "appengine.application.create";
+  public static final String APP_ENGINE_APPLICATION_CREATE_SUCCESS = "appengine.application.create.success";
+  public static final String APP_ENGINE_APPLICATION_CREATE_FAIL = "appengine.application.create.fail";
 
 }

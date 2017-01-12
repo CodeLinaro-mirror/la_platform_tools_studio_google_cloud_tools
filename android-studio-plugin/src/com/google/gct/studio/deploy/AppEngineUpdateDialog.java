@@ -22,6 +22,7 @@ import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
 import com.google.gct.idea.elysium.ProjectSelector;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
+import com.google.gct.studio.util.GctStudioBundle;
 import com.intellij.application.options.ModulesComboBox;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.module.Module;
@@ -36,6 +37,8 @@ import com.intellij.xml.util.XmlStringUtil;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
+import javax.swing.event.TreeModelEvent;
+import javax.swing.event.TreeModelListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -54,6 +57,7 @@ public class AppEngineUpdateDialog extends DialogWrapper {
   private JTextField myVersion;
   private JPanel myPanel;
   private JBLabel moduleLabel;
+  private AppEngineApplicationInfoPanel applicationInfoPanel;
   private List<Module> myDeployableModules;
   private Project myProject;
   private Module myInitiallySelectedModule;
@@ -71,7 +75,45 @@ public class AppEngineUpdateDialog extends DialogWrapper {
 
     Window myWindow = getWindow();
     if (myWindow != null) {
-      myWindow.setPreferredSize(new Dimension(310, 135));
+      myWindow.setPreferredSize(new Dimension(400, 135));
+    }
+
+    myElysiumProjectId.addProjectSelectionListener(new ProjectSelector.ProjectSelectionListener() {
+      @Override
+      public void selectionChanged(ProjectSelector.ProjectSelectionChangedEvent event) {
+        applicationInfoPanel.refresh(event.getSelectedProject().getProjectId(),
+                                     event.getUser().getCredential());
+      }
+    });
+
+    myElysiumProjectId.addModelListener(new TreeModelListener() {
+      @Override
+      public void treeNodesChanged(TreeModelEvent e) {
+        // Do nothing.
+      }
+
+      @Override
+      public void treeNodesInserted(TreeModelEvent e) {
+        // Do nothing.
+      }
+
+      @Override
+      public void treeNodesRemoved(TreeModelEvent e) {
+        // Do nothing.
+      }
+
+      @Override
+      public void treeStructureChanged(TreeModelEvent e) {
+        // projects have finished loading
+        refreshApplicationInfoPanel();
+      }
+    });
+  }
+
+  private void refreshApplicationInfoPanel() {
+    if (myElysiumProjectId.getProject() != null && myElysiumProjectId.getSelectedUser() != null) {
+      applicationInfoPanel.refresh(myElysiumProjectId.getProject().getProjectId(),
+                                   myElysiumProjectId.getSelectedUser().getCredential());
     }
   }
 
@@ -168,6 +210,8 @@ public class AppEngineUpdateDialog extends DialogWrapper {
         myElysiumProjectId.setText(newProjectId);
       }
       myVersion.setText(appEngineWebApp.getVersion().getRawText());
+
+      refreshApplicationInfoPanel();
     }
   }
 
@@ -274,7 +318,10 @@ public class AppEngineUpdateDialog extends DialogWrapper {
       return new ValidationInfo("Please enter a Project ID.");
     }
 
+    if (!applicationInfoPanel.isApplicationValid()) {
+      return new ValidationInfo(GctStudioBundle.message("appengine.application.required.deployment"));
+    }
+
     return null;
   }
-
 }

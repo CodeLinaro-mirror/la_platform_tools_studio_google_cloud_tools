@@ -12,6 +12,11 @@ iml_module(
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
+    exports = [
+        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-appengine-v1-rev9-1.22.0",
+    ],
+    # do not sort: must match IML order
     deps = [
         "//tools/idea/java/openapi[module]",
         "//tools/idea/platform/platform-api[module]",
@@ -29,6 +34,7 @@ iml_module(
         "//tools/idea/platform/bootstrap[module]",
         "//tools/idea/java/execution/openapi:execution-openapi[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-appengine-v1-rev9-1.22.0",
         "//tools/idea/.idea/libraries:google-api-java-client",
         "//tools/idea/plugins/git4idea[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",

@@ -6,13 +6,6 @@ java_import(
 )
 
 java_import(
-    name = "google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
-    jars = ["google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0.jar"],
-    tags = ["managed"],
-    visibility = ["//visibility:public"],
-)
-
-java_import(
     name = "samplesindex-v1-1.0-SNAPSHOT",
     jars = ["samplesindex-v1-1.0-SNAPSHOT.jar"],
     tags = ["managed"],
