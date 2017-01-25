@@ -15,8 +15,8 @@
  */
 package com.google.gct.idea.elysium;
 
-import com.google.api.services.cloudresourcemanager.model.Project;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.tree.DefaultMutableTreeNode;
 
@@ -24,27 +24,37 @@ import javax.swing.tree.DefaultMutableTreeNode;
  * This model item represents a single elysium project.
  */
 class ElysiumProjectModelItem extends DefaultMutableTreeNode {
+  private String myDescription;
+  private String myProjectId;
+  private Long myNumber;
 
-  private Project project;
-
-  public ElysiumProjectModelItem(@NotNull Project project) {
-    this.project = project;
-  }
-
-  public Project getProject() {
-    return project;
+  public ElysiumProjectModelItem(@Nullable String description, @NotNull String id, Long number) {
+    myNumber = number;
+    setDescription(description);
+    setProjectId(id);
   }
 
   public String getDescription() {
-    return project.getName();
+    return myDescription;
+  }
+
+  public void setDescription(String description) {
+    myDescription = description;
   }
 
   public String getProjectId() {
-    return project.getProjectId();
+    return myProjectId;
+  }
+
+  public void setProjectId(String projectId) {
+    myProjectId = projectId;
   }
 
   public Long getNumber() {
-    return project.getProjectNumber();
+    return myNumber;
   }
 
+  public void setNumber(Long number) {
+    myNumber = number;
+  }
 }

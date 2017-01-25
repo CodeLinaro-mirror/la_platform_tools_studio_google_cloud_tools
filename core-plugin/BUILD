@@ -29,7 +29,6 @@ iml_module(
         "//tools/idea/platform/bootstrap[module]",
         "//tools/idea/java/execution/openapi:execution-openapi[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-appengine-v1-rev9-1.22.0",
         "//tools/idea/.idea/libraries:google-api-java-client",
         "//tools/idea/plugins/git4idea[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",
