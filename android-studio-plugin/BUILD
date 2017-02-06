@@ -31,6 +31,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/idea/platform/bootstrap[module]",
         "//tools/idea/java/execution/openapi:execution-openapi[module]",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
         "//tools/idea/.idea/libraries:google-api-java-client",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:samplesindex-v1-1.0-SNAPSHOT",
         "//tools/idea/plugins/git4idea[module]",

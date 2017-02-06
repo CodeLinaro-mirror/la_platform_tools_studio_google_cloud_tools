@@ -18,10 +18,3 @@ java_import(
     tags = ["managed"],
     visibility = ["//visibility:public"],
 )
-
-java_import(
-    name = "google-api-services-appengine-v1-rev9-1.22.0",
-    jars = ["google-api-services-appengine-v1-rev9-1.22.0.jar"],
-    tags = ["managed"],
-    visibility = ["//visibility:public"],
-)
