@@ -19,6 +19,7 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.google.api.services.cloudresourcemanager.CloudResourceManager;
+import com.google.api.services.cloudresourcemanager.CloudResourceManager;
 import com.google.api.services.cloudresourcemanager.model.ListProjectsResponse;
 import com.google.api.services.cloudresourcemanager.model.Project;
 import com.google.gct.login.CredentialedUser;
@@ -40,7 +41,6 @@ import java.util.List;
  */
 class GoogleUserModelItem extends DefaultMutableTreeNode {
   private static final Logger LOG = Logger.getInstance(GoogleUserModelItem.class);
-  private static final String PROJECT_DELETE_REQUESTED = "DELETE_REQUESTED";
 
   private final CredentialedUser myUser;
   private final DefaultTreeModel myTreeModel;
@@ -131,10 +131,10 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
       ListProjectsResponse response = cloudResourceManagerClient.projects().list().setPageSize(300).execute();
       if (response != null && response.getProjects() != null) {
         for (Project pantheonProject : response.getProjects()) {
-          if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())
-              // Ignore any projects scheduled for deletion.
-              && !PROJECT_DELETE_REQUESTED.equals(pantheonProject.getLifecycleState())) {
-            result.add(new ElysiumProjectModelItem(pantheonProject));
+          if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())) {
+            result.add(new ElysiumProjectModelItem(pantheonProject.getName(),
+                                                   pantheonProject.getProjectId(),
+                                                   pantheonProject.getProjectNumber()));
           }
         }
       }

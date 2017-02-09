@@ -39,19 +39,10 @@
     <orderEntry type="module" module-name="execution-impl" />
     <orderEntry type="module" module-name="testFramework" scope="TEST" />
     <orderEntry type="module" module-name="testFramework-java" scope="TEST" />
-    <orderEntry type="module-library" exported="">
+    <orderEntry type="module-library">
       <library>
         <CLASSES>
           <root url="jar://$MODULE_DIR$/lib/google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0.jar!/" />
-        </CLASSES>
-        <JAVADOC />
-        <SOURCES />
-      </library>
-    </orderEntry>
-    <orderEntry type="module-library" exported="">
-      <library>
-        <CLASSES>
-          <root url="jar://$MODULE_DIR$/lib/google-api-services-appengine-v1-rev9-1.22.0.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />

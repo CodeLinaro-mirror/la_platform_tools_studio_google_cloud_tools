@@ -36,12 +36,6 @@
     <xdebugger.breakpointType implementation="com.google.gct.idea.debugger.CloudLineBreakpointType"/>
     <projectService serviceImplementation="com.google.gct.idea.debugger.CloudDebugProcessStateSerializer"/>
 
-    <applicationService serviceInterface="com.google.gct.idea.appengine.admin.AppEngineAdminService"
-                        serviceImplementation="com.google.gct.idea.appengine.admin.GoogleApiClientAppEngineAdminService"/>
-
-    <applicationService serviceInterface="com.google.gct.idea.util.GoogleApiClientFactory"
-                        serviceImplementation="com.google.gct.idea.util.DefaultGoogleApiClientFactory"/>
-
     <localInspection language="JAVA" shortName="ApiName" bundle="messages.EndpointBundle"  hasStaticDescription="true"
                      key="api.name.name" groupKey="inspections.group.name" enabledByDefault="true" level="ERROR"
                      implementationClass="com.google.gct.idea.appengine.validation.ApiNameInspection"/>
