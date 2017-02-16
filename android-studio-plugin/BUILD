@@ -42,5 +42,6 @@ iml_module(
         "//tools/adt/idea/observable[module]",
         "//tools/adt/idea/adt-ui[module]",
         "//tools/adt/idea/wizard[module]",
+        "//tools/idea/.idea/libraries:commons-io-2.4",
     ],
 )
