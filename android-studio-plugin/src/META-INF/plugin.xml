@@ -1,4 +1,4 @@
-<idea-plugin version="2">
+<idea-plugin>
   <name>Google Cloud Tools For Android Studio</name>
   <description>Cloud Tools for Android Studio</description>
   <version>0.2.8</version>
