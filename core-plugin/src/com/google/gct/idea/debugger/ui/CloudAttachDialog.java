@@ -287,7 +287,7 @@ public class CloudAttachDialog extends DialogWrapper {
       GitHandlerUtil.doSynchronously(handler, GitBundle.getString("stashing.title"), handler.printableCommandLine());
     }
     finally {
-      DvcsUtil.workingTreeChangeFinished(myProject, token);
+      token.finish();
     }
     return true;
   }

@@ -356,7 +356,7 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
       }
     }
     finally {
-      DvcsUtil.workingTreeChangeFinished(project, token);
+      token.finish();
     }
   }
 
