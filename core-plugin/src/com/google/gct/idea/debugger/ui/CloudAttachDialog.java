@@ -23,7 +23,7 @@ import com.google.gct.idea.debugger.CloudDebugProcessState;
 import com.google.gct.idea.debugger.CloudDebuggerClient;
 import com.google.gct.idea.debugger.ProjectRepositoryState;
 import com.google.gct.idea.debugger.ProjectRepositoryValidator;
-import com.google.gct.idea.elysium.ProjectSelector;
+import com.google.gct.idea.resources.ProjectSelector;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;

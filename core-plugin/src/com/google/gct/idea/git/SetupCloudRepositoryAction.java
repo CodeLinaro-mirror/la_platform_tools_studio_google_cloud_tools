@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2016 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,19 +13,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.google.gct.idea.git;
 
 import com.google.api.client.repackaged.com.google.common.base.Strings;
+import com.google.common.base.Predicate;
+import com.google.common.collect.Collections2;
+import com.google.common.collect.Sets;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.idea.util.GctTracking;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.intellij.ide.util.PropertiesComponent;
+import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationListener;
+import com.intellij.notification.NotificationType;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.DumbAwareAction;
@@ -33,7 +40,6 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.FileIndexFacade;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.Splitter;
-import com.intellij.openapi.util.Condition;
 import com.intellij.openapi.util.Ref;
 import com.intellij.openapi.vcs.VcsDataKeys;
 import com.intellij.openapi.vcs.VcsException;
@@ -42,12 +48,10 @@ import com.intellij.openapi.vcs.changes.ChangeListManager;
 import com.intellij.openapi.vcs.changes.ui.SelectFilesDialog;
 import com.intellij.openapi.vcs.ui.CommitMessage;
 import com.intellij.openapi.vfs.VirtualFile;
-import com.intellij.util.containers.ContainerUtil;
 import com.intellij.util.containers.HashSet;
 import com.intellij.vcsUtil.VcsFileUtil;
 import git4idea.DialogManager;
 import git4idea.GitLocalBranch;
-import git4idea.GitRemoteBranch;
 import git4idea.GitUtil;
 import git4idea.actions.BasicAction;
 import git4idea.actions.GitInit;
@@ -56,6 +60,7 @@ import git4idea.config.GitConfigUtil;
 import git4idea.config.GitVcsApplicationSettings;
 import git4idea.config.GitVersion;
 import git4idea.i18n.GitBundle;
+import git4idea.repo.GitRemote;
 import git4idea.repo.GitRepository;
 import git4idea.repo.GitRepositoryManager;
 import git4idea.update.GitFetchResult;
@@ -67,40 +72,43 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Action to trigger an upload to a GCP git repository.
  */
-public class UploadSourceAction extends DumbAwareAction {
-  private static final Logger LOG = Logger.getInstance(UploadSourceAction.class);
+public class SetupCloudRepositoryAction extends DumbAwareAction {
 
-  public UploadSourceAction() {
+  private static final Logger LOG = Logger.getInstance(SetupCloudRepositoryAction.class);
+  private static final String NOTIFICATION_GROUP_ID = "Google App Engine plugin";
+
+  public SetupCloudRepositoryAction() {
     super(GctBundle.message("uploadtogcp.text"), GctBundle.message("uploadtogcp.description"),
           GoogleCloudToolsIcons.CLOUD);
   }
 
   @Override
-  public void update(AnActionEvent e) {
-    final Project project = e.getData(CommonDataKeys.PROJECT);
+  public void update(AnActionEvent event) {
+    final Project project = event.getData(CommonDataKeys.PROJECT);
     if (project == null || project.isDefault()) {
-      e.getPresentation().setVisible(false);
-      e.getPresentation().setEnabled(false);
+      event.getPresentation().setVisible(false);
+      event.getPresentation().setEnabled(false);
       return;
     }
-    e.getPresentation().setVisible(true);
-    e.getPresentation().setEnabled(true);
+    event.getPresentation().setVisible(true);
+    event.getPresentation().setEnabled(true);
   }
 
   @Override
-  public void actionPerformed(final AnActionEvent e) {
+  public void actionPerformed(final AnActionEvent event) {
     UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.VCS, "upload", null);
 
-    final Project project = e.getData(CommonDataKeys.PROJECT);
-    final VirtualFile file = e.getData(CommonDataKeys.VIRTUAL_FILE);
+    final Project project = event.getData(CommonDataKeys.PROJECT);
+    final VirtualFile file = event.getData(CommonDataKeys.VIRTUAL_FILE);
 
     if (project == null || project.isDisposed() || !isGitSupported(project)) {
       return;
@@ -109,7 +117,8 @@ public class UploadSourceAction extends DumbAwareAction {
     uploadProjectToGoogleCloud(project, file);
   }
 
-  private static void uploadProjectToGoogleCloud(@NotNull final Project project, @Nullable final VirtualFile file) {
+  private static void uploadProjectToGoogleCloud(@NotNull final Project project,
+                                                 @Nullable final VirtualFile file) {
     BasicAction.saveAll();
     project.save();
 
@@ -117,29 +126,32 @@ public class UploadSourceAction extends DumbAwareAction {
     final boolean gitDetected = gitRepository != null;
     final VirtualFile root = gitDetected ? gitRepository.getRoot() : project.getBaseDir();
 
-    // check for existing git repo
-    boolean externalRemoteDetected = false;
-    if (gitDetected) {
-      final String gcpRemote = GcpHttpAuthDataProvider.findGCPRemoteUrl(gitRepository);
-      if (gcpRemote != null) {
-        Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.alreadyexists"), "Google");
-        return;
-      }
-      externalRemoteDetected = !gitRepository.getRemotes().isEmpty();
+    SetupCloudRepositoryDialog dialog =
+      new SetupCloudRepositoryDialog(project, gitRepository, GctBundle.message("uploadtogcp.title"),
+                                     GctBundle.message("uploadtogcp.oktext"));
+    DialogManager.show(dialog);
+    if (!dialog.isOK() || dialog.getCredentialedUser() == null || Strings
+      .isNullOrEmpty(dialog.getProjectId())) {
+      return;
     }
 
-    ChooseProjectDialog dialog =
-      new ChooseProjectDialog(project, GctBundle.message("uploadtogcp.selecttext"), GctBundle.message("uploadtogcp.oktext"));
-    DialogManager.show(dialog);
-    if (!dialog.isOK() || dialog.getCredentialedUser() == null || Strings.isNullOrEmpty(dialog.getProjectId())) {
+    String remoteName = dialog.getRemoteName();
+
+    if (gitRepository != null && hasRemote(gitRepository.getRemotes(), remoteName)) {
+      Notification notification = new Notification(
+        NOTIFICATION_GROUP_ID,
+        GctBundle.message("uploadtogcp.remotename.collision.title"),
+        GctBundle.message("uploadtogcp.remotename.collision", remoteName),
+        NotificationType.ERROR);
+      notification.notify(project);
       return;
     }
 
     final String projectId = dialog.getProjectId();
+    final String repositoryId = dialog.getRepositoryId();
     final CredentialedUser user = dialog.getCredentialedUser();
 
     // finish the job in background
-    final boolean finalExternalRemoteDetected = externalRemoteDetected;
     new Task.Backgroundable(project, GctBundle.message("uploadtogcp.backgroundtitle")) {
       @Override
       public void run(@NotNull ProgressIndicator indicator) {
@@ -155,19 +167,21 @@ public class UploadSourceAction extends DumbAwareAction {
 
         GitRepositoryManager repositoryManager = GitUtil.getRepositoryManager(project);
         final GitRepository repository = repositoryManager.getRepositoryForRoot(root);
-        LOG.assertTrue(repository != null, "GitRepository is null for root " + root);
         if (repository == null) {
-          SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-              Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.failedtocreategit"), "Google");
-            }
+          SwingUtilities.invokeLater(() -> {
+            Notification notification = new Notification(
+              NOTIFICATION_GROUP_ID,
+              GctBundle.message("uploadtogcp.generic.failure.title"),
+              GctBundle.message("uploadtogcp.failedtocreategit"),
+              NotificationType.ERROR);
+            notification.notify(project);
           });
+
+          LOG.error("GitRepository is null for root " + root);
           return;
         }
 
-        final String remoteUrl = GcpHttpAuthDataProvider.getGcpUrl(projectId);
-        final String remoteName = finalExternalRemoteDetected ? "cloud-platform" : "origin";
+        final String remoteUrl = GcpHttpAuthDataProvider.getGcpUrl(projectId, repositoryId);
 
         LOG.info("Adding Google as a remote host");
         indicator.setText(GctBundle.message("uploadtogcp.addingremote"));
@@ -177,11 +191,12 @@ public class UploadSourceAction extends DumbAwareAction {
 
         boolean succeeded = false;
         try {
-          PropertiesComponent.getInstance(project).setValue(GcpHttpAuthDataProvider.GCP_USER, user.getEmail());
+          PropertiesComponent.getInstance(project)
+            .setValue(GcpHttpAuthDataProvider.GCP_USER, user.getEmail());
 
           LOG.info("Fetching from Google remote");
           indicator.setText(GctBundle.message("uploadtogcp.fetching"));
-          if (!fetchGit(project, indicator, repository, remoteName) || hasRemoteBranch(project, repository, remoteName, projectId)) {
+          if (!fetchGit(project, indicator, repository, remoteName)) {
             return;
           }
 
@@ -198,34 +213,41 @@ public class UploadSourceAction extends DumbAwareAction {
           }
 
           succeeded = true;
-        }
-        finally {
+        } finally {
           if (!succeeded) {
             //remove the remote if possible on a failure, so the user can try again.
             removeGitRemote(project, repository, remoteName);
           }
         }
 
-        showInfoURL(project,
-            remoteName,
-            GctBundle.message("uploadtogcp.success"),
-            remoteUrl);
+        showInfoUrl(project,
+                    remoteName,
+                    GctBundle.message("uploadtogcp.success"),
+                    remoteUrl);
       }
     }.queue();
   }
 
-  static void showInfoURL(@NotNull Project project, @NotNull String title,
-      @NotNull String message, @NotNull String url) {
+  static void showInfoUrl(@NotNull Project project, @NotNull String title,
+                          @NotNull String message, @NotNull String url) {
 
     LOG.info(title + "; " + message + "; " + url);
 
     VcsNotifier.getInstance(project)
-        .notifyImportantInfo(title, "<a href='" + url + "'>" + message + "</a>",
-            NotificationListener.URL_OPENING_LISTENER);
+      .notifyImportantInfo(title, "<a href='" + url + "'>" + message + "</a>",
+                           NotificationListener.URL_OPENING_LISTENER);
+  }
+
+  private static boolean hasRemote(@NotNull Collection<GitRemote> remotes,
+                                   @NotNull String remoteName) {
+    return remotes
+      .stream()
+      .anyMatch(remote -> remoteName.equals(remote.getName()));
   }
 
   @Nullable
-  private static GitRepository getGitRepository(@NotNull Project project, @Nullable VirtualFile file) {
+  private static GitRepository getGitRepository(@NotNull Project project,
+                                                @Nullable VirtualFile file) {
     GitRepositoryManager manager = GitUtil.getRepositoryManager(project);
     List<GitRepository> repositories = manager.getRepositories();
     if (repositories.size() == 0) {
@@ -249,14 +271,14 @@ public class UploadSourceAction extends DumbAwareAction {
     final GitVersion version;
     try {
       version = GitVersion.identifyVersion(executable);
-    }
-    catch (Exception e) {
-      Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.giterror"), e.getMessage());
+    } catch (Exception ex) {
+      Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.giterror"), ex.getMessage());
       return false;
     }
 
     if (!version.isSupported()) {
-      Messages.showWarningDialog(project, GctBundle.message("uploadtogcp.git.unsupported.message", version.toString(), GitVersion.MIN),
+      Messages.showWarningDialog(project, GctBundle
+                                   .message("uploadtogcp.git.unsupported.message", version.toString(), GitVersion.MIN),
                                  GctBundle.message("uploadtogcp.giterror"));
       return false;
     }
@@ -268,34 +290,33 @@ public class UploadSourceAction extends DumbAwareAction {
                                                   @NotNull ProgressIndicator indicator) {
     final GitLineHandler gitLineHandler = new GitLineHandler(project, root, GitCommand.INIT);
     gitLineHandler.setStdoutSuppressed(false);
-    GitHandlerUtil.runInCurrentThread(gitLineHandler, indicator, true, GitBundle.getString("initializing.title"));
+    GitHandlerUtil.runInCurrentThread(gitLineHandler, indicator, true,
+                                      GitBundle.getString("initializing.title"));
     if (!gitLineHandler.errors().isEmpty()) {
       GitUIUtil.showOperationErrors(project, gitLineHandler.errors(), "git init");
       LOG.info("Failed to create empty git repo: " + gitLineHandler.errors());
       return false;
     }
     try {
-      GitConfigUtil.setValue(project, root, "credential.https://source.developers.google.com.useHttpPath", "true");
-    }
-    catch(VcsException ex) {
-      LOG.error("VcsException while setting up credential parameters (credentials will be not be cached per project url)" + ex.toString());
+      GitConfigUtil
+        .setValue(project, root, "credential.https://source.developers.google.com.useHttpPath",
+                  "true");
+    } catch (VcsException ex) {
+      LOG.error(
+        "VcsException while setting up credential parameters (credentials will be not be cached "
+        + "per project url)" + ex.toString());
     }
     GitInit.refreshAndConfigureVcsMappings(project, root, root.getPath());
     try {
-      SwingUtilities.invokeAndWait(new Runnable() {
+      ApplicationManager.getApplication().invokeAndWait(new Runnable() {
         @Override
         public void run() {
           project.save();
         }
-      });
-    }
-    catch (InterruptedException ex) {
+      }, indicator.getModalityState());
+    } catch (ProcessCanceledException ex) {
       Thread.currentThread().interrupt();
-      LOG.error("InterruptedException while saving project: " + ex.toString());
-      return false;
-    }
-    catch (InvocationTargetException ex) {
-      LOG.error("InvocationTargetException while saving project: " + ex.toString());
+      LOG.error("ProcessCanceledException while saving project: " + ex.toString());
       return false;
     }
     return true;
@@ -310,12 +331,13 @@ public class UploadSourceAction extends DumbAwareAction {
     GitFetchResult result = fetcher.fetch(repository);
 
     if (!result.isSuccess()) {
-      SwingUtilities.invokeLater(new Runnable() {
-        @Override
-        public void run() {
-          Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.fetchfailed", remote),
-                                   GctBundle.message("uploadtogcp.fetchfailedtitle"));
-        }
+      SwingUtilities.invokeLater(() -> {
+        Notification notification = new Notification(
+          NOTIFICATION_GROUP_ID,
+          GctBundle.message("uploadtogcp.fetchfailedtitle"),
+          GctBundle.message("uploadtogcp.fetchfailed", remote),
+          NotificationType.ERROR);
+        notification.notify(project);
       });
       return false;
     }
@@ -323,71 +345,53 @@ public class UploadSourceAction extends DumbAwareAction {
     return true;
   }
 
-  private static boolean hasRemoteBranch(final @NotNull Project project,
-                                         @NotNull GitRepository repository,
-                                         @NotNull String remoteName,
-                                         final @NotNull String projectId) {
-    for (GitRemoteBranch remoteBranch : repository.getInfo().getRemoteBranches()) {
-      if (remoteBranch.getRemote().getName().equalsIgnoreCase(remoteName)) {
-        LOG.warn("git repo is not empty, bailing");
-        SwingUtilities.invokeLater(new Runnable() {
-          @Override
-          public void run() {
-            Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.remotenotempty", projectId),
-                                     GctBundle.message("uploadtogcp.remotenotemptytitle"));
-          }
-        });
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   private static boolean addGitRemote(final @NotNull Project project,
                                       @NotNull GitRepository repository,
                                       @NotNull String remote,
                                       final @NotNull String url) {
-    final GitSimpleHandler handler = new GitSimpleHandler(project, repository.getRoot(), GitCommand.REMOTE);
+    final GitSimpleHandler handler = new GitSimpleHandler(project, repository.getRoot(),
+                                                          GitCommand.REMOTE);
     handler.setSilent(true);
     try {
       handler.addParameters("add", remote, url);
       handler.run();
       if (handler.getExitCode() != 0) {
-        SwingUtilities.invokeLater(new Runnable() {
-          @Override
-          public void run() {
-            Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.addremotefailed", url, handler.getStderr()),
-                                     GctBundle.message("uploadtogcp.addremotefailedtitle"));
-          }
+        SwingUtilities.invokeLater(() -> {
+          Notification notification = new Notification(
+            NOTIFICATION_GROUP_ID,
+            GctBundle.message("uploadtogcp.addremotefailedtitle"),
+            GctBundle.message("uploadtogcp.addremotefailed", url, handler.getStderr()),
+            NotificationType.ERROR);
+          notification.notify(project);
         });
         return false;
       }
       // catch newly added remote
       repository.update();
       return true;
-    }
-    catch (final VcsException e) {
-      SwingUtilities.invokeLater(new Runnable() {
-        @Override
-        public void run() {
-          Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.addremotefailed", url, e.toString()),
-                                   GctBundle.message("uploadtogcp.addremotefailedtitle"));
-        }
+    } catch (final VcsException ex) {
+      SwingUtilities.invokeLater(() -> {
+        Notification notification = new Notification(
+          NOTIFICATION_GROUP_ID,
+          GctBundle.message("uploadtogcp.addremotefailedtitle"),
+          GctBundle.message("uploadtogcp.addremotefailed", url, ex.toString()),
+          NotificationType.ERROR);
+        notification.notify(project);
       });
       return false;
     }
   }
 
-  private static void removeGitRemote(final @NotNull Project project, @NotNull GitRepository repository, @NotNull String remote) {
-    final GitSimpleHandler handler = new GitSimpleHandler(project, repository.getRoot(), GitCommand.REMOTE);
+  private static void removeGitRemote(final @NotNull Project project,
+                                      @NotNull GitRepository repository, @NotNull String remote) {
+    final GitSimpleHandler handler = new GitSimpleHandler(project, repository.getRoot(),
+                                                          GitCommand.REMOTE);
     handler.setSilent(true);
     try {
       handler.addParameters("remove", remote);
       handler.run();
-    }
-    catch (final VcsException e) {
-      LOG.error("error removing newly added remote on error:" + e.toString());
+    } catch (final VcsException ex) {
+      LOG.error("error removing newly added remote on error:" + ex.toString());
     }
     // catch newly added remote
     repository.update();
@@ -409,7 +413,8 @@ public class UploadSourceAction extends DumbAwareAction {
       indicator.setText(GctBundle.getString("uploadsourceaction.addfiles"));
 
       // ask for files to add
-      final List<VirtualFile> trackedFiles = ChangeListManager.getInstance(project).getAffectedFiles();
+      final List<VirtualFile> trackedFiles = ChangeListManager.getInstance(project)
+        .getAffectedFiles();
       final Collection<VirtualFile> untrackedFiles =
         filterOutIgnored(project, repository.getUntrackedFilesHolder().retrieveUntrackedFiles());
       trackedFiles.removeAll(untrackedFiles); // fix IDEA-119855
@@ -418,11 +423,11 @@ public class UploadSourceAction extends DumbAwareAction {
       allFiles.addAll(trackedFiles);
       allFiles.addAll(untrackedFiles);
 
-      final Ref<GCPUntrackedFilesDialog> dialogRef = new Ref<GCPUntrackedFilesDialog>();
+      final Ref<GcpUntrackedFilesDialog> dialogRef = new Ref<GcpUntrackedFilesDialog>();
       ApplicationManager.getApplication().invokeAndWait(new Runnable() {
         @Override
         public void run() {
-          GCPUntrackedFilesDialog dialog = new GCPUntrackedFilesDialog(project, allFiles);
+          GcpUntrackedFilesDialog dialog = new GcpUntrackedFilesDialog(project, allFiles);
           if (!trackedFiles.isEmpty()) {
             dialog.setSelectedFiles(trackedFiles);
           }
@@ -430,21 +435,26 @@ public class UploadSourceAction extends DumbAwareAction {
           dialogRef.set(dialog);
         }
       }, indicator.getModalityState());
-      final GCPUntrackedFilesDialog dialog = dialogRef.get();
+      final GcpUntrackedFilesDialog dialog = dialogRef.get();
 
-      final Collection<VirtualFile> files2commit = dialog.getSelectedFiles();
-      if (!dialog.isOK() || files2commit.isEmpty()) {
+      final Collection<VirtualFile> filesToCommit = dialog.getSelectedFiles();
+      if (!dialog.isOK() || filesToCommit.isEmpty()) {
         LOG.warn("user canceled out of initial commit.  aborting...");
         return false;
       }
 
-      Collection<VirtualFile> files2add = ContainerUtil.intersection(untrackedFiles, files2commit);
-      Collection<VirtualFile> files2rm = ContainerUtil.subtract(trackedFiles, files2commit);
-      Collection<VirtualFile> modified = new HashSet<VirtualFile>(trackedFiles);
-      modified.addAll(files2commit);
+      Set<VirtualFile> filesToCommitAsSet = new HashSet<>(filesToCommit);
+      Set<VirtualFile> untrackedFilesAsSet = new HashSet<>(untrackedFiles);
+      Set<VirtualFile> trackedFilesAsSet = new HashSet<>(trackedFiles);
 
-      GitFileUtils.addFiles(project, root, files2add);
-      GitFileUtils.deleteFilesFromCache(project, root, files2rm);
+      Collection<VirtualFile> filesToAdd
+        = Sets.intersection(untrackedFilesAsSet, filesToCommitAsSet);
+      Collection<VirtualFile> filesToRm = Sets.difference(trackedFilesAsSet, filesToCommitAsSet);
+      Collection<VirtualFile> modified = new HashSet<VirtualFile>(trackedFiles);
+      modified.addAll(filesToCommit);
+
+      GitFileUtils.addFiles(project, root, filesToAdd);
+      GitFileUtils.deleteFilesFromCache(project, root, filesToRm);
 
       // commit
       LOG.info("Performing commit");
@@ -456,15 +466,15 @@ public class UploadSourceAction extends DumbAwareAction {
       handler.run();
 
       VcsFileUtil.markFilesDirty(project, modified);
-    }
-    catch (final VcsException e) {
-      LOG.warn(e);
-      SwingUtilities.invokeLater(new Runnable() {
-        @Override
-        public void run() {
-          Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.initialcommitfailed", e.toString()),
-                                   GctBundle.message("uploadtogcp.initialcommitfailedtitle"));
-        }
+    } catch (final VcsException ex) {
+      LOG.warn(ex);
+      SwingUtilities.invokeLater(() -> {
+        Notification notification = new Notification(
+          NOTIFICATION_GROUP_ID,
+          GctBundle.message("uploadtogcp.initialcommitfailedtitle"),
+          GctBundle.message("uploadtogcp.initialcommitfailed", ex.toString()),
+          NotificationType.ERROR);
+        notification.notify(project);
       });
       return false;
     }
@@ -473,12 +483,13 @@ public class UploadSourceAction extends DumbAwareAction {
   }
 
   @NotNull
-  private static Collection<VirtualFile> filterOutIgnored(@NotNull Project project, @NotNull Collection<VirtualFile> files) {
+  private static Collection<VirtualFile> filterOutIgnored(@NotNull Project project,
+                                                          @NotNull Collection<VirtualFile> files) {
     final ChangeListManager changeListManager = ChangeListManager.getInstance(project);
     final FileIndexFacade fileIndex = FileIndexFacade.getInstance(project);
-    return ContainerUtil.filter(files, new Condition<VirtualFile>() {
+    return Collections2.filter(files, new Predicate<VirtualFile>() {
       @Override
-      public boolean value(VirtualFile file) {
+      public boolean apply(VirtualFile file) {
         return !changeListManager.isIgnoredFile(file) && !fileIndex.isExcludedFile(file);
       }
     });
@@ -492,40 +503,53 @@ public class UploadSourceAction extends DumbAwareAction {
 
     GitLocalBranch currentBranch = repository.getCurrentBranch();
     if (currentBranch == null) {
-      SwingUtilities.invokeLater(new Runnable() {
-        @Override
-        public void run() {
-          Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.initialpushfailed"),
-                                   GctBundle.message("uploadtogcp.initialpushfailedtitle"));
-        }
+      SwingUtilities.invokeLater(() -> {
+        Notification notification = new Notification(
+          NOTIFICATION_GROUP_ID,
+          GctBundle.message("uploadtogcp.initialpushfailedtitle"),
+          GctBundle.message("uploadtogcp.initialpushfailed"),
+          NotificationType.ERROR);
+        notification.notify(project);
       });
       return false;
     }
-    GitCommandResult result = git.push(repository, remoteName, remoteUrl, currentBranch.getName(), true);
+    GitCommandResult result = git
+      .push(repository, remoteName, remoteUrl, currentBranch.getName(), true);
     if (!result.success()) {
       LOG.warn(result.getErrorOutputAsJoinedString());
-      SwingUtilities.invokeLater(new Runnable() {
-        @Override
-        public void run() {
-          Messages.showErrorDialog(project, GctBundle.message("uploadtogcp.initialpushfailed"),
-                                   GctBundle.message("uploadtogcp.initialpushfailedtitle"));
-        }
+      SwingUtilities.invokeLater(() -> {
+        Notification notification = new Notification(
+          NOTIFICATION_GROUP_ID,
+          GctBundle.message("uploadtogcp.initialpushfailedtitle"),
+          result.getErrorOutputAsHtmlString()
+          + "<br/>" + joinAsErrorHtmlString(result.getOutput()),
+          NotificationType.ERROR);
+        notification.notify(project);
       });
       return false;
     }
     return true;
   }
 
-  private static class GCPUntrackedFilesDialog extends SelectFilesDialog implements TypeSafeDataProvider {
+  private static String joinAsErrorHtmlString(List<String> error) {
+    return error.stream().collect(Collectors.joining("<br/>"));
+  }
+
+  private static class GcpUntrackedFilesDialog extends SelectFilesDialog implements
+                                                                         TypeSafeDataProvider {
+
     private static final float SPLIT_PROPORTION = 0.7f;
 
-    @NotNull private final Project myProject;
-    private CommitMessage myCommitMessagePanel;
+    @NotNull
+    private final Project project;
+    private CommitMessage commitMessagePanel;
 
-    @SuppressWarnings("ConstantConditions") // This suppresses an invalid null warning for calling the super with null params.
-    public GCPUntrackedFilesDialog(@NotNull Project project, @NotNull List<VirtualFile> untrackedFiles) {
+    @SuppressWarnings("ConstantConditions")
+    // This suppresses an invalid null warning for calling the super with null params.
+    public GcpUntrackedFilesDialog(@NotNull Project project,
+                                   @NotNull List<VirtualFile> untrackedFiles) {
       super(project, untrackedFiles, null, null, true, false, false);
-      myProject = project;
+      this.project = project;
       setTitle(GctBundle.getString("uploadsourceaction.addfilestitle"));
       init();
     }
@@ -539,13 +563,13 @@ public class UploadSourceAction extends DumbAwareAction {
     protected JComponent createCenterPanel() {
       final JComponent tree = super.createCenterPanel();
 
-      myCommitMessagePanel = new CommitMessage(myProject);
-      myCommitMessagePanel.setCommitMessage("Initial commit");
+      commitMessagePanel = new CommitMessage(project);
+      commitMessagePanel.setCommitMessage("Initial commit");
 
       Splitter splitter = new Splitter(true);
       splitter.setHonorComponentsMinimumSize(true);
       splitter.setFirstComponent(tree);
-      splitter.setSecondComponent(myCommitMessagePanel);
+      splitter.setSecondComponent(commitMessagePanel);
       splitter.setProportion(SPLIT_PROPORTION);
 
       return splitter;
@@ -553,13 +577,13 @@ public class UploadSourceAction extends DumbAwareAction {
 
     @NotNull
     public String getCommitMessage() {
-      return myCommitMessagePanel.getComment();
+      return commitMessagePanel.getComment();
     }
 
     @Override
     public void calcData(DataKey key, DataSink sink) {
       if (key == VcsDataKeys.COMMIT_MESSAGE_CONTROL) {
-        sink.put(VcsDataKeys.COMMIT_MESSAGE_CONTROL, myCommitMessagePanel);
+        sink.put(VcsDataKeys.COMMIT_MESSAGE_CONTROL, commitMessagePanel);
       }
     }
 

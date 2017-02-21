@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.intellij.ui.UI;
 import com.intellij.ui.components.JBLabel;

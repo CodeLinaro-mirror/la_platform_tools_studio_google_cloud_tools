@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2016 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,14 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.google.gct.idea.git;
 
 import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.idea.util.GctTracking;
-
+import com.google.gct.login.stats.UsageTrackerService;
 import com.intellij.ide.util.PropertiesComponent;
+import com.intellij.notification.NotificationListener.UrlOpeningListener;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
@@ -49,12 +50,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Checkout provider for the Google Cloud Platform.
  */
 public class GcpCheckoutProvider implements CheckoutProvider {
-  private static final Logger LOG = Logger.getInstance(GcpCheckoutProvider.class);
 
-  private final Git myGit;
+  private static final Logger LOG = Logger.getInstance(GcpCheckoutProvider.class);
+  private static final String URL_REGEX =
+    "https?://(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{2,256}\\.[a-z]{2,6}\\b([-a-zA-Z0-9@:%_\\+.~#?&/"
+    + "/=]*)";
+
+  private final Git git;
 
   public GcpCheckoutProvider(@NotNull Git git) {
-    myGit = git;
+    this.git = git;
   }
 
   @Override
@@ -67,12 +72,12 @@ public class GcpCheckoutProvider implements CheckoutProvider {
     UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.VCS, "checkout", null);
 
     BasicAction.saveAll();
-    CloneGcpDialog dialog = new CloneGcpDialog(project);
+    CloneCloudRepositoryDialog dialog = new CloneCloudRepositoryDialog(project);
     DialogManager.show(dialog);
-    if (!dialog.isOK() ||
-      Strings.isNullOrEmpty(dialog.getParentDirectory()) ||
-      Strings.isNullOrEmpty(dialog.getSourceRepositoryURL()) ||
-      Strings.isNullOrEmpty(dialog.getDirectoryName())) {
+    if (!dialog.isOK()
+        || Strings.isNullOrEmpty(dialog.getParentDirectory())
+        || Strings.isNullOrEmpty(dialog.getSourceRepositoryUrl())
+        || Strings.isNullOrEmpty(dialog.getDirectoryName())) {
       return;
     }
     final LocalFileSystem lfs = LocalFileSystem.getInstance();
@@ -84,32 +89,36 @@ public class GcpCheckoutProvider implements CheckoutProvider {
     if (destinationParent == null) {
       return;
     }
-    final String sourceRepositoryURL = dialog.getSourceRepositoryURL();
+    final String sourceRepositoryUrl = dialog.getSourceRepositoryUrl();
     final String directoryName = dialog.getDirectoryName();
     final String parentDirectory = dialog.getParentDirectory();
-    final String gcpUserName = dialog.getGCPUserName();
+    final String gcpUserName = dialog.getGcpUserName();
     if (Strings.isNullOrEmpty(gcpUserName)) {
       LOG.error("unexpected blank username during checkout");
       return;
     }
-    clone(project, myGit, listener, destinationParent, sourceRepositoryURL, directoryName, parentDirectory, gcpUserName);
+    clone(project, git, listener, destinationParent, sourceRepositoryUrl, directoryName,
+          parentDirectory, gcpUserName);
   }
 
-  private static void clone(@NotNull final Project project, @NotNull final Git git, @Nullable final Listener listener,
-                            @NotNull final VirtualFile destinationParent, @NotNull final String sourceRepositoryURL,
-                            @NotNull final String directoryName,  @NotNull final String parentDirectory,
+  private static void clone(@NotNull final Project project, @NotNull final Git git,
+                            @Nullable final Listener listener,
+                            @NotNull final VirtualFile destinationParent, @NotNull final String sourceRepositoryUrl,
+                            @NotNull final String directoryName, @NotNull final String parentDirectory,
                             @Nullable final String gcpUserName) {
 
     final AtomicBoolean cloneResult = new AtomicBoolean();
-    new Task.Backgroundable(project, GctBundle.message("clonefromgcp.repository", sourceRepositoryURL)) {
+    new Task.Backgroundable(project,
+                            GctBundle.message("clonefromgcp.repository", sourceRepositoryUrl)) {
       @Override
       public void run(@NotNull ProgressIndicator indicator) {
-        GcpHttpAuthDataProvider.Context context = GcpHttpAuthDataProvider.createContext(gcpUserName);
+        GcpHttpAuthDataProvider.Context context = GcpHttpAuthDataProvider
+          .createContext(gcpUserName);
         try {
-          cloneResult.set(doClone(project, indicator, git, directoryName, parentDirectory, sourceRepositoryURL));
-        }
-        finally {
-          context.Close();
+          cloneResult.set(doClone(project, indicator, git, directoryName, parentDirectory,
+                                  sourceRepositoryUrl));
+        } finally {
+          context.close();
         }
       }
 
@@ -132,7 +141,8 @@ public class GcpCheckoutProvider implements CheckoutProvider {
         ProjectManagerListener configWriter = new ProjectManagerListener() {
           @Override
           public void projectOpened(Project project) {
-            PropertiesComponent.getInstance(project).setValue(GcpHttpAuthDataProvider.GCP_USER, gcpUserName == null ? "" : gcpUserName);
+            PropertiesComponent.getInstance(project)
+              .setValue(GcpHttpAuthDataProvider.GCP_USER, gcpUserName == null ? "" : gcpUserName);
           }
 
           @Override
@@ -157,24 +167,31 @@ public class GcpCheckoutProvider implements CheckoutProvider {
             listener.directoryCheckedOut(new File(parentDirectory, directoryName), GitVcs.getKey());
             listener.checkoutCompleted();
           }
-        }
-        finally {
+        } finally {
           ProjectManager.getInstance().removeProjectManagerListener(configWriter);
         }
       }
     }.queue();
   }
 
-  private static boolean doClone(@NotNull Project project, @NotNull ProgressIndicator indicator, @NotNull Git git,
-                                @NotNull String directoryName, @NotNull String parentDirectory, @NotNull String sourceRepositoryURL) {
+  private static boolean doClone(@NotNull Project project, @NotNull ProgressIndicator indicator,
+                                 @NotNull Git git,
+                                 @NotNull String directoryName, @NotNull String parentDirectory,
+                                 @NotNull String sourceRepositoryUrl) {
     indicator.setIndeterminate(false);
     GitLineHandlerListener progressListener = GitStandardProgressAnalyzer.createListener(indicator);
-    GitCommandResult result = git.clone(project, new File(parentDirectory), sourceRepositoryURL, directoryName, progressListener);
+
+    GitCommandResult result = git
+      .clone(project, new File(parentDirectory), sourceRepositoryUrl, directoryName,
+             progressListener);
     if (result.success()) {
       return true;
     }
-    VcsNotifier.getInstance(project).notifyError(GctBundle.message("clonefromgcp.failed"), result.getErrorOutputAsHtmlString());
+    VcsNotifier.getInstance(project)
+      .notifyError(GctBundle.message("clonefromgcp.failed"),
+                   result.getErrorOutputAsHtmlString() + "<br>"
+                   + result.getOutputAsJoinedString().replaceAll(URL_REGEX, "<a href=\"$0\">$0</a>"),
+                   new UrlOpeningListener(true));
     return false;
   }
-
 }

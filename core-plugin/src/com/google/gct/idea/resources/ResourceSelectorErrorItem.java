@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2017 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+
+package com.google.gct.idea.resources;
 
 import com.intellij.ui.components.JBLabel;
 import org.jetbrains.annotations.NotNull;
@@ -22,11 +23,11 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * UI for the node that displays error information if an elysium call fails.
+ * UI for the node that displays error information if a resource manager call fails.
  */
-class ProjectSelectorErrorItem extends JBLabel {
+public class ResourceSelectorErrorItem extends JBLabel {
 
-  public ProjectSelectorErrorItem(@NotNull Color errorForeground) {
+  public ResourceSelectorErrorItem(@NotNull Color errorForeground) {
     setBorder(BorderFactory.createEmptyBorder(2, 15, 2, 0));
     setOpaque(false);
     setHorizontalAlignment(SwingConstants.LEFT);

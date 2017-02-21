@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2016 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,16 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.google.gct.idea.git;
 
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.api.services.source.Source;
-import com.google.api.services.source.model.ListReposResponse;
-import com.google.api.services.source.model.Repo;
-import com.google.common.annotations.VisibleForTesting;
-import com.google.gct.idea.elysium.SelectUserDialog;
+import com.google.gct.idea.resources.SelectUserDialog;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
@@ -33,43 +28,39 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.Pair;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.wm.ex.WindowManagerEx;
 import com.intellij.util.AuthData;
 import git4idea.DialogManager;
 import git4idea.remote.GitHttpAuthDataProvider;
-import git4idea.repo.GitRemote;
-import git4idea.repo.GitRepository;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.*;
 import java.awt.*;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
 
 /**
- * Provides credential information for urls pointing to Google's cloud source.
+ * Provides credential information for URLs pointing to Google's cloud source.
  */
 public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
+
   private static final Logger LOG = Logger.getInstance(GcpHttpAuthDataProvider.class);
 
   public static final String GOOGLE_URL = "https://source.developers.google.com";
   public static final String GCP_USER = "com.google.gct.idea.git.username";
   private static final String GOOGLE_URL_ALT = "http://source.developers.google.com";
 
-  private String mySelectedUser;
-  private boolean myChooseManualLogin;
-  private static Project ourCurrentProject;
+  private String selectedUser;
+  private boolean chooseManualLogin;
+  private static Project currentProject;
 
   @Nullable
   @Override
   public AuthData getAuthData(@NotNull String url) {
     final Project currentProject = getCurrentProject();
-    if ((currentProject != null || Context.ourCurrentContext != null) && isUrlGCP(url)) {
-      Context currentContext = Context.ourCurrentContext; //always prefer context over project setting.
-      String userEmail = currentContext != null ? currentContext.myUserName : null;
+    if ((currentProject != null || Context.currentContext != null) && isGcpUrl(url)) {
+      Context currentContext = Context.currentContext; //always prefer context over project setting.
+      String userEmail = currentContext != null ? currentContext.userName : null;
 
       if (Strings.isNullOrEmpty(userEmail) && currentProject != null) {
         userEmail = PropertiesComponent.getInstance(currentProject).getValue(GCP_USER, "");
@@ -81,28 +72,29 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
         ApplicationManager.getApplication().invokeAndWait(new Runnable() {
           @Override
           public void run() {
-            SelectUserDialog dialog = new SelectUserDialog(currentProject, GctBundle.getString("httpauthprovider.chooselogin"));
+            SelectUserDialog dialog = new SelectUserDialog(currentProject,
+                                                           GctBundle.getString("httpauthprovider.chooselogin"));
             DialogManager.show(dialog);
-            myChooseManualLogin = !dialog.isOK();
-            mySelectedUser = dialog.getSelectedUser();
+            chooseManualLogin = !dialog.isOK();
+            selectedUser = dialog.getSelectedUser();
           }
         }, ModalityState.defaultModalityState());
 
-        if (myChooseManualLogin) {
+        if (chooseManualLogin) {
           return null;
         }
-        userEmail = mySelectedUser;
+        userEmail = selectedUser;
         targetUser = getUserFromEmail(userEmail);
-        if (targetUser != null && currentProject != null && Context.ourCurrentContext == null) {
+        if (targetUser != null && currentProject != null && Context.currentContext == null) {
           PropertiesComponent.getInstance(currentProject).setValue(GCP_USER, userEmail);
         }
       }
 
       if (targetUser != null) {
         try {
-          return new AuthData(targetUser.getEmail(), targetUser.getGoogleLoginState().fetchAccessToken());
-        }
-        catch (IOException ex) {
+          return new AuthData(targetUser.getEmail(),
+                              targetUser.getGoogleLoginState().fetchAccessToken());
+        } catch (IOException ex) {
           LOG.error("IOException creating authdata:" + ex.toString());
         }
       }
@@ -111,39 +103,22 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
     return null;
   }
 
-  public static boolean isUrlGCP(@Nullable String url) {
-    return (url != null &&
-      (StringUtil.startsWithIgnoreCase(url, GOOGLE_URL) || StringUtil.startsWithIgnoreCase(url, GOOGLE_URL_ALT)));
+  /**
+   * Check if url is a Google Cloud Platform URL.
+   */
+  public static boolean isGcpUrl(@Nullable String url) {
+    return (url != null
+            && (StringUtil.startsWithIgnoreCase(url, GOOGLE_URL) || StringUtil
+      .startsWithIgnoreCase(url, GOOGLE_URL_ALT)));
   }
 
-  public static String getGcpUrl(String projectId) {
-    return "https://source.developers.google.com/p/" + projectId + "/";
-  }
-
-  @Nullable
-  public static String findGCPRemoteUrl(@NotNull GitRepository repository) {
-    Pair<GitRemote, String> remote = findGCPRemote(repository);
-    if (remote == null) {
-      return null;
-    }
-    return remote.getSecond();
-  }
-
-  @Nullable
-  public static Pair<GitRemote, String> findGCPRemote(@NotNull GitRepository repository) {
-    for (GitRemote gitRemote : repository.getRemotes()) {
-      for (String remoteUrl : gitRemote.getUrls()) {
-        if (isUrlGCP(remoteUrl)) {
-          return Pair.create(gitRemote, remoteUrl);
-        }
-      }
-    }
-    return null;
+  public static String getGcpUrl(String projectId, String repositoryId) {
+    return GOOGLE_URL + "/p/" + projectId + "/r/" + repositoryId + "/";
   }
 
   @NotNull
   public static Context createContext(@Nullable String userName) {
-    return Context.Create(userName);
+    return Context.create(userName);
   }
 
   @Nullable
@@ -175,40 +150,44 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
     Project result = null;
     Window activeWindow = WindowManagerEx.getInstanceEx().getMostRecentFocusedWindow();
     if (activeWindow != null) {
-      result = CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow));
+      result = CommonDataKeys.PROJECT
+        .getData(DataManager.getInstance().getDataContext(activeWindow));
     }
-    return result != null ? result : ourCurrentProject;
-  }
-
-  @VisibleForTesting
-  static void setCurrentProject(Project project) {
-    ourCurrentProject = project;
+    return result != null ? result : currentProject;
   }
 
   /**
-   * This class allows IJ to perform Git operations without a project, but with context that will give the authdataprovider
-   * enough information to log in.  This is used in the checkout from GCP scenario, where the user has explicitly chosen
-   * a GCP project (with username), but there isn't a project yet to choose from.
+   * This class allows IJ to perform Git operations without a project, but with context that will
+   * give the authdataprovider enough information to log in.  This is used in the checkout from GCP
+   * scenario, where the user has explicitly chosen a GCP project (with username), but there isn't a
+   * project yet to choose from.
    */
   @SuppressWarnings("AssignmentToStaticFieldFromInstanceMethod")
   public static class Context {
-    private static Context ourCurrentContext = null;
-    private String myUserName;
+
+    private static Context currentContext = null;
+    private String userName;
 
     private Context(@Nullable String userName) {
-      myUserName = userName;
+      this.userName = userName;
     }
 
-    public static Context Create(@Nullable String userName) {
+    /**
+     * Creates a new context.
+     */
+    public static Context create(@Nullable String userName) {
       Context newContext = new Context(userName);
-      assert ourCurrentContext == null;
-      ourCurrentContext = newContext;
+      assert currentContext == null;
+      currentContext = newContext;
       return newContext;
     }
 
-    public void Close() {
-      if (ourCurrentContext == this) {
-        ourCurrentContext = null;
+    /**
+     * Close the current context.
+     */
+    public void close() {
+      if (currentContext == this) {
+        currentContext = null;
       }
     }
   }

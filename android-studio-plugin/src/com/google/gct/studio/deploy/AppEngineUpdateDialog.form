@@ -57,7 +57,7 @@
           <horizontalAlignment value="2"/>
         </properties>
       </component>
-      <component id="30c54" class="com.google.gct.idea.elysium.ProjectSelector" binding="myElysiumProjectId">
+      <component id="30c54" class="com.google.gct.idea.resources.ProjectSelector" binding="myElysiumProjectId">
         <constraints>
           <grid row="1" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="3" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
         </constraints>

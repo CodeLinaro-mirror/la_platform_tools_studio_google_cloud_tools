@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2017 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,15 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+
+package com.google.gct.idea.resources;
 
 import javax.swing.tree.DefaultMutableTreeNode;
 
 /**
- * This model item represents the node displayed in the project selector when the
- * user has not yet signed in.
+ * TreeNode representing a single GCP repository.
  */
-class GoogleSignOnModelItem extends DefaultMutableTreeNode {
-  public GoogleSignOnModelItem() {
+public class RepositoryModelItem extends DefaultMutableTreeNode {
+
+  private String repositoryName;
+
+  public RepositoryModelItem(String repositoryName) {
+    super(repositoryName);
+    this.repositoryName = repositoryName;
+  }
+
+  public String getRepositoryId() {
+    return repositoryName;
   }
 }

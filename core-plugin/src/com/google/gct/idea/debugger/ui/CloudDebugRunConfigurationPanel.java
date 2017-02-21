@@ -15,7 +15,7 @@
  */
 package com.google.gct.idea.debugger.ui;
 
-import com.google.gct.idea.elysium.ProjectSelector;
+import com.google.gct.idea.resources.ProjectSelector;
 import com.intellij.ui.components.JBCheckBox;
 
 import javax.swing.*;

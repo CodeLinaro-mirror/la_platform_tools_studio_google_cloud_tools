@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.idea.util.GctTracking;

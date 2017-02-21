@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.google.gct.idea.ui.CustomizableComboBox;

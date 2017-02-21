@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2017 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+
+package com.google.gct.idea.resources;
 
 import com.intellij.ui.components.JBLabel;
 import icons.GoogleCloudToolsIcons;
@@ -23,12 +24,14 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Displays UI similar to "loading..." when an elysium call is in progress.
+ * Displays UI similar to "loading..." when an resource manager call is in progress.
  */
-class ProjectSelectorLoadingItem extends JPanel {
-  private JLabel myProgressIcon;
+class ResourceSelectorLoadingItem extends JPanel {
 
-  public ProjectSelectorLoadingItem(@NotNull Color backgroundNonSelectionColor, @NotNull Color textNonSelectionColor) {
+  private JLabel progressIcon;
+
+  public ResourceSelectorLoadingItem(@NotNull Color backgroundNonSelectionColor,
+                                     @NotNull Color textNonSelectionColor) {
     this.setLayout(new FlowLayout());
     this.setOpaque(false);
 
@@ -43,16 +46,17 @@ class ProjectSelectorLoadingItem extends JPanel {
     loadText.setForeground(textNonSelectionColor);
     loadText.setText("Loading...");
 
-    myProgressIcon = new JBLabel();
-    myProgressIcon.setOpaque(false);
-    this.add(myProgressIcon);
+    progressIcon = new JBLabel();
+    progressIcon.setOpaque(false);
+    this.add(progressIcon);
     this.add(loadText);
   }
 
-  // This is called to animate the spinner.  It snaps a frame of the spinner based on current timer ticks.
+  // This is called to animate the spinner.  It snaps a frame of the spinner based on current
+  // timer ticks.
   public void snap() {
     long currentMilliseconds = System.nanoTime() / 1000000;
-    int frame = (int)(currentMilliseconds / 100) % GoogleCloudToolsIcons.STEP_ICONS.length;
-    myProgressIcon.setIcon(GoogleCloudToolsIcons.STEP_ICONS[frame]);
+    int frame = (int) (currentMilliseconds / 100) % GoogleCloudToolsIcons.STEP_ICONS.length;
+    progressIcon.setIcon(GoogleCloudToolsIcons.STEP_ICONS[frame]);
   }
 }

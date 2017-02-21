@@ -13,26 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
+import com.intellij.ui.components.JBLabel;
 import org.jetbrains.annotations.NotNull;
 
-import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.*;
+import java.awt.*;
 
 /**
- * This model item represents a node shown in the project selector when an error occurs attempting to query elysium.
- * The user can recover and try again by hitting refresh at the bottom right.
- * The error message is displayed under the user name.
+ * UI for the node that displays error information if an elysium call fails.
  */
-class ElysiumErrorModelItem extends DefaultMutableTreeNode {
-  private String myErrorMessage;
+class ProjectSelectorErrorItem extends JBLabel {
 
-  public ElysiumErrorModelItem(@NotNull String errorMessage) {
-    myErrorMessage = errorMessage;
-  }
-
-  public String getErrorMessage() {
-    return myErrorMessage;
+  public ProjectSelectorErrorItem(@NotNull Color errorForeground) {
+    setBorder(BorderFactory.createEmptyBorder(2, 15, 2, 0));
+    setOpaque(false);
+    setHorizontalAlignment(SwingConstants.LEFT);
+    setVerticalAlignment(SwingConstants.CENTER);
+    setFont(new Font(getFont().getFontName(), Font.BOLD, getFont().getSize()));
+    setForeground(errorForeground);
   }
 }
-

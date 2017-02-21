@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.google.gct.idea.util.GctBundle;
 
 /**
- * UI for the node that prompts for signin in the {@link com.google.gct.idea.elysium.UserSelector}.
+ * UI for the node that prompts for signin in the {@link ProjectSelector}.
  */
-class UserSelectorGoogleLogin extends BaseGoogleLoginUI {
-  public UserSelectorGoogleLogin() {
-    super(GctBundle.message("select.user.signin"));
+class ProjectSelectorGoogleLogin extends BaseGoogleLoginUI {
+  public ProjectSelectorGoogleLogin() {
+    super(GctBundle.message("select.project.signin"));
   }
 }

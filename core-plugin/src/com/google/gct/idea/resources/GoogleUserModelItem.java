@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
@@ -75,7 +75,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
     myNeedsSynchronizing = true;
 
     removeAllChildren();
-    add(new ElysiumLoadingModelItem());
+    add(new ResourceLoadingModelItem());
     myTreeModel.reload(this);
   }
 
@@ -113,7 +113,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
       @Override
       public void run() {
         GoogleUserModelItem.this.removeAllChildren();
-        GoogleUserModelItem.this.add(new ElysiumErrorModelItem("Error: " + ex.toString()));
+        GoogleUserModelItem.this.add(new ResourceErrorModelItem("Error: " + ex.toString()));
         myTreeModel.reload(GoogleUserModelItem.this);
       }
     });
@@ -134,7 +134,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
           if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())
               // Ignore any projects scheduled for deletion.
               && !PROJECT_DELETE_REQUESTED.equals(pantheonProject.getLifecycleState())) {
-            result.add(new ElysiumProjectModelItem(pantheonProject));
+            result.add(new ResourceProjectModelItem(pantheonProject));
           }
         }
       }
@@ -145,7 +145,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
       return;
     }
 
-    result.add(new ElysiumNewProjectModelItem());
+    result.add(new ResourceNewProjectModelItem());
 
     try {
       // We invoke back to the UI thread to update the model and treeview.

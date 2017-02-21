@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.google.api.services.cloudresourcemanager.model.Project;
 import org.jetbrains.annotations.NotNull;
@@ -23,11 +23,11 @@ import javax.swing.tree.DefaultMutableTreeNode;
 /**
  * This model item represents a single elysium project.
  */
-class ElysiumProjectModelItem extends DefaultMutableTreeNode {
+class ResourceProjectModelItem extends DefaultMutableTreeNode {
 
   private Project project;
 
-  public ElysiumProjectModelItem(@NotNull Project project) {
+  public ResourceProjectModelItem(@NotNull Project project) {
     this.project = project;
   }
 

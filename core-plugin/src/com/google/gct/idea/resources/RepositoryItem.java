@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2017 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,14 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
 
-import javax.swing.tree.DefaultMutableTreeNode;
+package com.google.gct.idea.resources;
+
+import com.intellij.ui.components.JBLabel;
+
+import javax.swing.*;
 
 /**
- * This model item represents the "Click here to create a project" node in the project selector.
+ * UI for node in the repository selector representing a single GCP repository.
  */
-class ElysiumNewProjectModelItem extends DefaultMutableTreeNode {
-  public ElysiumNewProjectModelItem() {
+public class RepositoryItem extends JBLabel {
+
+  public RepositoryItem() {
+    setBorder(BorderFactory.createEmptyBorder(2, 15, 2, 0));
+    setOpaque(false);
+    setHorizontalAlignment(SwingConstants.LEFT);
+    setVerticalAlignment(SwingConstants.CENTER);
   }
 }

@@ -42,6 +42,8 @@
     <applicationService serviceInterface="com.google.gct.idea.util.GoogleApiClientFactory"
                         serviceImplementation="com.google.gct.idea.util.DefaultGoogleApiClientFactory"/>
 
+    <applicationService serviceImplementation="com.google.gct.idea.git.CloudRepositoryService"/>
+
     <localInspection language="JAVA" shortName="ApiName" bundle="messages.EndpointBundle"  hasStaticDescription="true"
                      key="api.name.name" groupKey="inspections.group.name" enabledByDefault="true" level="ERROR"
                      implementationClass="com.google.gct.idea.appengine.validation.ApiNameInspection"/>
@@ -117,7 +119,7 @@
     </group>
 
     <action id="GoogleCloudTools.UploadSourceToGCP"
-            class="com.google.gct.idea.git.UploadSourceAction">
+            class="com.google.gct.idea.git.SetupCloudRepositoryAction">
       <add-to-group group-id="Vcs.Import"/>
     </action>
   </actions>

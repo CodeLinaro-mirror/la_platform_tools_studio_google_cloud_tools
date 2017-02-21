@@ -19,7 +19,7 @@ import com.google.common.base.Strings;
 import com.google.gct.studio.appengine.dom.AppEngineWebApp;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
-import com.google.gct.idea.elysium.ProjectSelector;
+import com.google.gct.idea.resources.ProjectSelector;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
 import com.google.gct.studio.util.GctStudioBundle;

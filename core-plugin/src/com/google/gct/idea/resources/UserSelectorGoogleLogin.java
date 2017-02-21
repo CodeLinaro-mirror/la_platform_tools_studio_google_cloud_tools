@@ -13,13 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
-import javax.swing.tree.DefaultMutableTreeNode;
+import com.google.gct.idea.util.GctBundle;
 
 /**
- * This model item is shown in the project selector when an elysium call is outstanding.
+ * UI for the node that prompts for signin in the {@link com.google.gct.idea.resources.UserSelector}.
  */
-class ElysiumLoadingModelItem extends DefaultMutableTreeNode {
+class UserSelectorGoogleLogin extends BaseGoogleLoginUI {
+  public UserSelectorGoogleLogin() {
+    super(GctBundle.message("select.user.signin"));
+  }
 }
-

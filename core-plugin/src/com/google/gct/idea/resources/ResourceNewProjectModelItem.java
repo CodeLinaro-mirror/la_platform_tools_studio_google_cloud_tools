@@ -13,15 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
-import com.google.gct.idea.util.GctBundle;
+import javax.swing.tree.DefaultMutableTreeNode;
 
 /**
- * UI for the node that prompts for signin in the {@link ProjectSelector}.
+ * This model item represents the "Click here to create a project" node in the project selector.
  */
-class ProjectSelectorGoogleLogin extends BaseGoogleLoginUI {
-  public ProjectSelectorGoogleLogin() {
-    super(GctBundle.message("select.project.signin"));
+class ResourceNewProjectModelItem extends DefaultMutableTreeNode {
+  public ResourceNewProjectModelItem() {
   }
 }

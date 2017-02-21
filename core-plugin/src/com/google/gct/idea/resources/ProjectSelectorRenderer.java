@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.idea.elysium;
+package com.google.gct.idea.resources;
 
 import com.intellij.ui.JBColor;
 import com.intellij.util.ConcurrencyUtil;
@@ -48,8 +48,8 @@ class ProjectSelectorRenderer implements TreeCellRenderer, MouseListener, MouseM
   private ProjectSelectorNewProjectItem myProjectSelectorNewProjectItem;
   private ProjectSelectorItem myProjectSelectorItem;
   private ProjectSelectorCredentialedUser myProjectSelectorCredentialedUser = new ProjectSelectorCredentialedUser();
-  private ProjectSelectorLoadingItem myProjectSelectorLoadingItem;
-  private ProjectSelectorErrorItem mySelectorErrorItem;
+  private ResourceSelectorLoadingItem resourceSelectorLoadingItem;
+  private ResourceSelectorErrorItem selectorErrorItem;
   private DefaultMutableTreeNode myLastHoveredNode;
 
   public ProjectSelectorRenderer(@NotNull JTree tree) {
@@ -58,9 +58,9 @@ class ProjectSelectorRenderer implements TreeCellRenderer, MouseListener, MouseM
     Color textNonSelectionColor = myDefaultRenderer.getTextNonSelectionColor();
     myProjectSelectorItem = new ProjectSelectorItem(backgroundNonSelectionColor,
                                                     myDefaultRenderer.getTextSelectionColor(), textNonSelectionColor);
-    myProjectSelectorLoadingItem = new ProjectSelectorLoadingItem(backgroundNonSelectionColor, textNonSelectionColor);
+    resourceSelectorLoadingItem = new ResourceSelectorLoadingItem(backgroundNonSelectionColor, textNonSelectionColor);
     myProjectSelectorNewProjectItem = new ProjectSelectorNewProjectItem(myTree);
-    mySelectorErrorItem = new ProjectSelectorErrorItem(ERROR_COLOR);
+    selectorErrorItem = new ResourceSelectorErrorItem(ERROR_COLOR);
   }
 
   @Override
@@ -89,7 +89,7 @@ class ProjectSelectorRenderer implements TreeCellRenderer, MouseListener, MouseM
     for(int index = 0; index < rootNode.getChildCount(); index++ ) {
       GoogleUserModelItem userModelItem = (GoogleUserModelItem)rootNode.getChildAt(index);
       if (userModelItem.isSynchronizing() &&
-          userModelItem.getChildCount() == 1 && userModelItem.getChildAt(0) instanceof ElysiumLoadingModelItem) {
+          userModelItem.getChildCount() == 1 && userModelItem.getChildAt(0) instanceof ResourceLoadingModelItem) {
         TreePath path = new TreePath(model.getPathToRoot(userModelItem.getChildAt(0)));
         Rectangle rect = myTree.getPathBounds(path);
         if (rect != null) {
@@ -110,10 +110,10 @@ class ProjectSelectorRenderer implements TreeCellRenderer, MouseListener, MouseM
     if (userObject instanceof GoogleSignOnModelItem) {
       return myProjectSelectorGoogleLogin;
     }
-    else if (userObject instanceof ElysiumNewProjectModelItem) {
+    else if (userObject instanceof ResourceNewProjectModelItem) {
       return myProjectSelectorNewProjectItem;
     }
-    else if (userObject instanceof  ElysiumLoadingModelItem) {
+    else if (userObject instanceof ResourceLoadingModelItem) {
       if (myTicker == null) {
         myTicker = myLoadingAnimationScheduler.scheduleWithFixedDelay(new Runnable() {
           @Override
@@ -122,17 +122,17 @@ class ProjectSelectorRenderer implements TreeCellRenderer, MouseListener, MouseM
           }
         }, 100, 100, TimeUnit.MILLISECONDS);
       }
-      myProjectSelectorLoadingItem.snap();
-      return myProjectSelectorLoadingItem;
+      resourceSelectorLoadingItem.snap();
+      return resourceSelectorLoadingItem;
     }
-    else if (userObject instanceof  ElysiumErrorModelItem) {
-      mySelectorErrorItem.setText( ((ElysiumErrorModelItem)userObject).getErrorMessage());
-      return mySelectorErrorItem;
+    else if (userObject instanceof ResourceErrorModelItem) {
+      selectorErrorItem.setText( ((ResourceErrorModelItem)userObject).getErrorMessage());
+      return selectorErrorItem;
     }
-    else if (userObject instanceof ElysiumProjectModelItem) {
+    else if (userObject instanceof ResourceProjectModelItem) {
       myProjectSelectorItem
-        .initialize(((ElysiumProjectModelItem)userObject).getDescription(),
-                    ((ElysiumProjectModelItem)userObject).getProjectId(), selected,
+        .initialize(((ResourceProjectModelItem)userObject).getDescription(),
+                    ((ResourceProjectModelItem)userObject).getProjectId(), selected,
                     myLastHoveredNode == userObject);
 
       return myProjectSelectorItem;
