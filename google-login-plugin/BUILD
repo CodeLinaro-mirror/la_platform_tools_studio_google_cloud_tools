@@ -32,7 +32,6 @@ iml_module(
         "//tools/idea/.idea/libraries:JUnit3[test]",
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/jackson-core-asl:jackson-core-asl-1.9.11",
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:javax.servlet-api-3.0.1",
-        "//tools/studio/google/cloud/tools/google-login-plugin/third_party/repackaged:google-api-java-client-min-repackaged-1.20.0",
         "//tools/idea/.idea/libraries:mockito[test]",
     ],
 )
