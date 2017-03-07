@@ -27,7 +27,7 @@ iml_module(
         "//tools/idea/plugins/groovy:jetgroovy[module]",
         "//tools/idea/.idea/libraries:mockito[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib-working:org.eclipse.jgit-3.3.0.201403021825-r",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib-working:org.eclipse.jgit.junit-3.0.0.201306101825-r",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib-working:org.eclipse.jgit.junit-3.0.0.201306101825-r[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/idea/platform/bootstrap[module]",
         "//tools/idea/java/execution/openapi:execution-openapi[module]",
