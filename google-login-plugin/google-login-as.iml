@@ -13,7 +13,6 @@
     <orderEntry type="module" module-name="openapi" />
     <orderEntry type="module" module-name="platform-impl" />
     <orderEntry type="library" name="Guava" level="project" />
-    <orderEntry type="library" name="google-api-java-client" level="project" />
     <orderEntry type="library" name="jcip" level="project" />
     <orderEntry type="library" scope="TEST" name="JUnit3" level="project" />
     <orderEntry type="module-library">
@@ -71,6 +70,15 @@
         <SOURCES>
           <root url="jar://$MODULE_DIR$/lib/google.gdt.eclipse.login.common.jar!/" />
         </SOURCES>
+      </library>
+    </orderEntry>
+    <orderEntry type="module-library" exported="">
+      <library name="google-api-java-client">
+        <CLASSES>
+          <root url="jar://$MODULE_DIR$/../../../../../../prebuilts/tools/common/google-api-java-client/1.20.0/google-api-java-client-min-repackaged-1.20.0.jar!/" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES />
       </library>
     </orderEntry>
   </component>
