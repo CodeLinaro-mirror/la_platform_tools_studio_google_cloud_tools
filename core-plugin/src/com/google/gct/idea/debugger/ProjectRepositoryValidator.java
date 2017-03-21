@@ -250,13 +250,7 @@ public class ProjectRepositoryValidator {
   }
 
   private static void addStashParameter(@NotNull Project project, @NotNull GitHandler handler, @NotNull String stash) {
-    GitVcs vcs = GitVcs.getInstance(project);
-    if (vcs != null && GitVersionSpecialty.NEEDS_QUOTES_IN_STASH_NAME.existsIn(vcs.getVersion())) {
-      handler.addParameters(GeneralCommandLine.inescapableQuote(stash));
-    }
-    else {
       handler.addParameters(stash);
-    }
   }
 
   private void unstash(final @NotNull Project project,
