@@ -15,7 +15,7 @@ iml_module(
     exports = [
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google.gdt.eclipse.login.common",
-        "//tools/studio/google/cloud/tools/google-login-plugin:google-api-java-client",
+        "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client-min-repackaged-1.20.0",
     ],
     # do not sort: must match IML order
     deps = [
@@ -27,17 +27,10 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/jackson-core-asl:jackson-core-asl-1.9.11",
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:javax.servlet-api-3.0.1",
         "//tools/idea/.idea/libraries:mockito[test]",
-        "//tools/studio/google/cloud/tools/google-login-plugin:google-api-java-client",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-api-services-oauth2-v2-rev70-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-gct-login-context-pg",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google.gdt.eclipse.login.common",
+        "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client-min-repackaged-1.20.0",
     ],
-)
-
-java_library(
-    name = "google-api-java-client",
-    tags = ["managed"],
-    visibility = ["//visibility:public"],
-    exports = ["//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client-min-repackaged-1.20.0"],
 )
