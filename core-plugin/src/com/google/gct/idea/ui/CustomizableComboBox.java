@@ -192,7 +192,7 @@ public abstract class CustomizableComboBox extends JPanel {
     super.paint(g);
     if (myTextField.isFocusOwner() || (getPopup() != null && getPopup().isPopupVisible())) {
       if (isUsingDarculaUIFlavor()) {
-        DarculaUIUtil.paintFocusRing(g, 3, 3, getWidth() - 4, getHeight() - 4);
+        DarculaUIUtil.paintFocusOval(g, 3, 3, getWidth() - 4, getHeight() - 4);
       }
     }
   }
