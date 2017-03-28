@@ -184,7 +184,7 @@ public final class CloudModuleUtils {
     replacementMap.put(TemplateMetadata.ATTR_MANIFEST_DIR, sourceProviders.get(0).getManifestFile().getParentFile().getPath());
     final File clientContentRoot = new File(targetFolder.getPath());
     RenderingContext context = RenderingContext.Builder.newContext(clientTemplate, project).withParams(replacementMap)
-      .withOutputRoot(clientContentRoot).withModuleRoot(clientContentRoot).withGradleSync(true).build();
+      .withOutputRoot(clientContentRoot).withModuleRoot(clientContentRoot).withPerformSync(true).build();
     clientTemplate.render(context);
     return context;
   }
