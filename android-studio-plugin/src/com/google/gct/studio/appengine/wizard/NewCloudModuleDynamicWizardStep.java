@@ -18,9 +18,9 @@ package com.google.gct.studio.appengine.wizard;
 import com.android.tools.idea.templates.Parameter;
 import com.android.tools.idea.templates.TemplateMetadata;
 import com.android.tools.idea.ui.ApiComboBoxItem;
+import com.android.tools.idea.wizard.WizardConstants;
 import com.android.tools.idea.wizard.dynamic.DynamicWizardStepWithHeaderAndDescription;
 import com.android.tools.idea.wizard.dynamic.ScopedStateStore.Key;
-import com.android.tools.idea.wizard.WizardConstants;
 import com.google.common.base.Splitter;
 import com.google.common.base.Strings;
 import com.google.gct.studio.util.GctStudioBundle;
@@ -49,7 +49,9 @@ import static com.google.gct.studio.appengine.wizard.CloudTemplateUtils.Template
 
 /**
  * Represents a step in the "create a new AppEngine module" wizard process.
+ * @deprecated Replaced by {@link CloudModuleStep}
  */
+@Deprecated
 public class NewCloudModuleDynamicWizardStep extends DynamicWizardStepWithHeaderAndDescription {
   private static final JBColor CLOUD_HEADER_BACKGROUND_COLOR = new JBColor(0x254A89, 0x254A89);
 

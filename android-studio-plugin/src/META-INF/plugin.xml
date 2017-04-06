@@ -18,6 +18,10 @@
     <newModuleDynamicPathFactory implementation="com.google.gct.studio.appengine.wizard.NewCloudModuleDynamicWizardPathFactory"/>
   </extensions>
 
+  <extensions defaultExtensionNs="com.android">
+    <moduleDescriptionProvider implementation="com.google.gct.studio.appengine.wizard.CloudModuleGalleryEntryProvider"/>
+  </extensions>
+
   <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
     <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
   </extensions>

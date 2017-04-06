@@ -28,7 +28,9 @@ import java.util.Collection;
 /**
  * Factory used by the New Module wizard framework. Creates and returns a collection
  * containing our cloud module wizard path to be displayed.
+ * @deprecated Replaced by {@link CloudModuleStep}
  */
+@Deprecated
 public class NewCloudModuleDynamicWizardPathFactory implements NewModuleDynamicPathFactory {
   @Override
   public Collection<NewModuleDynamicPath> createWizardPaths(@Nullable Project project, @NotNull Disposable disposable) {

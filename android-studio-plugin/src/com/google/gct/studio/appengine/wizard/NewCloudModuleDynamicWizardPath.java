@@ -36,7 +36,9 @@ import static com.android.tools.idea.wizard.dynamic.ScopedStateStore.*;
 
 /**
  * The global path used in the "create a new AppEngine module" wizard process.
+ * @deprecated Replaced by {@link CloudModuleStep}
  */
+@Deprecated
 public class NewCloudModuleDynamicWizardPath extends DynamicWizardPath implements NewModuleDynamicPath {
   static final Key<String> KEY_MODULE_NAME = createKey(CloudModuleUtils.ATTR_MODULE_NAME, Scope.PATH, String.class);
   static final Key<String> KEY_PACKAGE_NAME = createKey(CloudModuleUtils.ATTR_PACKAGE_NAME, Scope.PATH, String.class);
