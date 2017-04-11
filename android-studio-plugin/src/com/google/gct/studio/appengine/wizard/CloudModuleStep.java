@@ -16,18 +16,17 @@
 package com.google.gct.studio.appengine.wizard;
 
 
+import com.android.tools.idea.npw.validator.ModuleValidator;
 import com.android.tools.idea.templates.Parameter;
 import com.android.tools.idea.templates.TemplateMetadata;
 import com.android.tools.idea.ui.ApiComboBoxItem;
 import com.android.tools.idea.ui.properties.BindingsManager;
 import com.android.tools.idea.ui.properties.ListenerManager;
 import com.android.tools.idea.ui.properties.core.ObservableBool;
-import com.android.tools.idea.ui.properties.expressions.Expression;
 import com.android.tools.idea.ui.properties.swing.SelectedItemProperty;
 import com.android.tools.idea.ui.properties.swing.TextProperty;
 import com.android.tools.idea.ui.validation.Validator;
 import com.android.tools.idea.ui.validation.ValidatorPanel;
-import com.android.tools.idea.ui.validation.validators.PathValidator;
 import com.android.tools.idea.ui.wizard.StudioWizardStepPanel;
 import com.android.tools.idea.ui.wizard.WizardUtils;
 import com.android.tools.idea.wizard.model.ModelWizard;
@@ -80,14 +79,8 @@ public class CloudModuleStep extends SkippableWizardStep<CloudModuleModel> {
     myBindings.bindTwoWay(model.moduleType(), new SelectedItemProperty<>(myModuleTypesCombo));
 
     myValidatorPanel = new ValidatorPanel(this, myPanel);
-    myValidatorPanel.registerValidator(model.moduleName(), moduleName ->
-      moduleName.isEmpty()
-      ? new Validator.Result(Validator.Severity.ERROR, GctStudioBundle.message("appengine.wizard.please_select_module_name"))
-      : Validator.Result.OK);
 
-    Expression<File> locationFile = model.moduleName().transform((String str) -> new File(model.getProject().getBasePath(), str));
-    myValidatorPanel.registerValidator(locationFile, PathValidator.createDefault("module location"));
-
+    myValidatorPanel.registerValidator(model.moduleName(), new ModuleValidator(model.getProject()));
     myValidatorPanel.registerValidator(model.packageName(),
                                        value -> Validator.Result.fromNullableMessage(WizardUtils.validatePackageName(value)));
 
