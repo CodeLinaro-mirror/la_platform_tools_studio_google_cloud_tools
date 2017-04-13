@@ -18,15 +18,20 @@ package com.google.gct.studio.appengine.wizard;
 
 import com.android.builder.model.SourceProvider;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
-import com.android.tools.idea.templates.*;
+import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker.AfterGradleInvocationTask;
+import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
+import com.android.tools.idea.templates.KeystoreUtils;
+import com.android.tools.idea.templates.Template;
+import com.android.tools.idea.templates.TemplateMetadata;
+import com.android.tools.idea.templates.TemplateUtils;
 import com.android.tools.idea.templates.recipe.RenderingContext;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.run.AppEngineRunConfiguration;
 import com.google.gct.studio.appengine.run.AppEngineRunConfigurationType;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioTracking;
 import com.intellij.execution.RunManagerEx;
 import com.intellij.execution.RunnerAndConfigurationSettings;
@@ -142,10 +147,12 @@ public final class CloudModuleUtils {
     });
 
     // download SDK, the appengine-gradle-plugin will know what to do
-    DumbService.getInstance(project).smartInvokeLater(new Runnable() {
+    GradleBuildInvoker gradleInvoker = GradleBuildInvoker.getInstance(project);
+    gradleInvoker.add(new AfterGradleInvocationTask() {
       @Override
-      public void run() {
-        GradleBuildInvoker.getInstance(project).executeTasks(Collections.singletonList("appengineDownloadSdk"));
+      public void execute(@NotNull GradleInvocationResult result) {
+        gradleInvoker.remove(this);
+        gradleInvoker.executeTasks(Collections.singletonList("appengineDownloadSdk"));
       }
     });
   }
