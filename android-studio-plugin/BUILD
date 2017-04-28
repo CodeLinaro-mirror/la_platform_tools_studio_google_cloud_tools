@@ -41,6 +41,5 @@ iml_module(
         "//tools/adt/idea/adt-ui[module]",
         "//tools/adt/idea/wizard[module]",
         "//tools/idea/.idea/libraries:commons-io-2.4",
-        "//tools/analytics-library/protos:analytics-protos[module]",
     ],
 )

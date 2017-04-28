@@ -60,7 +60,6 @@ import java.io.IOException;
 import java.util.Map;
 
 import static com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames.COMPILE;
-import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_USER_REQUEST;
 
 /**
  * Action to generate an Endpoint class from a specified class.
@@ -419,7 +418,7 @@ public class NewEndpointFromClassAction extends AnAction {
         }
       });
 
-      GradleSyncInvoker.getInstance().requestProjectSyncAndSourceGeneration(project, null, TRIGGER_USER_REQUEST);
+      GradleSyncInvoker.getInstance().requestProjectSyncAndSourceGeneration(project, null);
     }
   }
 
