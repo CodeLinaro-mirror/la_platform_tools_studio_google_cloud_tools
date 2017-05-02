@@ -22,6 +22,10 @@
     <moduleDescriptionProvider implementation="com.google.gct.studio.appengine.wizard.CloudModuleGalleryEntryProvider"/>
   </extensions>
 
+  <extensions defaultExtensionNs="com.android.gradle.sync">
+    <extraJavaSyncModel implementation="com.google.gct.studio.appengine.gradle.service.AppEngineSyncModelExtension"/>
+  </extensions>
+
   <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
     <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
   </extensions>

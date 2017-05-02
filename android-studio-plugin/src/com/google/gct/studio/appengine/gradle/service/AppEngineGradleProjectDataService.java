@@ -18,17 +18,8 @@ package com.google.gct.studio.appengine.gradle.service;
 import com.android.tools.idea.gradle.project.sync.idea.data.service.AndroidProjectKeys;
 import com.google.common.collect.Maps;
 import com.google.gct.login.stats.UsageTrackerService;
-import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
-import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
 import com.google.gct.studio.appengine.gradle.project.IdeaAppEngineProject;
-import com.google.gct.studio.appengine.run.AppEngineRunConfiguration;
-import com.google.gct.studio.appengine.run.AppEngineRunConfigurationType;
 import com.google.gct.studio.util.GctStudioTracking;
-import com.intellij.execution.RunManagerEx;
-import com.intellij.execution.RunnerAndConfigurationSettings;
-import com.intellij.execution.configurations.RunConfiguration;
-import com.intellij.facet.FacetManager;
-import com.intellij.facet.ModifiableFacetModel;
 import com.intellij.notification.NotificationGroup;
 import com.intellij.openapi.application.RunResult;
 import com.intellij.openapi.command.WriteCommandAction;
@@ -47,6 +38,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.Map;
 
+import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineGradleFacet;
+import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineRunConfiguration;
 import static com.intellij.openapi.ui.MessageType.ERROR;
 import static com.intellij.openapi.util.text.StringUtil.isNotEmpty;
 
@@ -121,56 +114,6 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
       myLoggingNotification = registeredGroup != null ? registeredGroup : NotificationGroup.logOnlyGroup("Gradle sync");
     }
     return myLoggingNotification;
-  }
-
-  @NotNull
-  private static AppEngineGradleFacet addAppEngineGradleFacet(@NotNull IdeaAppEngineProject ideaAppEngineProject,
-                                                              @NotNull Module appEngineModule,
-                                                              @NotNull IdeModifiableModelsProvider modelsProvider) {
-    // See https://code.google.com/p/android/issues/detail?id=215686
-    ModifiableFacetModel model = modelsProvider.getModifiableFacetModel(appEngineModule); // The model gets committed after sync ends.
-    FacetManager facetManager = FacetManager.getInstance(appEngineModule);
-
-    AppEngineGradleFacet facet = AppEngineGradleFacet.getInstance(appEngineModule);
-    if (facet == null) {
-      //Module does not have AppEngine-Gradle facet. Create one and add it.
-      facet = facetManager.createFacet(AppEngineGradleFacet.getFacetType(), AppEngineGradleFacet.NAME, null);
-      model.addFacet(facet);
-    }
-
-    //deserialize state from ideaAppEngineProject into facet config.
-    AppEngineConfigurationProperties state = facet.getConfiguration().getState();
-    if (state != null) {
-      state.APPENGINE_SDKROOT = ideaAppEngineProject.getDelegate().getAppEngineSdkRoot();
-      state.HTTP_ADDRESS = ideaAppEngineProject.getDelegate().getHttpAddress();
-      state.HTTP_PORT = ideaAppEngineProject.getDelegate().getHttpPort();
-      state.JVM_FLAGS.clear();
-      for (String flag : ideaAppEngineProject.getDelegate().getJvmFlags()) {
-        state.JVM_FLAGS.add(flag);
-      }
-      state.WAR_DIR = ideaAppEngineProject.getDelegate().getWarDir().getAbsolutePath();
-      state.WEB_APP_DIR = ideaAppEngineProject.getDelegate().getWebAppDir().getAbsolutePath();
-      state.DISABLE_UPDATE_CHECK = ideaAppEngineProject.getDelegate().isDisableUpdateCheck();
-    }
-    return facet;
-  }
-
-  private static void addAppEngineRunConfiguration(@NotNull Module appEngineModule) {
-    RunManagerEx runManager = RunManagerEx.getInstanceEx(appEngineModule.getProject());
-    for (RunConfiguration configuration : runManager.getAllConfigurationsList()) {
-      if (configuration.getName().equals(appEngineModule.getName())) {
-        // TODO, we might want to check if this module already has a run configuration configured instead of the name
-        return;
-      }
-    }
-    RunnerAndConfigurationSettings settings =
-      runManager.createRunConfiguration(appEngineModule.getName(), AppEngineRunConfigurationType.getInstance().getFactory());
-    settings.setSingleton(true);
-    AppEngineRunConfiguration configuration = (AppEngineRunConfiguration)settings.getConfiguration();
-    configuration.setModule(appEngineModule);
-    // pull configuration out of gradle
-    configuration.setSyncWithGradle(true);
-    runManager.addConfiguration(settings, false);
   }
 
   @NotNull
