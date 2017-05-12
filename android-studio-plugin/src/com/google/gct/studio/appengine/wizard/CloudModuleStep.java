@@ -71,7 +71,7 @@ public class CloudModuleStep extends SkippableWizardStep<CloudModuleModel> {
   @NotNull private final ListenerManager myListeners = new ListenerManager();
 
   public CloudModuleStep(@NotNull CloudModuleModel model) {
-    super(model, GctStudioBundle.message("appengine.wizard.step_title"));
+    super(model, GctStudioBundle.message("appengine.wizard.step_title"), GoogleCloudToolsIcons.CLOUD_60x60);
 
     myBindings.bindTwoWay(new TextProperty(myModuleNameField), model.moduleName());
     myBindings.bindTwoWay(new TextProperty(myPackageNameField), model.packageName());
