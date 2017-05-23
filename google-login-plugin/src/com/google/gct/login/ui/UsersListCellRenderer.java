@@ -44,7 +44,7 @@ import java.util.Map;
  */
 public class UsersListCellRenderer extends JComponent implements ListCellRenderer {
   private final static String CLOUD_LABEL_TEXT = "Open Google Developers Console";
-  private final static String PLAY_LABEL_TEXT = "Open Play Developer Console";
+  private final static String PLAY_LABEL_TEXT = "Open Google Play Console";
   private final static String DEFAULT_AVATAR = "/icons/loginAvatar@2x.png";
   private final static String SIGN_IN_TEXT = "<HTML> Sign in with your Google account to start <br> adding "
     + "Cloud functionality to your <br> Android applications from Android Studio. </HTML>";
