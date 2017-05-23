@@ -18,6 +18,7 @@ package com.google.gct.login;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.services.oauth2.model.Userinfoplus;
 import com.google.gdt.eclipse.login.common.GoogleLoginState;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.Image;
 
@@ -44,19 +45,14 @@ public class CredentialedUser {
     googleLoginState = null;
   }
 
-  public CredentialedUser(GoogleLoginState state, final IGoogleLoginCompletedCallback updateUserCallback) {
+  public CredentialedUser(GoogleLoginState state,
+                          @Nullable final IGoogleLoginCompletedCallback loginCompletedCallback) {
     this.email = state.getEmail();
     googleLoginState = state;
     credential = googleLoginState.makeCredential();
 
-    IUserPropertyCallback callback = new IUserPropertyCallback<Userinfoplus>() {
-      @Override
-      public void setProperty(Userinfoplus userinfoplus) {
-        initializeUserInfo(userinfoplus, updateUserCallback);
-      }
-    };
-
-    GoogleLoginUtils.getUserInfo(credential, callback);
+    GoogleLoginUtils.getUserInfo(credential,
+                                 userInfoPlus -> initializeUserInfo(userInfoPlus, loginCompletedCallback));
   }
 
   /**
@@ -101,20 +97,19 @@ public class CredentialedUser {
     this.isActive = isActive;
   }
 
-  private void initializeUserInfo(Userinfoplus userInfo, final IGoogleLoginCompletedCallback updateUserCallback) {
+  private void initializeUserInfo(Userinfoplus userInfo, @Nullable IGoogleLoginCompletedCallback loginCompletedCallback) {
     if(userInfo == null) {
       name = null;
       image = null;
     } else {
       name = userInfo.getName();
-      IUserPropertyCallback pictureCallback = new IUserPropertyCallback<Image>() {
-        @Override
-        public void setProperty(Image newImage) {
-          image = newImage;
-          updateUserCallback.onLoginCompleted();
+
+      GoogleLoginUtils.provideUserPicture(userInfo, newImage -> {
+        image = newImage;
+        if (loginCompletedCallback != null) {
+          loginCompletedCallback.onLoginCompleted();
         }
-      };
-      GoogleLoginUtils.provideUserPicture(userInfo, pictureCallback);
+      });
     }
   }
 }

@@ -53,9 +53,9 @@ public class GoogleLoginCopyAndPasteDialog extends DialogWrapper {
   private String myUrlString;
   private JTextField myCodeTextField;
 
-  public GoogleLoginCopyAndPasteDialog(JComponent parent, GoogleAuthorizationCodeRequestUrl requestUrl, String message)
+  public GoogleLoginCopyAndPasteDialog(GoogleAuthorizationCodeRequestUrl requestUrl, String message)
   {
-    super(parent, true);
+    super(true);
     myUrlString = requestUrl.build();
 
     if (message != null) {

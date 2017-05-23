@@ -27,10 +27,12 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.ui.Messages;
 import org.jetbrains.annotations.NotNull;
 
+import javax.imageio.ImageIO;
 import java.awt.*;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.function.Consumer;
 
 /**
  * Utility methods of Google Login.
@@ -46,7 +48,7 @@ public class GoogleLoginUtils {
    * @param userInfo  the class to be parsed
    * @param pictureCallback the user image will be set on this callback
    */
-  public static void provideUserPicture(Userinfoplus userInfo, final IUserPropertyCallback pictureCallback) {
+  public static void provideUserPicture(Userinfoplus userInfo, Consumer<Image> pictureCallback) {
     // set the size of the image before it is served
     String urlString = userInfo.getPicture() + "?sz=" + DEFAULT_PICTURE_SIZE;
     URL url = null;
@@ -63,15 +65,18 @@ public class GoogleLoginUtils {
     ApplicationManager.getApplication().executeOnPooledThread(new Runnable() {
       @Override
       public void run() {
-        Image image = Toolkit.getDefaultToolkit().getImage(newUrl);
-        Toolkit.getDefaultToolkit().prepareImage(image, -1, -1, null);
-        pictureCallback.setProperty(image);
+        try {
+          pictureCallback.accept(ImageIO.read(newUrl));
+        } catch (IOException exception) {
+          pictureCallback.accept(null);
+        }
       }
     });
   }
 
+  /** Sets the user info on the callback. */
   public static void getUserInfo(@NotNull final Credential credential,
-    final IUserPropertyCallback callback) {
+    final IUserPropertyCallback<Userinfoplus> callback) {
     final Oauth2 userInfoService =
       new Oauth2.Builder(new NetHttpTransport(), new JacksonFactory(), credential)
         .setApplicationName("Android Studio")
