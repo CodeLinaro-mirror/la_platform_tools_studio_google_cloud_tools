@@ -15,22 +15,26 @@
  */
 package com.google.gct.login.ui;
 
-import com.intellij.openapi.actionSystem.*;
-import com.intellij.openapi.actionSystem.ex.CustomComponentAction;
-import com.intellij.openapi.actionSystem.impl.ActionButton;
+import com.google.gct.login.CredentialedUser;
+import com.google.gct.login.GoogleLogin;
+import com.intellij.openapi.actionSystem.AnAction;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.Presentation;
+import com.intellij.openapi.actionSystem.RightAlignedToolbarAction;
 import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
-import com.intellij.ui.awt.RelativePoint;
+import icons.GoogleLoginIcons;
 
-import javax.swing.JComponent;
-
-import java.awt.Point;
+import javax.swing.*;
+import java.awt.*;
 
 /**
  * Action to open the Google Login panel.
  */
-public class GoogleLoginAction extends AnAction implements CustomComponentAction, RightAlignedToolbarAction {
+public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAction {
+
+  private static final String SIGN_IN_MESSAGE = "Sign in to Google...";
 
   @Override
   public void actionPerformed(AnActionEvent e) {
@@ -38,20 +42,33 @@ public class GoogleLoginAction extends AnAction implements CustomComponentAction
   }
 
   @Override
-  public JComponent createCustomComponent(Presentation presentation) {
-    return new GoogleLoginActionButton(this, presentation, presentation.getText(), ActionToolbar.DEFAULT_MINIMUM_BUTTON_SIZE);
+  public void update(AnActionEvent e) {
+    Presentation presentation = e.getPresentation();
+    CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
+    if (activeUser == null) {
+      presentation.setText(SIGN_IN_MESSAGE);
+      presentation.setIcon(GoogleLoginIcons.DEFAULT_USER_AVATAR);
+    } else {
+      presentation.setText(activeUser.getEmail());
+      Image image = activeUser.getPicture();
+      if (image == null) {
+        presentation.setIcon(GoogleLoginIcons.DEFAULT_USER_AVATAR);
+      } else {
+        Image scaledImage = image.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
+        presentation.setIcon(new ImageIcon(scaledImage));
+      }
+    }
   }
 
   /**
    * Opens up the Google Login panel as a popup.
    */
-  private static void showPopup(AnActionEvent e) {
+  private static void showPopup(AnActionEvent event) {
     GoogleLoginUsersPanel usersPanel = new GoogleLoginUsersPanel();
-    JComponent source = (JComponent)e.getInputEvent().getSource();
-    ComponentPopupBuilder popupBuilder = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
-    JBPopup popup = popupBuilder.createPopup();
-    JComponent component = popup.getContent();
-    int startingPoint = (int)(source.getWidth() - component.getPreferredSize().getWidth());
-    popup.show(new RelativePoint(source, new Point(startingPoint, source.getHeight() - 1)));
+    ComponentPopupBuilder popupBuilder
+      = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
+    JBPopup popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup();
+    JComponent source = (JComponent) event.getInputEvent().getSource();
+    popup.showUnderneathOf(source);
   }
 }

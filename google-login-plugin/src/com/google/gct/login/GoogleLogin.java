@@ -22,7 +22,6 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants;
 import com.google.api.client.http.HttpRequestFactory;
 import com.google.api.client.repackaged.com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
-import com.google.gct.login.ui.GoogleLoginActionButton;
 import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog;
 import com.google.gdt.eclipse.login.common.*;
 import com.intellij.ide.BrowserUtil;
@@ -34,7 +33,6 @@ import com.intellij.openapi.extensions.Extensions;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase;
-import com.intellij.openapi.progress.util.ProgressIndicatorBase;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.Messages;
@@ -47,7 +45,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.io.IOException;
-import java.lang.ref.WeakReference;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -309,13 +306,13 @@ public class GoogleLogin {
    *          as accessing Google API services. It should say something like
    *          "Importing a project from Google Project Hosting requires signing
    *          in."
-   * @param callback if not null, then this callback is called when the login
+   * @param loginCompletedCallback if not null, then this callback is called when the login
    * either succeeds or fails.
    */
-  public void logIn(@Nullable final String message, @Nullable final IGoogleLoginCompletedCallback callback) {
+  public void logIn(@Nullable final String message,
+                    @Nullable final IGoogleLoginCompletedCallback loginCompletedCallback) {
     final CredentialedUser lastActiveUser = users.getActiveUser();
     users.removeActiveUser();
-    uiFacade.notifyStatusIndicator();
 
     final GoogleLoginState state = createGoogleLoginState(false);
 
@@ -356,24 +353,18 @@ public class GoogleLogin {
       private void notifyOnComplete() {
         // TODO: add user preference to chose to use pop-up copy and paste dialog
         if(loggedIn) {
-          IGoogleLoginCompletedCallback localCallback = new IGoogleLoginCompletedCallback() {
-
-            @Override
-            public void onLoginCompleted() {
-              uiFacade.notifyStatusIndicator();
-              if(callback != null) {
-                callback.onLoginCompleted();
-              }
+          users.addUser(new CredentialedUser(state, () -> {
+            if (loginCompletedCallback != null) {
+              loginCompletedCallback.onLoginCompleted();
             }
-          };
-          users.addUser(new CredentialedUser(state, localCallback));
+          }));
         }
         else {
           // Login failed (or aborted), so restore the last active user, if any
           restoreLastActiveUser();
 
-          if (callback != null) {
-            callback.onLoginCompleted();
+          if (loginCompletedCallback != null) {
+            loginCompletedCallback.onLoginCompleted();
           }
         }
       }
@@ -462,7 +453,6 @@ public class GoogleLogin {
    */
   public void setActiveUser(String userEmail) throws IllegalArgumentException {
     users.setActiveUser(userEmail);
-    uiFacade.notifyStatusIndicator();
   }
 
   /**
@@ -480,17 +470,6 @@ public class GoogleLogin {
   @Nullable
   public CredentialedUser getActiveUser() {
     return users.getActiveUser();
-  }
-
-  /**
-   * When the login menu item is instantiated by the UI, it calls this method so that
-   * when logIn() is called by something other than the login menu item itself, the
-   * login menu item can be notified to update its UI.
-   *
-   * @param button The login menu item.
-   */
-  public void setLoginMenuItemContribution(GoogleLoginActionButton button) {
-    uiFacade.setLoginMenuItemContribution(button);
   }
 
   /**
@@ -585,12 +564,11 @@ public class GoogleLogin {
    * An implementation of {@link UiFacade} using Swing dialogs and external browsers.
    */
   private class AndroidUiFacade implements UiFacade {
-    private WeakReference<GoogleLoginActionButton> myButton;
     private volatile CancellableServerReceiver receiver = null;
 
     @Override
     public String obtainVerificationCodeFromUserInteraction(String title, GoogleAuthorizationCodeRequestUrl authCodeRequestUrl) {
-      GoogleLoginCopyAndPasteDialog dialog = new GoogleLoginCopyAndPasteDialog(myButton.get(), authCodeRequestUrl, "Google Login");
+      GoogleLoginCopyAndPasteDialog dialog = new GoogleLoginCopyAndPasteDialog(authCodeRequestUrl, "Google Login");
       dialog.show();
       if (dialog.getExitCode() == DialogWrapper.CANCEL_EXIT_CODE) {
         return null;
@@ -665,26 +643,6 @@ public class GoogleLogin {
 
     @Override
     public void notifyStatusIndicator() {
-      if (myButton != null) {
-        ApplicationManager.getApplication().invokeLater(new Runnable() {
-          @Override
-          public void run() {
-            GoogleLoginActionButton button = myButton.get();
-            if (button != null) {
-              button.updateUi();
-            }
-          }
-        });
-      }
-    }
-
-    /**
-     * Sets the login menu item.
-     *
-     * @param button The login menu item.
-     */
-    public void setLoginMenuItemContribution(GoogleLoginActionButton trim) {
-      this.myButton = new WeakReference<GoogleLoginActionButton>(trim);
     }
   }
 
@@ -733,14 +691,7 @@ public class GoogleLogin {
           continue;
         }
 
-        IGoogleLoginCompletedCallback callback = new IGoogleLoginCompletedCallback() {
-          @Override
-          public void onLoginCompleted() {
-            uiFacade.notifyStatusIndicator();
-          }
-        };
-
-        users.addUser(new CredentialedUser(delegate, callback));
+        users.addUser(new CredentialedUser(delegate, null /*loginCompletedCallback*/));
       }
 
       if(activeUserString == null) {
