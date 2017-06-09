@@ -17,6 +17,7 @@ package com.google.gct.studio.deploy;
 
 import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
+import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
 import com.google.common.base.Strings;
 import com.google.gct.studio.appengine.sdk.AppEngineSdk;
 import com.google.gct.login.stats.UsageTrackerService;
@@ -130,7 +131,7 @@ class AppEngineUpdater {
       }
     };
     invoker.add(deployAfter);
-    invoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
+    invoker.assemble(new Module[]{myModule}, TestCompileType.NONE);
   }
 
   private void startUploadingProcess() {
