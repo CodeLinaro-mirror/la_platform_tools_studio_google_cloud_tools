@@ -59,6 +59,6 @@ public class CloudExecutionStack extends XExecutionStack {
 
   @Override
   public XStackFrame getTopFrame() {
-    return myFrames.size() > 0 ? myFrames.get(0) : null;
+    return !myFrames.isEmpty() ? myFrames.get(0) : null;
   }
 }

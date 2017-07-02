@@ -524,8 +524,8 @@ public class GoogleLogin {
   private static ClientInfo getClientInfo() {
       String id = LoginContext.getId();
       String info = LoginContext.getInfo();
-      if (id != null && id.trim().length() > 0
-          && info != null && info.trim().length() > 0) {
+      if (id != null && !id.trim().isEmpty()
+          && info != null && !info.trim().isEmpty()) {
         return new ClientInfo(id, info);
     }
 

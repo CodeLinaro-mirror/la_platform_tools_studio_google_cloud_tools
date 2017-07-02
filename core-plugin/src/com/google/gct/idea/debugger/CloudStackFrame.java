@@ -59,7 +59,7 @@ public class CloudStackFrame extends XStackFrame {
   public void computeChildren(@NotNull XCompositeNode node) {
     final XValueChildrenList list = new XValueChildrenList();
     List<Variable> arguments = myFrame.getArguments();
-    if (arguments != null && arguments.size() > 0) {
+    if (arguments != null && !arguments.isEmpty()) {
       for (Variable variable : arguments) {
         if (!Strings.isNullOrEmpty(variable.getName())) {
           list.add(variable.getName(), new MyValue(variable, myVariableTable));
@@ -67,7 +67,7 @@ public class CloudStackFrame extends XStackFrame {
       }
     }
     List<Variable> locals = myFrame.getLocals();
-    if (locals != null && locals.size() > 0) {
+    if (locals != null && !locals.isEmpty()) {
       for (Variable variable : locals) {
         if (!Strings.isNullOrEmpty(variable.getName())) {
           list.add(variable.getName(), new MyValue(variable, myVariableTable));
@@ -75,7 +75,7 @@ public class CloudStackFrame extends XStackFrame {
       }
     }
 
-    if (myEvaluatedExpressions != null && myEvaluatedExpressions.size() > 0) {
+    if (myEvaluatedExpressions != null && !myEvaluatedExpressions.isEmpty()) {
       list.addTopGroup(new CustomWatchGroup());
     }
     node.addChildren(list, true);
@@ -142,7 +142,7 @@ public class CloudStackFrame extends XStackFrame {
     @Override
     public void computeChildren(@NotNull XCompositeNode node) {
       final XValueChildrenList list = new XValueChildrenList();
-      if (myMembers != null && myMembers.size() > 0) {
+      if (myMembers != null && !myMembers.isEmpty()) {
         for (Variable variable : myMembers) {
           if (!Strings.isNullOrEmpty(variable.getName())) {
             list.add(variable.getName(), new MyValue(variable, myVariableTable));
@@ -155,8 +155,8 @@ public class CloudStackFrame extends XStackFrame {
     @Override
     public void computePresentation(@NotNull XValueNode node, @NotNull XValuePlace place) {
       String value = myVariable.getValue();
-      node.setPresentation(null, myMembers != null && myMembers.size() > 0 ? "..." : null, value != null ? value : "",
-                           myMembers != null && myMembers.size() > 0);
+      node.setPresentation(null, myMembers != null && !myMembers.isEmpty() ? "..." : null, value != null ? value : "",
+                           myMembers != null && !myMembers.isEmpty());
     }
 
     @Override
@@ -174,7 +174,7 @@ public class CloudStackFrame extends XStackFrame {
     public void computeChildren(@NotNull XCompositeNode node) {
       final XValueChildrenList list = new XValueChildrenList();
 
-      if (myEvaluatedExpressions != null && myEvaluatedExpressions.size() > 0) {
+      if (myEvaluatedExpressions != null && !myEvaluatedExpressions.isEmpty()) {
         for (Variable variable : myEvaluatedExpressions) {
           if (!Strings.isNullOrEmpty(variable.getName())) {
             list.add(variable.getName(), new MyValue(variable, myVariableTable));

@@ -106,7 +106,7 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
         @Override
         protected VirtualFile getInitialFile() {
           String text = getComponentText();
-          if (text.length() == 0) {
+          if (text.isEmpty()) {
             VirtualFile file = project.getBaseDir();
             if (file != null) {
               return file;
@@ -213,7 +213,7 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
       @Override
       protected void textChanged(DocumentEvent event) {
         if (defaultDirectoryName.equals(directoryName.getText())
-            || directoryName.getText().length() == 0) {
+            || directoryName.getText().isEmpty()) {
           // modify field if it was unmodified or blank
           String projectDescription = projectSelector.getProjectDescription();
           if (!Strings.isNullOrEmpty(projectDescription)) {

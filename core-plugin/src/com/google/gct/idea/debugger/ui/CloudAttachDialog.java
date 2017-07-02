@@ -255,7 +255,7 @@ public class CloudAttachDialog extends DialogWrapper {
 
   private boolean getIsContinued() {
     CloudDebugProcessState state = myWireup.getInputState();
-    return state != null && state.getCurrentServerBreakpointList().size() > 0;
+    return state != null && !state.getCurrentServerBreakpointList().isEmpty();
   }
 
   private void populateFields() {
