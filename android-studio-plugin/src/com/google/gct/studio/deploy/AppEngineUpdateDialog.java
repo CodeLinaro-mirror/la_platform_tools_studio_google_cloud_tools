@@ -139,7 +139,7 @@ public class AppEngineUpdateDialog extends DialogWrapper {
     }
 
     // Tell the user what he has to do if he has none.
-    if (modules.size() == 0) {
+    if (modules.isEmpty()) {
       //there are no modules to upload -- or we hit a bug due to gradle sync.
       //TODO do we need to use the mainwindow as owner?
       Messages.showErrorDialog(

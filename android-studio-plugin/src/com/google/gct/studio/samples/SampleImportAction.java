@@ -78,7 +78,7 @@ public class SampleImportAction extends AnAction {
       }
     }.queue();
 
-    if (sampleList.get() == null || sampleList.get().size() == 0) {
+    if (sampleList.get() == null || sampleList.get().isEmpty()) {
       Messages.showErrorDialog(GctStudioBundle.message("sample.index.download.failed"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }

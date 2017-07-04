@@ -250,7 +250,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
                                                 @Nullable VirtualFile file) {
     GitRepositoryManager manager = GitUtil.getRepositoryManager(project);
     List<GitRepository> repositories = manager.getRepositories();
-    if (repositories.size() == 0) {
+    if (repositories.isEmpty()) {
       return null;
     }
     if (repositories.size() == 1) {

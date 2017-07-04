@@ -115,7 +115,7 @@ public class CloudBreakpointHandler extends XBreakpointHandler<XLineBreakpoint<C
       ApplicationManager.getApplication().runWriteAction(new Runnable() {
         @Override
         public void run() {
-          if (finalserverBreakpoint.getExpressions() != null && finalserverBreakpoint.getExpressions().size() > 0) {
+          if (finalserverBreakpoint.getExpressions() != null && !finalserverBreakpoint.getExpressions().isEmpty()) {
             properties.setWatchExpressions(finalserverBreakpoint.getExpressions()
                                              .toArray(new String[finalserverBreakpoint.getExpressions().size()]));
           }
@@ -187,7 +187,7 @@ public class CloudBreakpointHandler extends XBreakpointHandler<XLineBreakpoint<C
             newXIdeBreakpoint.setCondition(serverBreakpoint.getCondition());
           }
 
-          if (serverBreakpoint.getExpressions() != null && serverBreakpoint.getExpressions().size() > 0) {
+          if (serverBreakpoint.getExpressions() != null && !serverBreakpoint.getExpressions().isEmpty()) {
             newXIdeBreakpoint.getProperties().setWatchExpressions(
               serverBreakpoint.getExpressions().toArray(new String[serverBreakpoint.getExpressions().size()]));
           }

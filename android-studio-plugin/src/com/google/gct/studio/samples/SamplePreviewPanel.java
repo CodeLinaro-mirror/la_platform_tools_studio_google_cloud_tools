@@ -71,7 +71,7 @@ public class SamplePreviewPanel extends JPanel implements ComponentListener {
       myBackgroundTask.cancel(true);
       myBackgroundTask = null;
     }
-    if (sample == null || sample.getScreenshots() == null || sample.getScreenshots().size() == 0) {
+    if (sample == null || sample.getScreenshots() == null || sample.getScreenshots().isEmpty()) {
       myHasPreview = false;
       revalidate();
       repaint();
@@ -119,7 +119,7 @@ public class SamplePreviewPanel extends JPanel implements ComponentListener {
           List<BufferedImage> result = get();
           if (result != null) {
             myImages = result;
-            if (myImages.size() == 0) {
+            if (myImages.isEmpty()) {
               myHasPreview = false;
             }
             scaleImages();
@@ -142,7 +142,7 @@ public class SamplePreviewPanel extends JPanel implements ComponentListener {
   protected void paintComponent(Graphics g) {
     super.paintComponent(g);
     int yPos = 0;
-    if (myScaledImages.size() == 0) {
+    if (myScaledImages.isEmpty()) {
       ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
       String text = GctStudioBundle.message("sample.browser.no.preview");
       if (myHasPreview) {

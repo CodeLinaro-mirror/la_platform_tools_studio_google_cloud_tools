@@ -97,7 +97,7 @@ public class InvalidParameterAnnotationsInspection extends EndpointInspectionBas
 
         // Check for path parameter, @ApiMethod(path="xys/{xy}")
         Collection<String> pathParameters = getPathParameters(path);
-        if(pathParameters.size() == 0) {
+        if(pathParameters.isEmpty()) {
           return;
         }
 

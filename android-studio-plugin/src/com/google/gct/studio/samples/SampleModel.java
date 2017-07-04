@@ -104,7 +104,7 @@ public final class SampleModel extends WizardModel {
     }
 
     List<File> sampleRoots = downloadResult.getSampleRoots();
-    if (sampleRoots.size() == 0) {
+    if (sampleRoots.isEmpty()) {
       Messages.showErrorDialog(GctStudioBundle.message("git.project.dir.empty"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }
