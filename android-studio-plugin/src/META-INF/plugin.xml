@@ -14,14 +14,6 @@
   <depends>com.google.gct.core</depends>
   <depends>Git4Idea</depends>
 
-  <extensions defaultExtensionNs="org.jetbrains.android">
-    <newModuleDynamicPathFactory implementation="com.google.gct.studio.appengine.wizard.NewCloudModuleDynamicWizardPathFactory"/>
-  </extensions>
-
-  <extensions defaultExtensionNs="com.android">
-    <moduleDescriptionProvider implementation="com.google.gct.studio.appengine.wizard.CloudModuleGalleryEntryProvider"/>
-  </extensions>
-
   <extensions defaultExtensionNs="com.android.gradle.sync">
     <extraJavaSyncModel implementation="com.google.gct.studio.appengine.gradle.service.AppEngineSyncModelExtension"/>
   </extensions>
@@ -52,18 +44,6 @@
       <add-to-group group-id="BuildMenu" anchor="after" relative-to-action="Android.AnalyzeApk"/>
     </action>
 
-    <action id="GoogleCloudTools.NewEndpointFromClass"
-            class="com.google.gct.studio.appengine.action.NewEndpointFromClassAction"
-            text="Generate Cloud Endpoint from Java class"
-            icon="/icons/cloudEndpoints.png"/>
-    <group id="GoogleCloudTools.GenerateGroup">
-      <separator/>
-      <reference ref="GoogleCloudTools.NewEndpointFromClass"/>
-      <separator/>
-      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
-      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
-    </group>
-
     <action id="GoogleCloudTools.SampleImport"
             class="com.google.gct.studio.samples.SampleImportAction"
             text="Import Sample...">
@@ -72,7 +52,7 @@
     <action id="WelcomeScreen.GoogleCloudTools.SampleImport"
             class="com.google.gct.studio.samples.SampleImportAction"
             text="Import an Android code sample"
-            icon="/icons/sampleImport.png">
+            icon="/icons/welcome/importAndroidCodeSample.png">
       <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.ImportProject" anchor="after"/>
     </action>
   </actions>
