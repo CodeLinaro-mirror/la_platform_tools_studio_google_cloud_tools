@@ -7,6 +7,8 @@ iml_module(
         "resources",
         "src",
     ],
+    bundle_data = ["//tools/studio/google/cloud/tools/google-login-plugin/lib:licenses"],
+    iml_files = ["google-login-as.iml"],
     tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
