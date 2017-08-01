@@ -10,6 +10,7 @@ iml_module(
     tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
+    visibility = ["//visibility:public"],
     # do not sort: must match IML order
     deps = [
         "//tools/idea/java/openapi[module]",
