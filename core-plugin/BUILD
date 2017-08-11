@@ -7,6 +7,8 @@ iml_module(
         "src",
         "resources",
     ],
+    bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
+    iml_files = ["google-cloud-tools-core-as.iml"],
     tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],

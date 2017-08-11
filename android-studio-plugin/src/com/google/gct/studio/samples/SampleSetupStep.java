@@ -15,14 +15,14 @@
  */
 package com.google.gct.studio.samples;
 
-import com.android.tools.idea.ui.properties.BindingsManager;
-import com.android.tools.idea.ui.properties.InvalidationListener;
-import com.android.tools.idea.ui.properties.ObservableValue;
-import com.android.tools.idea.ui.properties.core.*;
-import com.android.tools.idea.ui.properties.expressions.Expression;
-import com.android.tools.idea.ui.properties.expressions.string.StringExpression;
-import com.android.tools.idea.ui.properties.expressions.value.TransformOptionalExpression;
-import com.android.tools.idea.ui.properties.swing.TextProperty;
+import com.android.tools.idea.observable.BindingsManager;
+import com.android.tools.idea.observable.InvalidationListener;
+import com.android.tools.idea.observable.ObservableValue;
+import com.android.tools.idea.observable.core.*;
+import com.android.tools.idea.observable.expressions.Expression;
+import com.android.tools.idea.observable.expressions.string.StringExpression;
+import com.android.tools.idea.observable.expressions.value.TransformOptionalExpression;
+import com.android.tools.idea.observable.ui.TextProperty;
 import com.android.tools.adtui.validation.Validator;
 import com.android.tools.adtui.validation.ValidatorPanel;
 import com.android.tools.idea.ui.validation.validators.PathValidator;

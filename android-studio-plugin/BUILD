@@ -7,9 +7,17 @@ iml_module(
         "src",
         "resources",
     ],
+    bundle_data = [
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:licenses",
+    ] + glob([
+        "resources/clientTemplates/**",
+        "resources/templates/**",
+    ]),
+    iml_files = ["google-cloud-tools-as.iml"],
     tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
+    visibility = ["//visibility:public"],
     # do not sort: must match IML order
     deps = [
         "//tools/idea/java/openapi[module]",
