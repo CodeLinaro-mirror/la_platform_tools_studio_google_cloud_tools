@@ -31,7 +31,7 @@ import java.io.File;
 import java.util.Collections;
 import java.util.Set;
 
-import static com.android.tools.idea.gradle.util.Projects.findModuleRootFolderPath;
+import static com.android.tools.idea.gradle.util.GradleProjects.findModuleRootFolderPath;
 import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineGradleFacet;
 import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineRunConfiguration;
 
