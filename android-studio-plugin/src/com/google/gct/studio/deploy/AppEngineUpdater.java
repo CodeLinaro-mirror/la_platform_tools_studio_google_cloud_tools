@@ -131,7 +131,7 @@ class AppEngineUpdater {
       }
     };
     invoker.add(deployAfter);
-    invoker.assemble(new Module[]{myModule}, TestCompileType.NONE);
+    invoker.assemble(new Module[]{myModule}, TestCompileType.ALL);
   }
 
   private void startUploadingProcess() {
