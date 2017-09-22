@@ -15,16 +15,13 @@
  */
 package com.google.gct.studio.appengine.gradle.service;
 
-import com.android.tools.idea.gradle.project.sync.ng.ExtraJavaSyncModelExtension;
-import com.android.tools.idea.gradle.project.sync.ng.SyncAction;
+import com.android.tools.idea.gradle.project.sync.ng.ExtraGradleSyncJavaModels;
+import com.android.tools.idea.gradle.project.sync.ng.GradleModuleModels;
 import com.google.appengine.gradle.model.AppEngineModel;
-import com.google.common.collect.Sets;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.project.IdeaAppEngineProject;
-import com.google.gct.studio.util.GctStudioTracking;
 import com.intellij.openapi.externalSystem.service.project.IdeModifiableModelsProvider;
 import com.intellij.openapi.module.Module;
-import com.intellij.openapi.project.Project;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -34,38 +31,31 @@ import java.util.Set;
 import static com.android.tools.idea.gradle.util.GradleProjects.findModuleRootFolderPath;
 import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineGradleFacet;
 import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineRunConfiguration;
+import static com.google.gct.studio.util.GctStudioTracking.CATEGORY;
+import static com.google.gct.studio.util.GctStudioTracking.GRADLE_IMPORT;
 
 /**
- * AppEngine extension point for new sync.
- * This class defines extra models to request and extra steps to setup for AppEngine modules.
+ * App Engine extension point for new "Gradle Sync" infrastructure.
  */
-public class AppEngineSyncModelExtension implements ExtraJavaSyncModelExtension {
+public class AppEngineModels extends ExtraGradleSyncJavaModels {
   @Override
-  public void setupExtraModels(@NotNull SyncAction.ModuleModels moduleModels,
-                               @NotNull Project project,
-                               @NotNull Module module,
-                               @NotNull IdeModifiableModelsProvider modelsProvider) {
+  public void applyModelsToModule(@NotNull GradleModuleModels moduleModels,
+                                  @NotNull Module module,
+                                  @NotNull IdeModifiableModelsProvider modelsProvider) {
     AppEngineModel appEngineModel = moduleModels.findModel(AppEngineModel.class);
     if (appEngineModel != null) {
       File moduleRootFolderPath = findModuleRootFolderPath(module);
       assert moduleRootFolderPath != null;
-      IdeaAppEngineProject ideaAppEngineProject =
-        new IdeaAppEngineProject(moduleModels.getModuleName(), moduleRootFolderPath, appEngineModel);
-      addAppEngineGradleFacet(ideaAppEngineProject, module, modelsProvider);
+      IdeaAppEngineProject appEngineProject = new IdeaAppEngineProject(moduleModels.getModuleName(), moduleRootFolderPath, appEngineModel);
+      addAppEngineGradleFacet(appEngineProject, module, modelsProvider);
       addAppEngineRunConfiguration(module);
-      UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.GRADLE_IMPORT, null, null);
+      UsageTrackerService.getInstance().trackEvent(CATEGORY, GRADLE_IMPORT, null, null);
     }
   }
 
   @Override
   @NotNull
-  public Set<Class<?>> getExtraProjectModelClasses() {
-    return Sets.newHashSet(AppEngineModel.class);
-  }
-
-  @Override
-  @NotNull
-  public Set<Class<?>> getToolingExtensionsClasses() {
-    return Collections.emptySet();
+  public Set<Class<?>> getModelTypes() {
+    return Collections.singleton(AppEngineModel.class);
   }
 }
