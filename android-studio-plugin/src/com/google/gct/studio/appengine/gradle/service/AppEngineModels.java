@@ -17,6 +17,7 @@ package com.google.gct.studio.appengine.gradle.service;
 
 import com.android.tools.idea.gradle.project.sync.ng.ExtraGradleSyncJavaModels;
 import com.android.tools.idea.gradle.project.sync.ng.GradleModuleModels;
+import com.android.tools.idea.gradle.project.sync.ng.caching.CachedModuleModels;
 import com.google.appengine.gradle.model.AppEngineModel;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.project.IdeaAppEngineProject;
@@ -51,6 +52,11 @@ public class AppEngineModels extends ExtraGradleSyncJavaModels {
       addAppEngineRunConfiguration(module);
       UsageTrackerService.getInstance().trackEvent(CATEGORY, GRADLE_IMPORT, null, null);
     }
+  }
+
+  @Override
+  public void addModelsToCache(@NotNull Module module, @NotNull CachedModuleModels cache) {
+    // Nothing to do. The state of IdeaAppEngineProject is stored in AppEngineGradleFacet.
   }
 
   @Override
