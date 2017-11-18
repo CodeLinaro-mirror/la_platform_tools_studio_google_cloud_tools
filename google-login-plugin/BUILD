@@ -10,6 +10,13 @@ iml_module(
     bundle_data = ["//tools/studio/google/cloud/tools/google-login-plugin/lib:licenses"],
     iml_files = ["google-login-as.iml"],
     tags = ["managed"],
+    # do not sort: must match IML order
+    test_runtime_deps = [
+        "//tools/idea:testExtensions",
+        "//tools/idea:xml",
+        "//tools/idea:spellchecker",
+        "//tools/idea:images",
+    ],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
@@ -20,9 +27,22 @@ iml_module(
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client-min-repackaged-1.20.0",
     ],
     # do not sort: must match IML order
+    runtime_deps = [
+        "//tools/idea:RegExpSupport",
+        "//tools/idea:xml-analysis-impl",
+        "//tools/idea:xdebugger-impl",
+        "//tools/idea:json",
+        "//tools/idea:relaxng",
+        "//tools/idea:dom-impl",
+        "//tools/idea:credential-store",
+        "//tools/idea:configuration-store-impl",
+        "//tools/idea:built-in-server",
+        "//tools/idea:lvcs-impl",
+    ],
+    # do not sort: must match IML order
     deps = [
         "//tools/idea/java/openapi[module]",
-        "//tools/idea:platform-impl_and_others[module]",
+        "//tools/idea:platform-impl[module]",
         "//tools/idea/.idea/libraries:Guava",
         "//tools/idea/.idea/libraries:jcip",
         "//tools/idea/.idea/libraries:JUnit3[test]",
