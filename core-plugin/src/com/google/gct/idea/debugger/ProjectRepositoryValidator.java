@@ -334,7 +334,6 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
               addStashParameter(project, h, targetStash.get().getStash());
               try {
                 h.run();
-                h.unsilence();
               }
               catch (final VcsException ex) {
                 ApplicationManager.getApplication().invokeLater(new Runnable() {
