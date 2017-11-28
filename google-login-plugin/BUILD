@@ -14,6 +14,7 @@ iml_module(
     test_runtime_deps = [
         "//tools/idea:testExtensions",
         "//tools/idea:xml",
+        "//tools/idea:xml-structure-view-impl",
         "//tools/idea:spellchecker",
         "//tools/idea:images",
     ],
@@ -38,6 +39,7 @@ iml_module(
         "//tools/idea:configuration-store-impl",
         "//tools/idea:built-in-server",
         "//tools/idea:lvcs-impl",
+        "//tools/idea:tasks-platform-impl",
     ],
     # do not sort: must match IML order
     deps = [
