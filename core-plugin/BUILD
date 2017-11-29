@@ -10,7 +10,6 @@ iml_module(
     bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
     iml_files = ["google-cloud-tools-core-as.iml"],
     tags = ["managed"],
-    test_runtime_deps = ["//tools/idea:testExtensions"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
@@ -21,9 +20,9 @@ iml_module(
     ],
     # do not sort: must match IML order
     runtime_deps = [
+        "//tools/idea:credential-store",
         "//tools/idea:json",
         "//tools/idea:relaxng",
-        "//tools/idea:credential-store",
         "//tools/idea/java/compiler/instrumentation-util-8",
         "//tools/idea/plugins/maven:maven2-server-impl",
     ],
