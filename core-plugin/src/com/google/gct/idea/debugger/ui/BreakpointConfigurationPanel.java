@@ -209,7 +209,7 @@ public class BreakpointConfigurationPanel
       myConditionEnabledPanel.add(myConditionEnabledCheckbox, BorderLayout.CENTER);
       myConditionComboBox =
         new XDebuggerExpressionComboBox(cloudBreakpoint.getProject(), debuggerEditorsProvider, CONDITION_HISTORY_ID,
-                                        breakpoint.getSourcePosition(), false);
+                                        breakpoint.getSourcePosition(), false, true);
       JComponent conditionComponent = myConditionComboBox.getComponent();
       myConditionExpressionPanel.add(conditionComponent, BorderLayout.CENTER);
       myConditionEnabledCheckbox.addActionListener(new ActionListener() {
