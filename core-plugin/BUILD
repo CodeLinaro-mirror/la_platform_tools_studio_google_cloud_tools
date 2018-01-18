@@ -57,5 +57,6 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/org-eclipse-jgit:org.eclipse.jgit-3.3.0.201403021825-r",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/org-eclipse-jgit-junit:org.eclipse.jgit.junit-3.0.0.201306101825-r",
+        "//tools/idea/.idea/libraries:Guava",
     ],
 )
