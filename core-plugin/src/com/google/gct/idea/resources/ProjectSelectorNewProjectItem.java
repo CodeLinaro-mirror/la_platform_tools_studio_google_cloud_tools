@@ -18,8 +18,8 @@ package com.google.gct.idea.resources;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.idea.util.GctTracking;
 import com.intellij.ide.BrowserUtil;
-import com.intellij.ui.UI;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
@@ -49,7 +49,7 @@ class ProjectSelectorNewProjectItem extends JPanel implements MouseListener, Mou
 
     myClickHere = new JBLabel();
     myClickHere.setHorizontalAlignment(SwingConstants.LEFT);
-    myClickHere.setForeground(UI.getColor("link.foreground"));
+    myClickHere.setForeground(JBUI.CurrentTheme.Link.linkColor());
     myClickHere.setText("<HTML><U>Click here</U></HTML>");
     myClickHere.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
 

@@ -15,8 +15,8 @@
  */
 package com.google.gct.idea.resources;
 
-import com.intellij.ui.UI;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
@@ -39,7 +39,7 @@ class ProjectSelectorItem extends JBLabel {
     myTextSelectionColor = textSelectionColor;
     myTextNonSelectionColor = textNonSelectionColor;
 
-    myHoverColor = UI.getColor("link.foreground");
+    myHoverColor = JBUI.CurrentTheme.Link.linkColor();
     setBackground(backgroundNonSelectionColor);
   }
 
