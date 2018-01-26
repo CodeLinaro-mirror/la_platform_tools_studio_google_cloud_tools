@@ -98,5 +98,6 @@
         <SOURCES />
       </library>
     </orderEntry>
+    <orderEntry type="library" name="Guava" level="project" />
   </component>
 </module>
