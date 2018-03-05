@@ -60,6 +60,7 @@ iml_module(
         "//tools/adt/idea/observable[module]",
         "//tools/adt/idea/adt-ui[module]",
         "//tools/adt/idea/wizard[module]",
+        "//tools/adt/idea/wizard-model[module]",
         "//tools/idea/.idea/libraries:commons-io",
         "//tools/analytics-library/protos:analytics-protos[module]",
         "//tools/adt/idea/observable-ui[module]",
