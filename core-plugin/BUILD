@@ -1,5 +1,6 @@
 load("//tools/base/bazel:bazel.bzl", "iml_module")
 
+# managed by go/iml_to_build
 iml_module(
     name = "google-cloud-tools-core-as",
     # do not sort: must match IML order
@@ -9,7 +10,6 @@ iml_module(
     ],
     bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
     iml_files = ["google-cloud-tools-core-as.iml"],
-    tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
