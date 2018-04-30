@@ -1,5 +1,6 @@
 load("//tools/base/bazel:bazel.bzl", "iml_module")
 
+# managed by go/iml_to_build
 iml_module(
     name = "google-login-as",
     # do not sort: must match IML order
@@ -9,7 +10,6 @@ iml_module(
     ],
     bundle_data = ["//tools/studio/google/cloud/tools/google-login-plugin/lib:licenses"],
     iml_files = ["google-login-as.iml"],
-    tags = ["managed"],
     # do not sort: must match IML order
     test_runtime_deps = [
         "//tools/idea/xml/xml-analysis-impl:intellij.xml.analysis.impl",
