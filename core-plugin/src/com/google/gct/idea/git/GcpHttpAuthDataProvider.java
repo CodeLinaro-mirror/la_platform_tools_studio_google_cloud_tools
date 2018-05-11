@@ -136,7 +136,7 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
   }
 
   @Override
-  public void forgetPassword(@NotNull String url) {
+  public void forgetPassword(@NotNull String url, @NotNull AuthData authData) {
     Project currentProject = getCurrentProject();
 
     if (currentProject != null) {
