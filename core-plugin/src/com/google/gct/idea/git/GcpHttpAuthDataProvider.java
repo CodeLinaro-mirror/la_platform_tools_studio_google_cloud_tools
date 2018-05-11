@@ -56,8 +56,7 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
 
   @Nullable
   @Override
-  public AuthData getAuthData(@NotNull String url) {
-    final Project currentProject = getCurrentProject();
+  public AuthData getAuthData(@NotNull Project currentProject, @NotNull String url) {
     if ((currentProject != null || Context.currentContext != null) && isGcpUrl(url)) {
       Context currentContext = Context.currentContext; //always prefer context over project setting.
       String userEmail = currentContext != null ? currentContext.userName : null;
