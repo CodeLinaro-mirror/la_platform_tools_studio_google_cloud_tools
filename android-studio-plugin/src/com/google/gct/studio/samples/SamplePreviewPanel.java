@@ -26,8 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.imageio.ImageIO;
-import javax.swing.JPanel;
-import javax.swing.SwingWorker;
+import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
@@ -36,6 +35,8 @@ import java.awt.image.BufferedImage;
 import java.net.URL;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+
+import static com.intellij.util.containers.ComparatorUtil.max;
 
 /**
  * Panel that draws a list of images vertically stacked, handles resizing by scaling the images
@@ -171,9 +172,10 @@ public class SamplePreviewPanel extends JPanel implements ComponentListener {
   private void scaleImages() {
     myHeight = 0;
     myScaledImages.clear();
+    int panelWidth = max(1, this.getWidth());
     for (BufferedImage img : myImages) {
-      int yScaled = img.getHeight() * this.getWidth() / img.getWidth();
-      myScaledImages.add(img.getScaledInstance(this.getWidth(), yScaled, Image.SCALE_SMOOTH));
+      int yScaled = max(1, img.getHeight() * panelWidth / img.getWidth());
+      myScaledImages.add(img.getScaledInstance(panelWidth, yScaled, Image.SCALE_SMOOTH));
       myHeight += yScaled + PADDING;
     }
   }
