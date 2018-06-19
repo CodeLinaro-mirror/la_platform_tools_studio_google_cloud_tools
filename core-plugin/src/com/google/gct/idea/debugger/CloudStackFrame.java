@@ -83,7 +83,7 @@ public class CloudStackFrame extends XStackFrame {
 
   @Override
   public void customizePresentation(@NotNull ColoredTextContainer component) {
-    component.setIcon(AllIcons.Debugger.StackFrame);
+    component.setIcon(AllIcons.Debugger.Frame);
     String functionName = myFrame.getFunction();
     String className = "";
     String packageName = "";
