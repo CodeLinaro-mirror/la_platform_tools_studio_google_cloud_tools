@@ -46,7 +46,7 @@
         </constraints>
         <properties>
           <labelFor value="4e988"/>
-          <text resource-bundle="com/intellij/dvcs/ui/DvcsBundle" key="clone.dir.name"/>
+          <text resource-bundle="messages/CloudToolsBundle" key="cloud.repository.clone.dir.name"/>
         </properties>
       </component>
       <component id="4e988" class="javax.swing.JTextField" binding="directoryName">
