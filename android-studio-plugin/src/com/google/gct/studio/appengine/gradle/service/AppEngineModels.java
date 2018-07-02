@@ -16,7 +16,7 @@
 package com.google.gct.studio.appengine.gradle.service;
 
 import com.android.tools.idea.gradle.project.sync.ng.ExtraGradleSyncJavaModels;
-import com.android.tools.idea.gradle.project.sync.ng.GradleModuleModels;
+import com.android.tools.idea.gradle.project.sync.GradleModuleModels;
 import com.android.tools.idea.gradle.project.sync.ng.caching.CachedModuleModels;
 import com.google.appengine.gradle.model.AppEngineModel;
 import com.google.gct.login.stats.UsageTrackerService;
