@@ -545,7 +545,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
     // This suppresses an invalid null warning for calling the super with null params.
     public GcpUntrackedFilesDialog(@NotNull Project project,
                                    @NotNull List<VirtualFile> untrackedFiles) {
-      super(project, untrackedFiles, null, null, true, false, false);
+      super(project, untrackedFiles, null, null, true, false);
       this.project = project;
       setTitle(GctBundle.getString("uploadsourceaction.addfilestitle"));
       init();
