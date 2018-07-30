@@ -136,9 +136,7 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
   }
 
   @Override
-  public void forgetPassword(@NotNull String url, @NotNull AuthData authData) {
-    Project currentProject = getCurrentProject();
-
+  public void forgetPassword(@NotNull Project currentProject, @NotNull String url, @NotNull AuthData authData) {
     if (currentProject != null) {
       PropertiesComponent.getInstance(currentProject).unsetValue(GCP_USER);
     }
