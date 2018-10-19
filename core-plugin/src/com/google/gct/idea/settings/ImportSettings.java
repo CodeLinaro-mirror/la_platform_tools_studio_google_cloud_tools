@@ -32,8 +32,6 @@ import com.intellij.openapi.components.ServiceBean;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.updateSettings.impl.UpdateSettings;
 import com.intellij.openapi.util.io.FileUtil;
-import com.intellij.util.io.ZipUtil;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -141,9 +139,11 @@ public class ImportSettings {
         assert rPath != null;
         String relativePath = FileUtil.toSystemIndependentName(rPath);
         if (exportFile.isDirectory()) relativePath += "/";
-        if (ZipUtil.isZipContainsEntry(zipFile, relativePath)) {
-          components.add(component);
-          break;
+        try (ZipFile z = new ZipFile(zipFile)) {
+          if (z.getEntry(relativePath) != null) {
+            components.add(component);
+            break;
+          }
         }
       }
     }

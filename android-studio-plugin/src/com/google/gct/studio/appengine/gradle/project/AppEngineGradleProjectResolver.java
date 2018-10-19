@@ -45,8 +45,7 @@ public class AppEngineGradleProjectResolver extends AbstractProjectResolverExten
   @Override
   public void populateModuleExtraModels(@NotNull IdeaModule gradleModule, @NotNull DataNode<ModuleData> ideModule) {
 
-    File moduleFilePath = new File(FileUtil.toSystemDependentName(ideModule.getData().getModuleFilePath()));
-    File moduleRootDirPath = moduleFilePath.getParentFile();
+    File moduleRootDirPath = new File(FileUtil.toSystemDependentName(ideModule.getData().getModuleFileDirectoryPath()));
 
     AppEngineModel appEngineModel = resolverCtx.getExtraProject(gradleModule, AppEngineModel.class);
     if (appEngineModel != null) {
