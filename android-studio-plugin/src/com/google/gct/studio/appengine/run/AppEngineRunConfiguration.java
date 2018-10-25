@@ -58,7 +58,7 @@ import java.util.Arrays;
 import java.util.Collection;
 
 /** A run configuration for App Engine modules, calls DevAppServerMain directly from the sdk bypassing KickStart*/
-public class AppEngineRunConfiguration extends ModuleBasedConfiguration<JavaRunConfigurationModule> {
+public class AppEngineRunConfiguration extends ModuleBasedConfiguration<JavaRunConfigurationModule, Element> {
 
   public static final String NAME = "App Engine DevAppServer";
 

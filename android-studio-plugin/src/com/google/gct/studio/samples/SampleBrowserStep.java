@@ -188,7 +188,13 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
       @NotNull
       @Override
       public Result validate(@NotNull Optional<Sample> sample) {
-        return (!sample.isPresent() ? new Result(Severity.ERROR, GctStudioBundle.message("sample.browser.please.select")) : Result.OK);
+        if (mySampleTreeManager.isEmpty()) {
+          return new Result(Severity.ERROR, GctStudioBundle.message("sample.browser.empty"));
+        }
+        if (!sample.isPresent()) {
+          return new Result(Severity.ERROR, GctStudioBundle.message("sample.browser.please.select"));
+        }
+        return Result.OK;
       }
     });
   }

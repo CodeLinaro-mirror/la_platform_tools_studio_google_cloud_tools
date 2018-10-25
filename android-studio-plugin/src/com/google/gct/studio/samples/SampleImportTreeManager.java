@@ -157,6 +157,10 @@ public class SampleImportTreeManager {
     return mySampleMap.get(selected);
   }
 
+  public boolean isEmpty() {
+    return myTree.isEmpty();
+  }
+
   /**
    * Filter through the samples based on a space separated set of keywords.
    * A list of Samples which have substring matches for ALL keywords in any of their
