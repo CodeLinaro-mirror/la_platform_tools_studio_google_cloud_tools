@@ -53,7 +53,7 @@ iml_module(
         "//tools/idea/plugins/git4idea:intellij.vcs.git[module]",
         "//tools/idea/platform/vcs-impl:intellij.platform.vcs.impl[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",
-        "//tools/idea/platform/xdebugger-impl:intellij.platform.debugger.impl[module]",
+        "//tools/idea:intellij.platform.debugger.impl_and_others[module]",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-debugger",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/org-eclipse-jgit:org.eclipse.jgit-3.3.0.201403021825-r",

@@ -56,7 +56,7 @@ iml_module(
         "//tools/idea/platform/vcs-impl:intellij.platform.vcs.impl[module]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-source",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-debugger",
-        "//tools/idea/platform/xdebugger-impl:intellij.platform.debugger.impl[module]",
+        "//tools/idea:intellij.platform.debugger.impl_and_others[module]",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin:google-cloud-tools-core-as[module]",
         "//tools/adt/idea/observable:intellij.android.observable[module]",
