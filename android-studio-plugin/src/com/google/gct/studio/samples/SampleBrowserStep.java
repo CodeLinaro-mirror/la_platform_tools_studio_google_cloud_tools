@@ -172,7 +172,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
     myListeners.listenAndFire(htmlDesc, () -> SwingHelper.setHtml(myDescriptionPane, htmlDesc.get(), UIUtil.getLabelForeground()));
 
     TextProperty searchValue = new TextProperty(mySearchBox.getTextEditor());
-    myListeners.receiveAndFire(searchValue, keyword -> mySampleTreeManager.filterTree(keyword));
+    myListeners.listenAndFire(searchValue, keyword -> mySampleTreeManager.filterTree(keyword));
 
     myValidatorPanel.registerValidator(sample, new Validator<Optional<Sample>>() {
       @NotNull
