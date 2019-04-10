@@ -16,9 +16,7 @@
 package com.google.gct.studio.samples;
 
 import com.android.tools.idea.observable.BindingsManager;
-import com.android.tools.idea.observable.InvalidationListener;
 import com.android.tools.idea.observable.ListenerManager;
-import com.android.tools.idea.observable.ObservableValue;
 import com.android.tools.idea.observable.core.ObservableBool;
 import com.android.tools.idea.observable.core.OptionalProperty;
 import com.android.tools.idea.observable.core.StringProperty;
@@ -132,13 +130,10 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
     };
     treeDoubleClicked.installOn(mySampleTree);
 
-    myListeners.listenAndFire(sample, new InvalidationListener() {
-      @Override
-      public void onInvalidated(@NotNull ObservableValue<?> sender) {
-        Sample sampleValue = sample.getValueOrNull();
-        mySamplePreviewPanel.setSample(sampleValue);
-        mySampleSetupStep.setUrl(sampleValue != null ? sampleValue.getCloneUrl() : "");
-      }
+    myListeners.listenAndFire(sample, () -> {
+      Sample sampleValue = sample.getValueOrNull();
+      mySamplePreviewPanel.setSample(sampleValue);
+      mySampleSetupStep.setUrl(sampleValue != null ? sampleValue.getCloneUrl() : "");
     });
 
     final StringProperty htmlDesc = new StringValueProperty();
@@ -174,12 +169,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
       }
     });
 
-    myListeners.listenAndFire(htmlDesc, new InvalidationListener() {
-      @Override
-      public void onInvalidated(@NotNull ObservableValue<?> sender) {
-        SwingHelper.setHtml(myDescriptionPane, htmlDesc.get(), UIUtil.getLabelForeground());
-      }
-    });
+    myListeners.listenAndFire(htmlDesc, () -> SwingHelper.setHtml(myDescriptionPane, htmlDesc.get(), UIUtil.getLabelForeground()));
 
     TextProperty searchValue = new TextProperty(mySearchBox.getTextEditor());
     myListeners.receiveAndFire(searchValue, keyword -> mySampleTreeManager.filterTree(keyword));
