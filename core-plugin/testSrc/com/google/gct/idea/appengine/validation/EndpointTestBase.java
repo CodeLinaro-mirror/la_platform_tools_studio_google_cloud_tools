@@ -77,7 +77,7 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
           @Override
           public void run() {
             final LibraryTable table =
-              LibraryTablesRegistrar.getInstance().getLibraryTableByLevel(LibraryTablesRegistrar.APPLICATION_LEVEL, myModule.getProject());
+              LibraryTablesRegistrar.getInstance().getLibraryTableByLevel(LibraryTablesRegistrar.APPLICATION_LEVEL, myFixture.getProject());
             assert table != null;
             final LibraryTable.ModifiableModel tableModel = table.getModifiableModel();
             final Library library = tableModel.createLibrary("lib");
@@ -86,7 +86,7 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
             libraryModel.commit();
             tableModel.commit();
 
-            ModifiableRootModel rootModel = ModuleRootManager.getInstance(myModule).getModifiableModel();
+            ModifiableRootModel rootModel = ModuleRootManager.getInstance(myFixture.getModule()).getModifiableModel();
             rootModel.addLibraryEntry(table.getLibraries()[0]); // Endpoint is the only jar added
             rootModel.commit();
           }
@@ -100,7 +100,7 @@ public abstract class EndpointTestBase extends JavaCodeInsightFixtureTestCase {
       @Override
       public void run() {
         final LibraryTable table =
-          LibraryTablesRegistrar.getInstance().getLibraryTableByLevel(LibraryTablesRegistrar.APPLICATION_LEVEL, myModule.getProject());
+          LibraryTablesRegistrar.getInstance().getLibraryTableByLevel(LibraryTablesRegistrar.APPLICATION_LEVEL, myFixture.getProject());
         if (table != null) {
           final LibraryTable.ModifiableModel tableModel = table.getModifiableModel();
           Library library = tableModel.getLibraryByName("lib");
