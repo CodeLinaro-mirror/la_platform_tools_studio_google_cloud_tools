@@ -18,7 +18,6 @@ package com.google.gct.studio.samples;
 import com.google.common.collect.Lists;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
-import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.platform.templates.github.DownloadUtil;
 import com.intellij.platform.templates.github.Outcome;
@@ -54,8 +53,7 @@ public final class GithubRepoContents {
    * is null, then both templateFolders and sampleRoots will NOT be null, but MAY be empty.
    */
   @NotNull
-  public static GithubRepoContents download(@NotNull Project project,
-                                            @NotNull String url,
+  public static GithubRepoContents download(@NotNull String url,
                                             @Nullable String branch,
                                             @Nullable File cacheDirectory) {
     GithubRepoContents returnValue = new GithubRepoContents();
@@ -87,7 +85,7 @@ public final class GithubRepoContents {
 
       try {
         Outcome<File> outcome =
-          DownloadUtil.provideDataWithProgressSynchronously(project, "Downloading project from GitHub", "Downloading zip archive" +
+          DownloadUtil.provideDataWithProgressSynchronously(null, "Downloading project from GitHub", "Downloading zip archive" +
                                                                                                         DownloadUtil.CONTENT_LENGTH_TEMPLATE +
                                                                                                         " ...", new Callable<File>() {
             @Override
@@ -156,13 +154,13 @@ public final class GithubRepoContents {
   private boolean cancelled = false;
 
   /**
-   * Use {@link #download(Project, String, String, File)} instead.
+   * Use {@link #download(String, String, File)} instead.
    */
   private GithubRepoContents() {
   }
 
   /**
-   * @return any error message encountered during {@link #download(Project, String, String, File)}. This will be {@code null} if no error
+   * @return any error message encountered during {@link #download(String, String, File)}. This will be {@code null} if no error
    * occurred, and it should be checked before calling any of the other getters.
    */
   @Nullable

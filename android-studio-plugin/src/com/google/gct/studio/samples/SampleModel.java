@@ -27,12 +27,11 @@ import com.google.gct.studio.util.GctStudioBundle;
 import com.google.gct.studio.util.GctStudioTracking;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
-import com.intellij.openapi.project.Project;
-import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
+import com.intellij.openapi.vfs.VfsUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -84,12 +83,10 @@ public final class SampleModel extends WizardModel {
       Messages.showErrorDialog(GctStudioBundle.message("create.project.dir.failed"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }
-    Project tmpProject = ProjectManager.getInstance().createProject(projectName, dir.getAbsolutePath());
-    assert tmpProject != null;
 
     String url = trimSlashes(sample.getCloneUrl());
 
-    GithubRepoContents downloadResult = GithubRepoContents.download(tmpProject, url, null, null);
+    GithubRepoContents downloadResult = GithubRepoContents.download(url, null, null);
 
     if (downloadResult.isCancelled()) {
       getLog().info("Sample download cancelled by user");
@@ -110,8 +107,7 @@ public final class SampleModel extends WizardModel {
     }
 
     File rootFolder = downloadResult.getRootFolder();
-    String basePath = tmpProject.getBasePath();
-    assert basePath != null;
+    String basePath = dir.getAbsolutePath();
     try {
       String path = sample.getPath();
       if (!Strings.isNullOrEmpty(path)) {
@@ -154,8 +150,7 @@ public final class SampleModel extends WizardModel {
     }
 
     UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.SAMPLES, projectName, null);
-    GradleProjectImporter.getInstance().importProject(tmpProject.getBaseDir());
-    ApplicationManager.getApplication().runWriteAction(() -> Disposer.dispose(tmpProject));
+    GradleProjectImporter.getInstance().importProjectCore(VfsUtil.findFileByIoFile(dir, true));
     // TODO : display the correct starting file for users
   }
 }
