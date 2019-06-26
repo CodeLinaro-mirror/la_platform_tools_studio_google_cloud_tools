@@ -56,11 +56,7 @@ public class GcpCheckoutProvider implements CheckoutProvider {
     "https?://(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{2,256}\\.[a-z]{2,6}\\b([-a-zA-Z0-9@:%_\\+.~#?&/"
     + "/=]*)";
 
-  private final Git git;
-
-  public GcpCheckoutProvider(@NotNull Git git) {
-    this.git = git;
-  }
+  private final Git git = Git.getInstance();
 
   @Override
   public String getVcsName() {
