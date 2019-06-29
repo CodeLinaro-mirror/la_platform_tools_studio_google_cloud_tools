@@ -14,10 +14,6 @@
   <depends>com.google.gct.core</depends>
   <depends>Git4Idea</depends>
 
-  <extensions defaultExtensionNs="com.android.gradle.sync">
-    <extraGradleSyncJavaModels implementation="com.google.gct.studio.appengine.gradle.service.AppEngineModels"/>
-  </extensions>
-
   <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
     <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
   </extensions>
