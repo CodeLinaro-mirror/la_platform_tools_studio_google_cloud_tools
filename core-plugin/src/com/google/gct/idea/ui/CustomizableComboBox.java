@@ -18,6 +18,7 @@ package com.google.gct.idea.ui;
 import com.intellij.ide.ui.laf.darcula.DarculaUIUtil;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.GraphicsConfig;
+import com.intellij.openapi.util.SystemInfo;
 import com.intellij.ui.Gray;
 import com.intellij.ui.JBColor;
 import com.intellij.ui.awt.RelativePoint;
@@ -51,7 +52,7 @@ public abstract class CustomizableComboBox extends JPanel {
     PopupMouseListener listener = new PopupMouseListener();
     // GTK always draws a border on the textbox.  It cannot be removed,
     // so to compensate, we remove our own border so we don't have a double border.
-    if (UIUtil.isUnderGTKLookAndFeel()) {
+    if (SystemInfo.isXWindow && UIManager.getLookAndFeel().getName().contains("GTK")) {
       this.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
     }
     else {
@@ -286,7 +287,7 @@ public abstract class CustomizableComboBox extends JPanel {
         path.closePath();
         g.fill(path);
         g.setColor(getBorderColor());
-        if (UIUtil.isUnderGTKLookAndFeel()) {
+        if (SystemInfo.isXWindow && UIManager.getLookAndFeel().getName().contains("GTK")) {
           g.drawLine(0, 1, 0, h - 2);
           g.drawLine(0, 1, w - 2, 1);
           g.drawLine(0, h - 2, w - 2, h - 2);
