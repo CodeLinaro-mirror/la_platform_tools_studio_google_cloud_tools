@@ -53,7 +53,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   // Processing weight set to force AppEngineGradleProjectDataService to run *after* all data services in the 'android' plugin.
   // TODO: move this somewhere else, maybe a keys file
   @NotNull public static final Key<IdeaAppEngineProject> IDE_APP_ENGINE_PROJECT =
-    Key.create(IdeaAppEngineProject.class, AndroidProjectKeys.IMPORTED_MODULE.getProcessingWeight() + 10);
+    Key.create(IdeaAppEngineProject.class, AndroidProjectKeys.PROJECT_CLEANUP_MODEL.getProcessingWeight() + 10);
 
   private NotificationGroup myLoggingNotification;
 
