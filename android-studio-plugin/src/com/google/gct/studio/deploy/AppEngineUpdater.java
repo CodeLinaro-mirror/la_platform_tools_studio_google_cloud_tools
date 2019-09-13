@@ -51,7 +51,7 @@ import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.util.Key;
-import com.intellij.openapi.util.KeyValue;
+import com.intellij.openapi.util.Pair;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.util.net.HttpConfigurable;
 import org.jetbrains.annotations.NotNull;
@@ -149,11 +149,11 @@ class AppEngineUpdater {
       }
       parameters.getClassPath().add(mySdk.getToolsApiJarFile().getAbsolutePath());
 
-      final List<KeyValue<String, String>> list = HttpConfigurable.getInstance().getJvmProperties(false, null);
+      final List<Pair<String, String>> list = HttpConfigurable.getInstance().getJvmProperties(false, null);
       final ParametersList vmParametersList = parameters.getVMParametersList();
       if (!list.isEmpty()) {
-        for (KeyValue<String, String> value : list) {
-          vmParametersList.defineProperty(value.getKey(), value.getValue());
+        for (Pair<String, String> value : list) {
+          vmParametersList.defineProperty(value.getFirst(), value.getSecond());
         }
       }
 
