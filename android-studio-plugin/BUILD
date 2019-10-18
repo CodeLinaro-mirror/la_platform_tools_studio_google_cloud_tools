@@ -80,5 +80,6 @@ iml_module(
         "//tools/adt/idea/observable-ui:intellij.android.observable.ui[module]",
         "//tools/idea/.idea/libraries:protobuf",
         "//tools/idea/.idea/libraries:studio-analytics-proto",
+        "//tools/analytics-library/tracker:analytics-tracker[module]",
     ],
 )
