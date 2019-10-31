@@ -32,7 +32,9 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 import static com.android.SdkConstants.FN_BUILD_GRADLE;
+import static com.android.SdkConstants.FN_BUILD_GRADLE_KTS;
 import static com.android.SdkConstants.FN_SETTINGS_GRADLE;
+import static com.android.SdkConstants.FN_SETTINGS_GRADLE_KTS;
 
 /**
  * Contents fetched from a Github Repo.
@@ -132,7 +134,8 @@ public final class GithubRepoContents {
   @NotNull
   private static List<File> findSamplesInDirectory(@NotNull File directory, boolean recursive) {
     List<File> samples = Lists.newArrayList();
-    if (new File(directory, FN_BUILD_GRADLE).exists() || new File(directory, FN_SETTINGS_GRADLE).exists()) {
+    if (new File(directory, FN_BUILD_GRADLE).exists() || new File(directory, FN_SETTINGS_GRADLE).exists()
+        || new File(directory, FN_BUILD_GRADLE_KTS).exists() || new File(directory, FN_SETTINGS_GRADLE_KTS).exists()) {
       samples.add(directory);
     }
     if (recursive) {
