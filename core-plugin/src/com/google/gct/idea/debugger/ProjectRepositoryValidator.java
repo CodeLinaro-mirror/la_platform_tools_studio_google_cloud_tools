@@ -42,7 +42,9 @@ import com.intellij.openapi.vfs.VfsUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.util.Consumer;
 import com.intellij.util.xmlb.annotations.Transient;
+/* b/144365140: GitPlatformFacade is removed by commit 9800894
 import git4idea.GitPlatformFacade;
+b/144365140: GitPlatformFacade is removed by commit 9800894 */
 import git4idea.GitUtil;
 import git4idea.GitVcs;
 import git4idea.branch.GitBrancher;
@@ -304,7 +306,9 @@ public class ProjectRepositoryValidator {
           }
         });
 
+/* b/144365140: GitPlatformFacade is removed by commit 9800894
       ServiceManager.getService(project, GitPlatformFacade.class).hardRefresh(root);
+b/144365140: GitPlatformFacade is removed by commit 9800894 */
       GitCommandResult res = result.get();
       if (conflict.get()) {
         Messages

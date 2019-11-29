@@ -19,6 +19,7 @@ import com.google.api.services.debugger.model.Breakpoint;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.MoreExecutors;
 import com.google.gct.idea.debugger.ui.CloudDebugHistoricalSnapshots;
 import com.google.gct.idea.util.GctBundle;
 import com.intellij.debugger.ui.DebuggerContentInfo;
@@ -263,7 +264,7 @@ public class CloudDebugProcess extends XDebugProcess implements CloudBreakpointL
         public void onFailure(@NotNull Throwable t) {
           LOG.warn("Could not navigate to breakpoint:", t);
         }
-      });
+      }, MoreExecutors.directExecutor());
     }
   }
 
@@ -323,7 +324,7 @@ public class CloudDebugProcess extends XDebugProcess implements CloudBreakpointL
                   LOG.warn("was unable to hydrate breakpoint on ListChanged", t);
                 }
 
-              });
+              }, MoreExecutors.directExecutor());
             }
           }
           if (!getXDebugSession().isStopped()) {
