@@ -17,7 +17,6 @@ package com.google.gct.login;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.services.oauth2.model.Userinfoplus;
-import com.google.gdt.eclipse.login.common.GoogleLoginState;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.Image;

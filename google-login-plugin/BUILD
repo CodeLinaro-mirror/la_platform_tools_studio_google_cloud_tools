@@ -57,5 +57,6 @@ iml_module(
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client-min-repackaged-1.20.0",
         "//tools/idea/.idea/libraries:http-client",
         "//prebuilts/tools/common/m2/repository/junit/junit/4.12:jar[test]",
+        "//tools/idea/.idea/libraries:gson",
     ],
 )
