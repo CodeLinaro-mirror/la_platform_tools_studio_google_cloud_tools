@@ -24,7 +24,6 @@ import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioTracking;
 
 import com.intellij.execution.ExecutionException;
-import com.intellij.execution.ExecutionManager;
 import com.intellij.execution.Executor;
 import com.intellij.execution.configurations.CommandLineBuilder;
 import com.intellij.execution.configurations.GeneralCommandLine;
@@ -35,6 +34,7 @@ import com.intellij.execution.filters.TextConsoleBuilderFactory;
 import com.intellij.execution.process.*;
 import com.intellij.execution.ui.ConsoleView;
 import com.intellij.execution.ui.RunContentDescriptor;
+import com.intellij.execution.ui.RunContentManager;
 import com.intellij.execution.ui.RunnerLayoutUi;
 import com.intellij.execution.ui.actions.CloseAction;
 import com.intellij.openapi.actionSystem.ActionManager;
@@ -215,7 +215,7 @@ class AppEngineUpdater {
     group.add(ActionManager.getInstance().getAction(IdeActions.ACTION_STOP_PROGRAM));
     group.add(new CloseAction(executor, contentDescriptor, myModule.getProject()));
 
-    ExecutionManager.getInstance(myModule.getProject()).getContentManager().showRunContent(executor, contentDescriptor);
+    RunContentManager.getInstance(myModule.getProject()).showRunContent(executor, contentDescriptor);
     processHandler.startNotify();
   }
 
