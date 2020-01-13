@@ -60,7 +60,7 @@ public class AppEngineGradleProjectResolver extends AbstractProjectResolverExten
   /** AppEngineModel is the only class we really care about in our resolver */
   @Override
   @NotNull
-  public Set<Class> getExtraProjectModelClasses() {
-    return Sets.<Class>newHashSet(AppEngineModel.class);
+  public Set<Class<?>> getExtraProjectModelClasses() {
+    return Sets.newHashSet(AppEngineModel.class);
   }
 }
