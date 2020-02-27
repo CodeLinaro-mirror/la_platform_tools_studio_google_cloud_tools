@@ -27,6 +27,7 @@ import com.intellij.facet.FacetManager;
 import com.intellij.facet.ModifiableFacetModel;
 import com.intellij.openapi.externalSystem.service.project.IdeModifiableModelsProvider;
 import com.intellij.openapi.module.Module;
+import com.intellij.openapi.roots.ExternalProjectSystemRegistry;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -45,7 +46,7 @@ public class AppEngineGradleProjectSetup {
     if (facet == null) {
       //Module does not have AppEngine-Gradle facet. Create one and add it.
       facet = facetManager.createFacet(AppEngineGradleFacet.getFacetType(), AppEngineGradleFacet.NAME, null);
-      model.addFacet(facet);
+      model.addFacet(facet, ExternalProjectSystemRegistry.getInstance().getExternalSource(appEngineModule));
     }
 
     //deserialize state from ideaAppEngineProject into facet config.
