@@ -69,5 +69,7 @@ iml_module(
         "//tools/idea/.idea/libraries:http-client",
         "//prebuilts/tools/common/m2/repository/junit/junit/4.12:jar[test]",
         "//tools/idea/.idea/libraries:gson",
+        "//tools/adt/idea/android-test-framework:intellij.android.testFramework[module, test]",
+        "//tools/idea/platform/testFramework:intellij.platform.testFramework[module, test]",
     ],
 )
