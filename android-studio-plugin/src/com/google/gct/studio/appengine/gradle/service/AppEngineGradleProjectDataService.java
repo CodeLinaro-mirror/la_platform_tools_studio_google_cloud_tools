@@ -24,6 +24,7 @@ import com.intellij.notification.NotificationGroup;
 import com.intellij.openapi.application.RunResult;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.extensions.PluginId;
 import com.intellij.openapi.externalSystem.model.DataNode;
 import com.intellij.openapi.externalSystem.model.Key;
 import com.intellij.openapi.externalSystem.model.project.ProjectData;
@@ -111,7 +112,9 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   private synchronized NotificationGroup getLoggingNotification() {
     if (myLoggingNotification == null) {
       NotificationGroup registeredGroup = NotificationGroup.findRegisteredGroup("Gradle sync");
-      myLoggingNotification = registeredGroup != null ? registeredGroup : NotificationGroup.logOnlyGroup("Gradle sync");
+      myLoggingNotification = registeredGroup != null
+        ? registeredGroup
+        : NotificationGroup.logOnlyGroup("Gradle sync", PluginId.getId("com.google.gct"));
     }
     return myLoggingNotification;
   }
