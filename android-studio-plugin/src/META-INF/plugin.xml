@@ -47,7 +47,7 @@
     </action>
     <action id="WelcomeScreen.GoogleCloudTools.SampleImport"
             class="com.google.gct.studio.samples.SampleImportAction"
-            text="Import an Android code sample"
+            text="Import an Android Code Sample"
             icon="/icons/welcome/importAndroidCodeSample.png">
       <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.ImportProject" anchor="after"/>
     </action>
