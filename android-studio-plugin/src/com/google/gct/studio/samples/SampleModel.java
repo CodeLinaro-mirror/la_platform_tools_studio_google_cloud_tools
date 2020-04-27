@@ -16,7 +16,6 @@
 package com.google.gct.studio.samples;
 
 import com.android.tools.analytics.UsageTracker;
-import com.android.tools.idea.gradle.project.importing.GradleProjectImporter;
 import com.android.tools.idea.npw.project.AndroidGradleModuleUtils;
 import com.android.tools.idea.observable.core.OptionalProperty;
 import com.android.tools.idea.observable.core.OptionalValueProperty;
@@ -27,11 +26,11 @@ import com.google.gct.studio.util.GctStudioBundle;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventKind;
 import com.google.wireless.android.sdk.stats.ImportSampleEvent;
+import com.intellij.ide.impl.ProjectUtil;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
-import com.intellij.openapi.vfs.VfsUtil;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -154,7 +153,6 @@ public final class SampleModel extends WizardModel {
                        .setImportSampleEvent(ImportSampleEvent.newBuilder()
                                                .setImportSampleId(sample.getId())));
 
-    GradleProjectImporter.getInstance().importProjectCore(VfsUtil.findFileByIoFile(dir, true));
-    // TODO : display the correct starting file for users
+    ProjectUtil.openOrImport(basePath, null, true);
   }
 }
