@@ -35,7 +35,7 @@ import com.intellij.psi.PsiAnnotationMemberValue;
 import com.intellij.psi.PsiAnnotationParameterList;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
-import com.intellij.psi.util.PsiUtilBase;
+import com.intellij.psi.util.PsiEditorUtil;
 
 import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.NotNull;
@@ -142,7 +142,7 @@ public class ApiNameInspection extends EndpointInspectionBase {
       PsiElement element = descriptor.getPsiElement();
       if (element == null) return;
 
-      Editor editor = PsiUtilBase.findEditor(element);
+      Editor editor = PsiEditorUtil.Service.getInstance().findEditorByPsiElement(element);
       if (editor == null) {
         return;
       }
