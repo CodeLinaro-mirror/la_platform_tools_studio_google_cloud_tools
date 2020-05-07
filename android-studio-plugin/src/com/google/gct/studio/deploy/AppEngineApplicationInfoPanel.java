@@ -58,7 +58,7 @@ public class AppEngineApplicationInfoPanel extends JPanel {
   public AppEngineApplicationInfoPanel() {
     super(new BorderLayout(COMPONENTS_HORIZONTAL_PADDING, 0));
 
-    errorIcon = new JLabel(AllIcons.Ide.Error);
+    errorIcon = new JLabel(AllIcons.Ide.FatalError);
     errorIcon.setVisible(false);
     errorIcon.setBorder(new EmptyBorder(0, COMPONENTS_HORIZONTAL_PADDING, 0, 0));
     messageText = new JTextPane();
