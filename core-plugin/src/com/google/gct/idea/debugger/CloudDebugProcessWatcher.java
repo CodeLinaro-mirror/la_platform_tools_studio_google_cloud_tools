@@ -26,6 +26,7 @@ import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationGroup;
 import com.intellij.notification.NotificationListener;
 import com.intellij.notification.NotificationType;
+import com.intellij.openapi.extensions.PluginId;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
@@ -68,7 +69,7 @@ public class CloudDebugProcessWatcher implements CloudBreakpointListener {
     SwingUtilities.invokeLater(new Runnable() {
       @Override
       public void run() {
-        NotificationGroup notificationGroup = NotificationGroup.balloonGroup("Cloud Debugger watcher");
+        NotificationGroup notificationGroup = NotificationGroup.balloonGroup("Cloud Debugger watcher", PluginId.getId("com.google.gct.core"));
         String message = GctBundle.getString("clouddebug.balloonnotification.message", state.getProjectName());
         notificationGroup.createNotification("", message, NotificationType.INFORMATION, new NotificationListener() {
                                                @Override

@@ -113,7 +113,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
 
     // Update colors
     final Color bg = isActiveUserSelected ? myActiveColor : myInactiveColor;
-    final Color fg = isActiveUserSelected ? UIUtil.getListSelectionForeground() : UIUtil.getListForeground();
+    final Color fg = isActiveUserSelected ? UIUtil.getListSelectionForeground(true) : UIUtil.getListForeground();
     mainPanel.setBackground(bg);
     mainPanel.setForeground(fg);
 
@@ -201,7 +201,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
     final Color bg = isSelected ? myActiveColor : myInactiveColor;
-    final Color fg = isSelected ? UIUtil.getListSelectionForeground() : UIUtil.getListForeground();
+    final Color fg = isSelected ? UIUtil.getListSelectionForeground(true) : UIUtil.getListForeground();
     panel.setBackground(bg);
     panel.setForeground(fg);
 
@@ -222,13 +222,13 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     mainPanel.setLayout(new GridBagLayout());
 
     mainPanel.setBackground(myActiveColor);
-    mainPanel.setForeground(UIUtil.getListSelectionForeground());
+    mainPanel.setForeground(UIUtil.getListSelectionForeground(true));
     mainPanel.setPreferredSize(new Dimension(220, ACTIVE_USER_IMAGE_HEIGHT));
 
     JPanel bottomPanel = new JPanel();
     bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.PAGE_AXIS));
     bottomPanel.setBackground(myActiveColor);
-    bottomPanel.setForeground(UIUtil.getListSelectionForeground());
+    bottomPanel.setForeground(UIUtil.getListSelectionForeground(true));
     bottomPanel.setPreferredSize(new Dimension(220, (myGeneralFontHeight * 2) + USER_LABEL_VERTICAL_STRUT));
 
     JLabel playLabel = new JLabel(PLAY_LABEL_TEXT);
