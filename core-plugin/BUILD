@@ -10,6 +10,7 @@ iml_module(
     ],
     bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
     iml_files = ["google-cloud-tools-core-as.iml"],
+    lint_baseline = "lint_baseline.xml",
     # do not sort: must match IML order
     test_runtime_deps = [
         "//tools/idea/plugins/java-decompiler/plugin:intellij.java.decompiler",

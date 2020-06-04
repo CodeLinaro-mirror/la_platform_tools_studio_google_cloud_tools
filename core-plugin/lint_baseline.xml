@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="5" by="lint 4.2.0-dev">
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/ApiNameInspection.java"
+            line="202"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/RestSignatureInspection.java"
+            line="68"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/RestSignatureInspection.java"
+            line="100"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/RestSignatureInspection.java"
+            line="114"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/RestSignatureInspection.java"
+            line="169"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`.">
+        <location
+            file="src/com/google/gct/idea/appengine/validation/RestSignatureInspection.java"
+            line="366"/>
+    </issue>
+
+    <issue
+        id="UseValueOf"
+        message="Use `Integer.valueOf(EditorUtil.yPositionToLogicalLine(myEditor, e.getPoint()))` instead">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcessStateSerializer.java"
+            line="166"/>
+    </issue>
+
+    <issue
+        id="ImplicitExecutor"
+        message="Use `supplyAsync` overload with an explicit Executor instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/CloudRepositoryService.java"
+            line="78"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/ui/BreakpointConfigurationPanel.java"
+            line="296"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudBreakpointHandler.java"
+            line="365"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/ui/CloudDebugHistoricalSnapshots.java"
+            line="266"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/ui/CloudDebugHistoricalSnapshots.java"
+            line="346"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcess.java"
+            line="222"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcess.java"
+            line="239"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcess.java"
+            line="280"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcess.java"
+            line="303"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/debugger/CloudDebugProcessWatcher.java"
+            line="69"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/ui/CustomizableComboBox.java"
+            line="155"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/resources/GoogleUserModelItem.java"
+            line="112"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/resources/ProjectSelector.java"
+            line="139"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/resources/ProjectSelector.java"
+            line="407"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="171"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="334"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="359"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="373"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="471"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="506"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/git/SetupCloudRepositoryAction.java"
+            line="520"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/resources/UserSelector.java"
+            line="153"/>
+    </issue>
+
+    <issue
+        id="WrongInvokeLater"
+        message="Do not use `SwingUtilities.invokeLater`; use `Application.invokeLater` instead. See `go/do-not-freeze`.">
+        <location
+            file="src/com/google/gct/idea/resources/UserSelector.java"
+            line="194"/>
+    </issue>
+
+</issues>
