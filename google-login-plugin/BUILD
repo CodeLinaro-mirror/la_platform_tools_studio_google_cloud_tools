@@ -10,6 +10,7 @@ iml_module(
     ],
     bundle_data = ["//tools/studio/google/cloud/tools/google-login-plugin/lib:licenses"],
     iml_files = ["google-login-as.iml"],
+    lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
     # do not sort: must match IML order
     test_runtime_deps = [
         "//tools/idea/plugins/IntelliLang/intellilang-jps-plugin:intellij.java.langInjection.jps",
