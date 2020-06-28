@@ -63,7 +63,7 @@ public final class GithubRepoContents {
       cacheDirectory = new File(FileUtil.getTempDirectory(), "github_cache");
     }
     if (branch == null || branch.trim().isEmpty()) {
-      branch = "master";
+      branch = "HEAD";
     }
 
     URL parsedUrl;
