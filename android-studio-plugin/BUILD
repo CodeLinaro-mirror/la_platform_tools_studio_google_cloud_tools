@@ -92,3 +92,49 @@ iml_module(
         "//tools/analytics-library/tracker:analytics-tracker[module]",
     ],
 )
+
+# managed by go/iml_to_build [unb]
+iml_module(
+    name = "unb.google-cloud-tools-as",
+    # do not sort: must match IML order
+    srcs = [
+        "src",
+        "resources",
+    ],
+    bundle_data = [
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:licenses",
+    ] + glob([
+        "resources/clientTemplates/**",
+        "resources/templates/**",
+    ]),
+    iml_files = ["google-cloud-tools-as.iml"],
+    lint_baseline = "lint_baseline.xml",
+    tags = [
+        "manual",
+        "unb",
+    ],
+    test_srcs = ["testSrc"],
+    test_tags = ["manual"],
+    visibility = ["//visibility:public"],
+    # do not sort: must match IML order
+    deps = [
+        "//prebuilts/studio/intellij-sdk:studio-sdk",
+        "//tools/adt/idea/android:unb.intellij.android.core[module]",
+        "//tools/adt/idea/android-test-framework:unb.intellij.android.testFramework[module, test]",
+        "//tools/adt/idea/.idea/libraries:unb.mockito[test]",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.gradle-appengine-builder-model-0.1.0",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.samplesindex-v1-1.0-SNAPSHOT",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.google-api-services-source",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.google-api-services-debugger",
+        "//tools/studio/google/cloud/tools/google-login-plugin:unb.google-login-as[module]",
+        "//tools/studio/google/cloud/tools/core-plugin:unb.google-cloud-tools-core-as[module]",
+        "//tools/adt/idea/observable:unb.intellij.android.observable[module]",
+        "//tools/adt/idea/adt-ui:unb.intellij.android.adt.ui[module]",
+        "//tools/adt/idea/wizard:unb.intellij.android.wizard[module]",
+        "//tools/adt/idea/wizard-model:unb.intellij.android.wizard.model[module]",
+        "//tools/adt/idea/observable-ui:unb.intellij.android.observable.ui[module]",
+        "//tools/adt/idea/.idea/libraries:unb.protobuf",
+        "//tools/adt/idea/.idea/libraries:unb.studio-analytics-proto",
+        "//tools/analytics-library/tracker:unb.analytics-tracker[module]",
+    ],
+)
