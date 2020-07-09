@@ -39,7 +39,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public class CloudRepositoryService {
 
-  private static final String CLOUD_SOURCE_API_ROOT_URL = "https://source.googleapis.com/";
+  private static final String CLOUD_SOURCE_API_ROOT_URL = "https://sourcerepo.googleapis.com/";
   private static final String CLOUD_SOURCE_API_LIST_URL = "v1/projects/{projectId}/repos";
   private static int LIST_TIMEOUT_MS = 5000;
   private static final String USER_AGENT = "gcloud-intellij-cloud-tools-plugin";
