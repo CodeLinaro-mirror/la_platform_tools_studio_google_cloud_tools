@@ -100,6 +100,13 @@ iml_module(
         "resources",
     ],
     bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
+    bundled_deps = [
+        "//tools/studio/google/cloud/tools/core-plugin/third_party/gradle-appengine-builder-model:unb.gradle-appengine-builder-model-0.1.0",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-appengine-v1-rev9-1.22.0",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-source",
+        "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-debugger",
+    ],
     iml_files = ["google-cloud-tools-core-as.iml"],
     lint_baseline = "lint_baseline.xml",
     tags = [
