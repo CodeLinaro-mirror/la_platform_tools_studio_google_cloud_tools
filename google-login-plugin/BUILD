@@ -91,7 +91,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google-gct-login-context-pg",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google.gdt.eclipse.login.common",
-        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client-min-repackaged-1.20.0",
+        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client",
     ],
     iml_files = ["google-login-as.iml"],
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
@@ -107,7 +107,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:unb.javax.servlet-api-3.0.1",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google.gdt.eclipse.login.common",
-        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client-min-repackaged-1.20.0",
+        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client",
     ],
     # do not sort: must match IML order
     deps = [
@@ -120,7 +120,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google-gct-login-context-pg",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:unb.google.gdt.eclipse.login.common",
-        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client-min-repackaged-1.20.0",
-        "//prebuilts/tools/common/m2/repository/junit/junit/4.12:jar[test]",
+        "//prebuilts/tools/common/google-api-java-client/1.20.0:unb.google-api-java-client",
+        "//prebuilts/tools/common/m2/repository/junit/junit/4.12:unb.junit-4.12[test]",
     ],
 )
