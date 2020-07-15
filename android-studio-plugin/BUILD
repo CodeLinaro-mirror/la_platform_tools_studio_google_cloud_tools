@@ -107,12 +107,6 @@ iml_module(
         "resources/clientTemplates/**",
         "resources/templates/**",
     ]),
-    bundled_deps = [
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.gradle-appengine-builder-model-0.1.0",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.samplesindex-v1-1.0-SNAPSHOT",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.google-api-services-source",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:unb.google-api-services-debugger",
-    ],
     iml_files = ["google-cloud-tools-as.iml"],
     lint_baseline = "lint_baseline.xml",
     tags = [

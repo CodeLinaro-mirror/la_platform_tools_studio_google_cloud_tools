@@ -360,9 +360,9 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
 
     @Nullable
     private TreePath find(DefaultMutableTreeNode root, String s) {
-      @SuppressWarnings("unchecked") Enumeration<TreeNode> e = root.depthFirstEnumeration();
+      @SuppressWarnings("unchecked") Enumeration<DefaultMutableTreeNode> e = root.depthFirstEnumeration();
       while (e.hasMoreElements()) {
-        DefaultMutableTreeNode node = (DefaultMutableTreeNode) e.nextElement();
+        DefaultMutableTreeNode node = e.nextElement();
         if (node instanceof ResourceProjectModelItem &&
             s.equalsIgnoreCase(((ResourceProjectModelItem) node).getProjectId())) {
           return new TreePath(node.getPath());
