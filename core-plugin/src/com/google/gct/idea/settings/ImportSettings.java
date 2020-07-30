@@ -91,7 +91,7 @@ public class ImportSettings {
       FileUtil.copy(saveFile, tempFile);
       File outDir = new File(PathManager.getConfigPath());
       final ImportSettingsFilenameFilter filenameFilter = new ImportSettingsFilenameFilter(relativeNamesToExtract);
-      StartupActionScriptManager.ActionCommand unzip = new StartupActionScriptManager.UnzipCommand(tempFile, outDir, filenameFilter);
+      StartupActionScriptManager.ActionCommand unzip = new StartupActionScriptManager.UnzipCommand(tempFile.toPath(), outDir.toPath(), filenameFilter);
       StartupActionScriptManager.addActionCommand(unzip);
 
       // remove temp file
