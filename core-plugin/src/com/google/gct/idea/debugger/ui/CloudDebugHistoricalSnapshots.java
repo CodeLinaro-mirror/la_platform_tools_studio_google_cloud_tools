@@ -28,8 +28,8 @@ import com.intellij.openapi.ui.Messages;
 import com.intellij.ui.AnActionButton;
 import com.intellij.ui.AnActionButtonRunnable;
 import com.intellij.ui.ToolbarDecorator;
-import com.intellij.ui.UI;
 import com.intellij.ui.table.JBTable;
+import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.UIUtil;
 import com.intellij.xdebugger.XDebugSessionListener;
 import com.intellij.xdebugger.impl.breakpoints.ui.BreakpointsDialogFactory;
@@ -449,7 +449,7 @@ public class CloudDebugHistoricalSnapshots extends AdditionalTabComponent
   final static class MoreCellRenderer extends DefaultTableCellRenderer {
     public MoreCellRenderer() {
       setHorizontalAlignment(SwingConstants.LEFT);
-      setForeground(UI.getColor("link.foreground"));
+      setForeground(JBUI.CurrentTheme.Link.linkColor());
     }
 
     @Override
