@@ -316,7 +316,7 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
       }
       else if (localChangesDetector.wasMessageDetected()) {
         LocalChangesWouldBeOverwrittenHelper
-          .showErrorDialog(project, root, "unstash", localChangesDetector.getRelativeFilePaths());
+          .showErrorNotification(project, null, root, "unstash", localChangesDetector.getRelativeFilePaths());
       }
       else if (!res.success()) {
         GitUIUtil.showOperationErrors(project, handler.errors(), handler.printableCommandLine());
