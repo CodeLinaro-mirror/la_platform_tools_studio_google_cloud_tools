@@ -79,7 +79,7 @@ iml_module(
 
 # managed by go/iml_to_build [unb]
 iml_module(
-    name = "unb.google-login-as",
+    name = "google-login-as",
     # do not sort: must match IML order
     srcs = [
         "resources",
@@ -97,10 +97,7 @@ iml_module(
     ],
     iml_files = ["google-login-as.iml"],
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
-    tags = [
-        "manual",
-        "unb",
-    ],
+    project = "unb",
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],

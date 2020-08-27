@@ -23,10 +23,11 @@ import com.intellij.debugger.ui.breakpoints.Breakpoint;
 import com.intellij.debugger.ui.breakpoints.JavaBreakpointType;
 import com.intellij.debugger.ui.breakpoints.LineBreakpoint;
 import com.intellij.execution.impl.RunManagerImpl;
+import com.intellij.ide.highlighter.JavaClassFileType;
+import com.intellij.ide.highlighter.XHtmlFileType;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
-import com.intellij.openapi.fileTypes.StdFileTypes;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Ref;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -78,11 +79,11 @@ public class CloudLineBreakpointType extends XLineBreakpointType<CloudLineBreakp
 
     // Most of this code is reused from java linebreakpoint.
     final PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
-    if (psiFile == null || psiFile.getVirtualFile().getFileType() == StdFileTypes.XHTML) {
+    if (psiFile == null || psiFile.getVirtualFile().getFileType() == XHtmlFileType.INSTANCE) {
       return false;
     }
 
-    if (!StdFileTypes.CLASS.equals(psiFile.getFileType()) && !DebuggerUtils.isBreakpointAware(psiFile)) {
+    if (!JavaClassFileType.INSTANCE.equals(psiFile.getFileType()) && !DebuggerUtils.isBreakpointAware(psiFile)) {
       return false;
     }
 

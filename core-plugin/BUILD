@@ -95,7 +95,7 @@ iml_module(
 
 # managed by go/iml_to_build [unb]
 iml_module(
-    name = "unb.google-cloud-tools-core-as",
+    name = "google-cloud-tools-core-as",
     # do not sort: must match IML order
     srcs = [
         "src",
@@ -111,10 +111,7 @@ iml_module(
     ],
     iml_files = ["google-cloud-tools-core-as.iml"],
     lint_baseline = "lint_baseline.xml",
-    tags = [
-        "manual",
-        "unb",
-    ],
+    project = "unb",
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
@@ -134,7 +131,7 @@ iml_module(
         "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-appengine-v1-rev9-1.22.0",
         "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-source",
         "//tools/studio/google/cloud/tools/core-plugin/lib:unb.google-api-services-debugger",
-        "//tools/studio/google/cloud/tools/google-login-plugin:unb.google-login-as[module]",
+        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/org-eclipse-jgit:unb.org.eclipse.jgit-3.3.0.201403021825-r",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/org-eclipse-jgit-junit:unb.org.eclipse.jgit.junit-3.0.0.201306101825-r",
         "//tools/adt/idea/.idea/libraries:unb.Guava",
