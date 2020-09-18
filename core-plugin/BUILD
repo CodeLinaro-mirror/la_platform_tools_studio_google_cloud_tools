@@ -123,7 +123,6 @@ iml_module(
     # do not sort: must match IML order
     deps = [
         "//prebuilts/studio/intellij-sdk:studio-sdk",
-        "//prebuilts/studio/intellij-sdk:studio-sdk-plugin-java",
         "//prebuilts/studio/intellij-sdk:studio-sdk-plugin-git4idea",
         "//tools/adt/idea/.idea/libraries:unb.mockito[test]",
         "//tools/studio/google/cloud/tools/core-plugin/third_party/gradle-appengine-builder-model:unb.gradle-appengine-builder-model-0.1.0",
