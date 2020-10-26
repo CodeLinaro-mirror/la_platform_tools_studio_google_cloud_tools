@@ -8,7 +8,6 @@ iml_module(
         "resources",
         "src",
     ],
-    bundle_data = ["//tools/studio/google/cloud/tools/google-login-plugin/lib:licenses"],
     bundled_deps = [
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/jackson-core-asl:jackson-core-asl-1.9.11",
         "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:javax.servlet-api-3.0.1",

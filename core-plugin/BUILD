@@ -8,7 +8,6 @@ iml_module(
         "src",
         "resources",
     ],
-    bundle_data = ["//tools/studio/google/cloud/tools/core-plugin/lib:licenses"],
     bundled_deps = [
         "//tools/studio/google/cloud/tools/core-plugin/third_party/gradle-appengine-builder-model:gradle-appengine-builder-model-0.1.0",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
