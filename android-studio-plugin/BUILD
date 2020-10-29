@@ -8,12 +8,6 @@ iml_module(
         "src",
         "resources",
     ],
-    bundle_data = [
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:licenses",
-    ] + glob([
-        "resources/clientTemplates/**",
-        "resources/templates/**",
-    ]),
     bundled_deps = [
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:samplesindex-v1-1.0-SNAPSHOT",
