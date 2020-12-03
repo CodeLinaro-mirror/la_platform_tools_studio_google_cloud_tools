@@ -22,6 +22,7 @@ import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.platform.templates.github.DownloadUtil;
 import com.intellij.platform.templates.github.Outcome;
 import com.intellij.platform.templates.github.ZipUtil;
+import java.io.IOException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +30,6 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.List;
-import java.util.concurrent.Callable;
 
 import static com.android.SdkConstants.FN_BUILD_GRADLE;
 import static com.android.SdkConstants.FN_BUILD_GRADLE_KTS;
@@ -86,17 +86,17 @@ public final class GithubRepoContents {
       FileUtil.delete(unzippedDir);
 
       try {
-        Outcome<File> outcome =
-          DownloadUtil.provideDataWithProgressSynchronously(null, "Downloading project from GitHub", "Downloading zip archive" +
-                                                                                                        DownloadUtil.CONTENT_LENGTH_TEMPLATE +
-                                                                                                        " ...", new Callable<File>() {
-            @Override
-            public File call() throws Exception {
-              ProgressIndicator progress = ProgressManager.getInstance().getProgressIndicator();
-              DownloadUtil.downloadAtomically(progress, finalUrl, outputFile);
-              return outputFile;
-            }
-          }, null);
+        Outcome<File> outcome = DownloadUtil.provideDataWithProgressSynchronously(
+          null,
+          "Downloading project from GitHub",
+          "Downloading zip archive" + DownloadUtil.CONTENT_LENGTH_TEMPLATE + " ...",
+          () -> {
+            ProgressIndicator progress = ProgressManager.getInstance().getProgressIndicator();
+            DownloadUtil.downloadAtomically(progress, finalUrl, outputFile);
+            return outputFile;
+          },
+          null
+        );
 
         Exception e = outcome.getException();
         if (e != null) {
@@ -106,10 +106,21 @@ public final class GithubRepoContents {
           returnValue.cancelled = true;
           return returnValue;
         }
-        ZipUtil.unzip(ProgressManager.getInstance().getProgressIndicator(), unzippedDir, outputFile, null, null, true);
+
+        ProgressManager.getInstance().runProcessWithProgressSynchronously(
+          () -> {
+            try {
+              ZipUtil.unzip(ProgressManager.getInstance().getProgressIndicator(), unzippedDir, outputFile, null, null, true);
+            }
+            catch (IOException unzipE) {
+              returnValue.errorMessage = "Could not unzip specified project from Github.\n\n" + unzipE.getMessage();
+            }
+          },
+          "Unzipping sample...", false, null, null
+        );
       }
       catch (Exception e) {
-        returnValue.errorMessage = "Could not download specified project from Github. Check the URL and branchname.\n\n" + e.getMessage();
+        returnValue.errorMessage = "Could not download specified project from Github. Check the URL and branch name.\n\n" + e.getMessage();
 
         return returnValue;
       }
@@ -189,5 +200,4 @@ public final class GithubRepoContents {
   public boolean isCancelled() {
     return cancelled;
   }
-
 }
