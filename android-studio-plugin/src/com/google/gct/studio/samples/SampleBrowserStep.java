@@ -106,7 +106,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
 
   @NotNull
   @Override
-  protected Collection<? extends ModelWizardStep> createDependentSteps() {
+  protected Collection<? extends ModelWizardStep<?>> createDependentSteps() {
     return Lists.newArrayList(mySampleSetupStep);
   }
 
