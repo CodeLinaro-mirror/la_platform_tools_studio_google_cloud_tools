@@ -8,13 +8,6 @@ iml_module(
         "src",
         "resources",
     ],
-    bundled_deps = [
-        "//tools/studio/google/cloud/tools/core-plugin/third_party/gradle-appengine-builder-model:gradle-appengine-builder-model-0.1.0",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-appengine-v1-rev9-1.22.0",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-debugger",
-    ],
     iml_files = ["google-cloud-tools-core-as.iml"],
     lint_baseline = "lint_baseline.xml",
     test_srcs = ["testSrc"],

@@ -8,12 +8,6 @@ iml_module(
         "src",
         "resources",
     ],
-    bundled_deps = [
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:samplesindex-v1-1.0-SNAPSHOT",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-source",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-debugger",
-    ],
     iml_files = ["google-cloud-tools-as.iml"],
     lint_baseline = "lint_baseline.xml",
     test_srcs = ["testSrc"],
