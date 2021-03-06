@@ -15,6 +15,8 @@
  */
 package com.google.gct.studio.samples;
 
+import static com.intellij.ui.GuiUtils.replaceJSplitPaneWithIDEASplitter;
+
 import com.android.tools.idea.observable.BindingsManager;
 import com.android.tools.idea.observable.ListenerManager;
 import com.android.tools.idea.observable.core.ObservableBool;
@@ -72,6 +74,7 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
   private SamplePreviewPanel mySamplePreviewPanel;
   private JBScrollPane mySamplePreviewScrollPanel;
   private JPanel myDescriptionPanel;
+  private JSplitPane mySplitPane;
 
   public SampleBrowserStep(@NotNull SampleModel model, @NotNull SampleCollection sampleList) {
     super(model, GctStudioBundle.message("sample.browser.title"));
@@ -83,6 +86,8 @@ public class SampleBrowserStep extends ModelWizardStep<SampleModel> {
     myStudioPanel = new StudioWizardStepPanel(myValidatorPanel, GctStudioBundle.message("sample.browser.description"));
 
     mySampleSetupStep = new SampleSetupStep(model);
+
+    replaceJSplitPaneWithIDEASplitter(mySplitPane);
 
     // Create description pane manually, via createHtmlViewer, instead of IntelliJ forms
     myDescriptionPane = SwingHelper.createHtmlViewer(false, null, null, null);
