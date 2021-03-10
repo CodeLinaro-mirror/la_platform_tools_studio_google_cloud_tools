@@ -25,16 +25,32 @@ import org.junit.runners.JUnit4;
 public class GoogleLoginUtilsTest {
   private static final String URL_PREFIX = "https://";
   private static final String URL_ID = "AA11BB22CC33DD44EE55FF66GG77HH88II99JJ00KK";
+  private static final String FIFE_PROTOBUF = URL_ID;
+  private static final String FIFE_PROTOBUF_WITH_OPTION = FIFE_PROTOBUF + "=s120";
   private static final String FIFE_AVATAR_PARAM = "=s" + GoogleLoginUtils.DEFAULT_PICTURE_SIZE + "-c";
+  private static final String FIFE_AVATAR_PARAM_WITH_OPTIONS = "-s" + GoogleLoginUtils.DEFAULT_PICTURE_SIZE + "-c";
   private static final String OTHER_URL_PARAM = "?sz=" + GoogleLoginUtils.DEFAULT_PICTURE_SIZE;
 
   @Test
   public void appendSizeParameterFifeAvatar() {
-    String url1 = URL_PREFIX + "lh3.googleusercontent.com/a-/" + URL_ID;
+    // FIFE Avatar URL, format is:
+    // protocol://host/[prefix/]encrypted-protocol-buffer[=options]
+    String url1 = URL_PREFIX + "lh3.googleusercontent.com/a-/" + FIFE_PROTOBUF;
     assertEquals(url1 + FIFE_AVATAR_PARAM, GoogleLoginUtils.appendSizeParameter(url1).toString());
 
-    String url2 = URL_PREFIX + "lh5.google.com/a/" + URL_ID;
+    String url2 = URL_PREFIX + "lh5.google.com/a/" + FIFE_PROTOBUF;
     assertEquals(url2 + FIFE_AVATAR_PARAM, GoogleLoginUtils.appendSizeParameter(url2).toString());
+  }
+
+  @Test
+  public void appendSizeParameterFifeAvatarWithOptions() {
+    // FIFE Avatar URL, format is:
+    // protocol://host/[prefix/]encrypted-protocol-buffer[=options]
+    String url1 = URL_PREFIX + "lh3.googleusercontent.com/a-/" + FIFE_PROTOBUF_WITH_OPTION;
+    assertEquals(url1 + FIFE_AVATAR_PARAM_WITH_OPTIONS, GoogleLoginUtils.appendSizeParameter(url1).toString());
+
+    String url2 = URL_PREFIX + "lh5.google.com/a/" + FIFE_PROTOBUF_WITH_OPTION;
+    assertEquals(url2 + FIFE_AVATAR_PARAM_WITH_OPTIONS, GoogleLoginUtils.appendSizeParameter(url2).toString());
   }
 
   @Test

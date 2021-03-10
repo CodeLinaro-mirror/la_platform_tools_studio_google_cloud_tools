@@ -75,8 +75,21 @@ public class GoogleLoginUtils {
     try {
       URIBuilder uriBuilder = new URIBuilder(url);
       if (FIFE_AVATAR_URL.matcher(url).find() && (url.contains("/a/") || url.contains("/a-"))) {
-        // FIFE Avatar URL
-        uriBuilder.setPath(uriBuilder.getPath() + "=s" + DEFAULT_PICTURE_SIZE + "-c");
+        // FIFE Avatar URL, format is:
+        // protocol://host/[prefix/]encrypted-protocol-buffer[=options]
+        String urlPath = uriBuilder.getPath();
+        // There might be options already, ensure ours are at the end, so that even if there is a
+        // "s" option already, our wins (e.g. "=s128" -> "=s128-s96-c")
+        int optionsIndex = urlPath.lastIndexOf('=');
+        if (optionsIndex < 0) {
+          urlPath += '=';
+        } else {
+          urlPath += '-';
+        }
+        // 's<n>' = size of image is <n> pixels
+        // 'c' = crop center image
+        urlPath += "s" + DEFAULT_PICTURE_SIZE + "-c";
+        uriBuilder.setPath(urlPath);
       }
       else {
         // Focus URL or older FIFE Image URL
