@@ -249,7 +249,7 @@ public class BreakpointConfigurationPanel
 
   @Override
   public void removeWatches(List<? extends XDebuggerTreeNode> nodes) {
-    List<? extends WatchNode> children = myRootNode.getAllChildren();
+    List<? extends WatchNode> children = myRootNode.getWatchChildren();
     int minIndex = Integer.MAX_VALUE;
     List<XDebuggerTreeNode> toRemove = new ArrayList<XDebuggerTreeNode>();
     if (children != null) {
@@ -263,7 +263,7 @@ public class BreakpointConfigurationPanel
     }
     myRootNode.removeChildren(toRemove);
 
-    List<? extends WatchNode> newChildren = myRootNode.getAllChildren();
+    List<? extends WatchNode> newChildren = myRootNode.getWatchChildren();
     if (newChildren != null && !newChildren.isEmpty()) {
       WatchNode node =
         minIndex < newChildren.size() ? newChildren.get(minIndex) : newChildren.get(newChildren.size() - 1);
@@ -303,7 +303,7 @@ public class BreakpointConfigurationPanel
 
     if (myRootNode != null && lineBreakpointImpl != null) {
       List<String> expressionsToSave = new ArrayList<String>();
-      for (WatchNode node : myRootNode.getAllChildren()) {
+      for (WatchNode node : myRootNode.getWatchChildren()) {
         expressionsToSave.add(node.getExpression().getExpression());
       }
       if (properties.setWatchExpressions(expressionsToSave.toArray(new String[expressionsToSave.size()]))) {

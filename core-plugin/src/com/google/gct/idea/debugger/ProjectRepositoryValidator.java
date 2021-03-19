@@ -250,13 +250,7 @@ public class ProjectRepositoryValidator {
   }
 
   private static void addStashParameter(@NotNull Project project, @NotNull GitHandler handler, @NotNull String stash) {
-    GitVcs vcs = GitVcs.getInstance(project);
-    if (vcs != null && GitVersionSpecialty.NEEDS_QUOTES_IN_STASH_NAME.existsIn(vcs.getVersion())) {
-      handler.addParameters(GeneralCommandLine.inescapableQuote(stash));
-    }
-    else {
       handler.addParameters(stash);
-    }
   }
 
   private void unstash(final @NotNull Project project,
@@ -322,7 +316,7 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
       }
       else if (localChangesDetector.wasMessageDetected()) {
         LocalChangesWouldBeOverwrittenHelper
-          .showErrorDialog(project, root, "unstash", localChangesDetector.getRelativeFilePaths());
+          .showErrorNotification(project, null, root, "unstash", localChangesDetector.getRelativeFilePaths());
       }
       else if (!res.success()) {
         GitUIUtil.showOperationErrors(project, handler.errors(), handler.printableCommandLine());
@@ -340,7 +334,6 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
               addStashParameter(project, h, targetStash.get().getStash());
               try {
                 h.run();
-                h.unsilence();
               }
               catch (final VcsException ex) {
                 ApplicationManager.getApplication().invokeLater(new Runnable() {
@@ -356,7 +349,7 @@ b/144365140: GitPlatformFacade is removed by commit 9800894 */
       }
     }
     finally {
-      DvcsUtil.workingTreeChangeFinished(project, token);
+      token.finish();
     }
   }
 
