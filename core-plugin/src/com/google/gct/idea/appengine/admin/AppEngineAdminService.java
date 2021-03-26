@@ -20,7 +20,7 @@ import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.services.appengine.v1.model.Application;
 import com.google.api.services.appengine.v1.model.Location;
 
-import com.intellij.openapi.components.ServiceManager;
+import com.intellij.openapi.application.ApplicationManager;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +35,7 @@ import java.util.List;
 public abstract class AppEngineAdminService {
 
   public static AppEngineAdminService getInstance() {
-    return ServiceManager.getService(AppEngineAdminService.class);
+    return ApplicationManager.getApplication().getService(AppEngineAdminService.class);
   }
 
   /**

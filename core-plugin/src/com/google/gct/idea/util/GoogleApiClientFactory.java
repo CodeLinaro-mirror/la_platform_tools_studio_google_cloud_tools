@@ -20,7 +20,7 @@ import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.services.appengine.v1.Appengine;
 import com.google.api.services.cloudresourcemanager.CloudResourceManager;
 
-import com.intellij.openapi.components.ServiceManager;
+import com.intellij.openapi.application.ApplicationManager;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class GoogleApiClientFactory {
 
   public static GoogleApiClientFactory getInstance() {
-    return ServiceManager.getService(GoogleApiClientFactory.class);
+    return ApplicationManager.getApplication().getService(GoogleApiClientFactory.class);
   }
 
   /**

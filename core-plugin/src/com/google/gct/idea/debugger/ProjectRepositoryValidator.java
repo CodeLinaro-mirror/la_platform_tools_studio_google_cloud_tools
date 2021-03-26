@@ -26,7 +26,6 @@ import com.intellij.dvcs.DvcsUtil;
 import com.intellij.execution.configurations.GeneralCommandLine;
 import com.intellij.openapi.application.AccessToken;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
@@ -295,7 +294,7 @@ public class ProjectRepositoryValidator {
             indicator.setIndeterminate(true);
             handler
               .addLineListener(new GitHandlerUtil.GitLineHandlerListenerProgress(indicator, handler, "stash", false));
-            Git git = ServiceManager.getService(Git.class);
+            Git git = ApplicationManager.getApplication().getService(Git.class);
             result.set(git.runCommand(new Computable.PredefinedValueComputable<GitLineHandler>(handler)));
           }
         });
