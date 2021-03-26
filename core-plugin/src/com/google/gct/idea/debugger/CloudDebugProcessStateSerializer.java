@@ -83,7 +83,7 @@ public class CloudDebugProcessStateSerializer
   }
 
   public static CloudDebugProcessStateSerializer getInstance(@NotNull Project project) {
-    return ServiceManager.getService(project, CloudDebugProcessStateSerializer.class);
+    return project.getService(CloudDebugProcessStateSerializer.class);
   }
 
   /**

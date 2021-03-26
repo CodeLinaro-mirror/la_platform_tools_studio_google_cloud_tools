@@ -232,7 +232,7 @@ public class ProjectRepositoryValidator {
         if (Messages.showYesNoDialog(GctBundle.getString("clouddebug.restorestash", branchDisplayName),
                                      GctBundle.getString("clouddebug.restorechanges.title"),
                                      Messages.getInformationIcon()) == Messages.YES) {
-          final GitBrancher brancher = ServiceManager.getService(project, GitBrancher.class);
+          final GitBrancher brancher = project.getService(GitBrancher.class);
           brancher
             .checkout(myRepoState.getOriginalBranchName(), false, Collections.singletonList(myRepoState.getSourceRepository()),
                       new Runnable() {
