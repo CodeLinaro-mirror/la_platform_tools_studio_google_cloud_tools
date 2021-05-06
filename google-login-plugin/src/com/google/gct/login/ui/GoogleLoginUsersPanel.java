@@ -179,7 +179,6 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
         GoogleLogin.getInstance().logIn();
       }
     });
-    addAccountButton.setHorizontalAlignment(SwingConstants.LEFT);
 
     mySignOutButton = new JButton(SIGN_OUT);
     mySignOutButton.addActionListener(new ActionListener() {
