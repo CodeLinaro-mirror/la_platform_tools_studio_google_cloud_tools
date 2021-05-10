@@ -71,7 +71,7 @@ public class CloudDebugProcessWatcher implements CloudBreakpointListener {
       public void run() {
         NotificationGroup notificationGroup = NotificationGroup.balloonGroup("Cloud Debugger watcher", PluginId.getId("com.google.gct.core"));
         String message = GctBundle.getString("clouddebug.balloonnotification.message", state.getProjectName());
-        notificationGroup.createNotification("", message, NotificationType.INFORMATION, new NotificationListener() {
+        notificationGroup.createNotification("", message, NotificationType.INFORMATION).setListener(new NotificationListener() {
                                                @Override
                                                public void hyperlinkUpdate(@NotNull Notification notification,
                                                                            @NotNull HyperlinkEvent event) {
