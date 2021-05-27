@@ -30,11 +30,9 @@ import com.intellij.openapi.util.Key;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.EditorNotificationPanel;
 import com.intellij.ui.EditorNotifications;
+import java.io.File;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.File;
-import java.util.Collections;
 
 /**
  * Notification for invalid SDK paths. Displays error message when user's Facet configuration contains
@@ -67,7 +65,7 @@ public class AppEngineStatusNotificationProvider extends EditorNotifications.Pro
       return null;
     }
     AppEngineGradleFacet facet = AppEngineGradleFacet.getInstance(module);
-    if(facet != null) {
+    if (facet != null) {
       AppEngineConfigurationProperties state = facet.getConfiguration().getState();
       if (state != null && !(new File(state.APPENGINE_SDKROOT).exists())) {
         return new DownloadSdkNotification(module);
@@ -84,7 +82,10 @@ public class AppEngineStatusNotificationProvider extends EditorNotifications.Pro
       createActionLabel(GctStudioBundle.message("appengine.sdk.gradle.install"), new Runnable() {
         @Override
         public void run() {
-          GradleBuildInvoker.getInstance(myProject).executeTasks(Collections.singletonList("appengineDownloadSdk"));
+          GradleBuildInvoker.getInstance(myProject).executeTasks(
+            GradleBuildInvoker.Request
+              .builder(myProject, new File(myProject.getBasePath()), "appengineDownloadSdk")
+              .build());
         }
       });
 

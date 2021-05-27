@@ -68,7 +68,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
    * Add facet to App Engine module on imported modules
    */
   @Override
-  public void importData(@NotNull Collection<DataNode<IdeaAppEngineProject>> toImport,
+  public void importData(@NotNull Collection<? extends DataNode<IdeaAppEngineProject>> toImport,
                          @Nullable ProjectData projectData,
                          @NotNull Project project,
                          @NotNull IdeModifiableModelsProvider modelsProvider) {
@@ -120,7 +120,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   }
 
   @NotNull
-  private static Map<String, IdeaAppEngineProject> indexByModuleName(@NotNull Collection<DataNode<IdeaAppEngineProject>> dataNodes) {
+  private static Map<String, IdeaAppEngineProject> indexByModuleName(@NotNull Collection<? extends DataNode<IdeaAppEngineProject>> dataNodes) {
     Map<String, IdeaAppEngineProject> index = Maps.newHashMap();
     for (DataNode<IdeaAppEngineProject> d : dataNodes) {
       IdeaAppEngineProject appEngineProject = d.getData();
