@@ -31,6 +31,6 @@ iml_module(
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-http-client-jackson-1.18.0-rc",
         "//tools/studio/google/cloud/tools/google-login-plugin/lib:google.gdt.eclipse.login.common",
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
-        "//prebuilts/tools/common/m2/repository/junit/junit/4.12:junit-4.12[test]",
+        "//prebuilts/tools/common/m2:junit-4.12[test]",
     ],
 )
