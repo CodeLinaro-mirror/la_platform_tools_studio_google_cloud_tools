@@ -15,9 +15,9 @@
  */
 package com.google.gct.studio.samples;
 
+import com.android.SdkConstants;
 import com.android.annotations.Nullable;
 import com.android.tools.analytics.UsageTracker;
-import com.android.tools.idea.npw.project.AndroidGradleModuleUtils;
 import com.android.tools.idea.observable.core.OptionalProperty;
 import com.android.tools.idea.observable.core.OptionalValueProperty;
 import com.android.tools.idea.wizard.model.WizardModel;
@@ -30,6 +30,7 @@ import com.google.wireless.android.sdk.stats.ImportSampleEvent;
 import com.intellij.ide.impl.ProjectUtil;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.SystemInfo;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.io.FileUtilRt;
 import java.io.File;
@@ -93,7 +94,7 @@ public final class SampleModel extends WizardModel {
 
     String basePath = myDir.getValue().getAbsolutePath();
     try {
-      AndroidGradleModuleUtils.setGradleWrapperExecutable(new File(basePath));
+      setGradleWrapperExecutable(new File(basePath));
     }
     catch (IOException e) {
       Messages.showWarningDialog(GctStudioBundle.message("sample.import.no.gradlew.exec", projectName),
@@ -175,5 +176,20 @@ public final class SampleModel extends WizardModel {
     }
 
     return downloadResult;
+  }
+
+  /**
+   * Set the executable bit on the 'gradlew' wrapper script on Mac/Linux.
+   * On Windows, we use a separate gradlew.bat file which does not need an executable bit.
+   */
+  private void setGradleWrapperExecutable(@NotNull File projectRoot) throws IOException {
+    if (!SystemInfo.isUnix) {
+      return;
+    }
+    File gradlewFile = new File(projectRoot, SdkConstants.FN_GRADLE_WRAPPER_UNIX);
+    if (!gradlewFile.isFile()) {
+      throw new IOException("Could not find gradle wrapper. Command line builds may not work properly.");
+    }
+    FileUtil.setExecutable(gradlewFile);
   }
 }
