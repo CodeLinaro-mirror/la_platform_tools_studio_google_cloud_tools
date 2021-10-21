@@ -30,7 +30,6 @@ import com.intellij.notification.NotificationListener;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressIndicator;
@@ -499,7 +498,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
                                            @NotNull GitRepository repository,
                                            @NotNull String remoteName,
                                            @NotNull String remoteUrl) {
-    Git git = ServiceManager.getService(Git.class);
+    Git git = ApplicationManager.getApplication().getService(Git.class);
 
     GitLocalBranch currentBranch = repository.getCurrentBranch();
     if (currentBranch == null) {

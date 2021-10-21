@@ -29,7 +29,6 @@ import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
 import com.intellij.dvcs.DvcsUtil;
 import com.intellij.openapi.application.AccessToken;
-import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
@@ -323,7 +322,7 @@ public class CloudAttachDialog extends DialogWrapper {
 
     if (!Strings.isNullOrEmpty(mySyncResult.getTargetSyncSHA())) {
       //try to check out that revision.
-      final GitBrancher brancher = ServiceManager.getService(myProject, GitBrancher.class);
+      final GitBrancher brancher = myProject.getService(GitBrancher.class);
       if (mySourceRepository == null) {
         LOG.error("unexpected null source repo with a target SHA.");
         return;

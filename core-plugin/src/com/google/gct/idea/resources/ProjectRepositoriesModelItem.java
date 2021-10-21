@@ -20,7 +20,7 @@ import com.google.api.services.source.model.Repo;
 import com.google.gct.idea.git.CloudRepositoryService;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.login.CredentialedUser;
-import com.intellij.openapi.components.ServiceManager;
+import com.intellij.openapi.application.ApplicationManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +36,7 @@ public class ProjectRepositoriesModelItem extends DefaultMutableTreeNode {
   private CloudRepositoryService cloudRepositoryService;
 
   public ProjectRepositoriesModelItem() {
-    cloudRepositoryService = ServiceManager.getService(CloudRepositoryService.class);
+    cloudRepositoryService = ApplicationManager.getApplication().getService(CloudRepositoryService.class);
   }
 
   public void loadRepositories(@NotNull String cloudProject, @NotNull CredentialedUser user,
