@@ -15,16 +15,18 @@
  */
 package com.google.gct.studio.samples;
 
+import com.android.tools.adtui.validation.Validator;
+import com.android.tools.adtui.validation.ValidatorPanel;
 import com.android.tools.idea.observable.BindingsManager;
-import com.android.tools.idea.observable.InvalidationListener;
-import com.android.tools.idea.observable.ObservableValue;
-import com.android.tools.idea.observable.core.*;
+import com.android.tools.idea.observable.core.BoolProperty;
+import com.android.tools.idea.observable.core.BoolValueProperty;
+import com.android.tools.idea.observable.core.ObservableBool;
+import com.android.tools.idea.observable.core.ObservableString;
+import com.android.tools.idea.observable.core.StringProperty;
 import com.android.tools.idea.observable.expressions.Expression;
 import com.android.tools.idea.observable.expressions.string.StringExpression;
 import com.android.tools.idea.observable.expressions.value.TransformOptionalExpression;
 import com.android.tools.idea.observable.ui.TextProperty;
-import com.android.tools.adtui.validation.Validator;
-import com.android.tools.adtui.validation.ValidatorPanel;
 import com.android.tools.idea.ui.validation.validators.PathValidator;
 import com.android.tools.idea.ui.wizard.WizardUtils;
 import com.android.tools.idea.ui.wizard.deprecated.StudioWizardStepPanel;
@@ -36,11 +38,14 @@ import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
 import com.intellij.openapi.ui.TextFieldWithBrowseButton;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import javax.swing.*;
-import java.io.File;
 
 /**
  * SampleSetupStep is the second/final page in the Sample Import wizard that sets project/module name, location, and other project-global
@@ -136,22 +141,16 @@ public class SampleSetupStep extends ModelWizardStep<SampleModel> {
     myDir.addListener(() -> isNameDirSynced.set(myDir.get().equals(myNameToPathExpression.get())));
     myBindings.bind(myDir, myNameToPathExpression, isNameDirSynced);
 
-    myValidatorPanel.registerValidator(myProjectName, new Validator<String>() {
-      @NotNull
-      @Override
-      public Result validate(@NotNull String projectName) {
-        return (StringUtil.isEmptyOrSpaces(projectName)
-                ? new Result(Severity.ERROR, GctStudioBundle.message("application.name.not.set"))
-                : Result.OK);
-      }
-    });
+    myValidatorPanel.registerValidator(myProjectName, projectName -> (StringUtil.isEmptyOrSpaces(projectName)
+            ? new Validator.Result(Validator.Severity.ERROR, GctStudioBundle.message("application.name.not.set"))
+            : Validator.Result.OK));
 
     PathValidator pathValidator = PathValidator.createDefault("sample location");
-    Expression<File> myDirFile = new Expression<File>(myDir) {
+    Expression<Path> myDirFile = new Expression<Path>(myDir) {
       @NotNull
       @Override
-      public File get() {
-        return new File(myDir.get());
+      public Path get() {
+        return Paths.get(myDir.get());
       }
     };
     myValidatorPanel.registerValidator(myDirFile, pathValidator);
