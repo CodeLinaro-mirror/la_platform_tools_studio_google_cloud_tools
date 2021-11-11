@@ -42,7 +42,7 @@ import java.util.Map;
  */
 @State(
   name = "CloudDebugProcessStateSerializer",
-  storages = {@Storage(file = StoragePathMacros.WORKSPACE_FILE)})
+  storages = {@Storage(StoragePathMacros.WORKSPACE_FILE)})
 public class CloudDebugProcessStateSerializer
   implements PersistentStateComponent<CloudDebugProcessStateSerializer.ProjectState> {
   private final Project myProject;
