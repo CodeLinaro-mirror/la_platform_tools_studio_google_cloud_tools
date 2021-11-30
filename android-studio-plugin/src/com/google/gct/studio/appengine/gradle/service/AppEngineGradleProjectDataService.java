@@ -15,7 +15,6 @@
  */
 package com.google.gct.studio.appengine.gradle.service;
 
-import com.android.tools.idea.gradle.project.sync.idea.data.service.AndroidProjectKeys;
 import com.google.common.collect.Maps;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.project.IdeaAppEngineProject;
@@ -54,7 +53,7 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
   // Processing weight set to force AppEngineGradleProjectDataService to run *after* all data services in the 'android' plugin.
   // TODO: move this somewhere else, maybe a keys file
   @NotNull public static final Key<IdeaAppEngineProject> IDE_APP_ENGINE_PROJECT =
-    Key.create(IdeaAppEngineProject.class, AndroidProjectKeys.PROJECT_CLEANUP_MODEL.getProcessingWeight() + 10);
+    Key.create(IdeaAppEngineProject.class, 1000 /* process after Android studio data objects */);
 
   private NotificationGroup myLoggingNotification;
 
