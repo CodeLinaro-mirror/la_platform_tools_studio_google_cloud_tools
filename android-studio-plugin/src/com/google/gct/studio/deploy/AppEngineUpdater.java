@@ -15,10 +15,16 @@
  */
 package com.google.gct.studio.deploy;
 
+import static com.google.common.util.concurrent.MoreExecutors.directExecutor;
+
+import com.android.tools.idea.gradle.project.build.invoker.AssembleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
 import com.google.common.base.Strings;
+import com.google.common.util.concurrent.FutureCallback;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.google.gct.studio.appengine.sdk.AppEngineSdk;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioTracking;
@@ -111,27 +117,29 @@ class AppEngineUpdater {
   }
 
   private void compileAndUpload() {
+    Futures.addCallback(GradleBuildInvoker.getInstance(myProject).assemble(new Module[]{myModule}, TestCompileType.ALL),
+                        new FutureCallback<AssembleInvocationResult>() {
+                          @Override
+                          public void onSuccess(@Nullable AssembleInvocationResult result) {
+                            if (result != null && result.isBuildSuccessful()) {
+                              ApplicationManager.getApplication().invokeLater(new Runnable() {
+                                @Override
+                                public void run() {
+                                  startUploadingProcess();
+                                }
+                              });
+                            }
+                            else {
+                              LOG.warn("unable to upload the module because it did not build successfully.");
+                            }
+                          }
 
-    final GradleBuildInvoker invoker = GradleBuildInvoker.getInstance(myProject);
-    final GradleBuildInvoker.AfterGradleInvocationTask deployAfter = new GradleBuildInvoker.AfterGradleInvocationTask() {
-      @Override
-      public void execute(@NotNull GradleInvocationResult result) {
-        invoker.remove(this);
-        if (result.isBuildSuccessful()) {
-          ApplicationManager.getApplication().invokeLater(new Runnable() {
-            @Override
-            public void run() {
-              startUploadingProcess();
-            }
-          });
-        }
-        else {
-          LOG.warn("unable to upload the module because it did not build successfully.");
-        }
-      }
-    };
-    invoker.add(deployAfter);
-    invoker.assemble(new Module[]{myModule}, TestCompileType.ALL);
+                          @Override
+                          public void onFailure(Throwable t) {
+                            LOG.error("unable to upload the module because it did not build successfully.", t);
+                          }
+                        },
+                        directExecutor());
   }
 
   private void startUploadingProcess() {
