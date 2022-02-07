@@ -15,9 +15,9 @@
  */
 package com.google.gct.studio.samples;
 
-import com.android.tools.idea.ui.wizard.StudioWizardDialogBuilder;
 import com.android.tools.idea.wizard.model.ModelWizard;
 import com.android.tools.idea.wizard.model.ModelWizardDialog;
+import com.android.tools.idea.wizard.ui.StudioWizardDialogBuilder;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -25,7 +25,6 @@ import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.google.gct.studio.util.GctStudioTracking;
-
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.diagnostic.Logger;
@@ -34,11 +33,10 @@ import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.wm.impl.welcomeScreen.NewWelcomeScreen;
 import icons.GoogleCloudToolsIcons;
-import org.jetbrains.android.sdk.AndroidSdkUtils;
-import org.jetbrains.annotations.NotNull;
-
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jetbrains.android.sdk.AndroidSdkUtils;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Action that initiates the Sample Import Wizard, it will also download the samples list from the samples service and pass
