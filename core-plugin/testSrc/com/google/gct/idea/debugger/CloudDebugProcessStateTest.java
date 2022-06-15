@@ -15,29 +15,37 @@
  */
 package com.google.gct.idea.debugger;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.google.api.services.debugger.Debugger;
-import com.google.api.services.debugger.model.*;
+import com.google.api.services.debugger.model.Breakpoint;
+import com.google.api.services.debugger.model.FormatMessage;
+import com.google.api.services.debugger.model.ListBreakpointsResponse;
+import com.google.api.services.debugger.model.SourceLocation;
+import com.google.api.services.debugger.model.StatusMessage;
+import com.google.api.services.debugger.model.Timestamp;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
 import com.google.gct.login.GoogleLoginState;
-import com.google.gct.login.MockGoogleLogin;
 import com.intellij.mock.MockProjectEx;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.psi.PsiManager;
+import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.testFramework.UsefulTestCase;
 import com.intellij.testFramework.fixtures.IdeaProjectTestFixture;
 import com.intellij.testFramework.fixtures.IdeaTestFixtureFactory;
 import com.intellij.util.xmlb.XmlSerializer;
-import org.jdom.Element;
-import org.mockito.Mockito;
-import org.mockito.invocation.InvocationOnMock;
-import org.mockito.stubbing.Answer;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-
-import static org.mockito.Mockito.*;
+import org.jdom.Element;
+import org.mockito.Mockito;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
 
 /**
  * Tests for {@link com.google.gct.idea.debugger.CloudDebugProcessState}
@@ -102,8 +110,8 @@ public class CloudDebugProcessStateTest extends UsefulTestCase {
     PsiManager psiManager = Mockito.mock(PsiManager.class);
     myProject.registerService(PsiManager.class, psiManager);
 
-    MockGoogleLogin googleLogin = new MockGoogleLogin();
-    googleLogin.install();
+    ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), GoogleLogin.class,
+                                        mock(GoogleLogin.class), getTestRootDisposable());
 
     GoogleLoginState googleLoginState = Mockito.mock(GoogleLoginState.class);
     CredentialedUser user = Mockito.mock(CredentialedUser.class);
