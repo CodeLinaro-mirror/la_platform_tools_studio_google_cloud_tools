@@ -13,100 +13,48 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login;
+package com.google.gct.login
 
-import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl;
-import com.google.api.client.auth.oauth2.Credential;
-import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl;
-import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants;
-import com.google.api.client.http.HttpRequestFactory;
-import com.google.api.client.repackaged.com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Strings;
-import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog;
-import com.google.gdt.eclipse.login.common.*;
-import com.intellij.ide.BrowserUtil;
-import com.intellij.ide.DataManager;
-import com.intellij.openapi.actionSystem.CommonDataKeys;
-import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.diagnostic.Logger;
-import com.intellij.openapi.extensions.Extensions;
-import com.intellij.openapi.progress.ProgressIndicator;
-import com.intellij.openapi.progress.Task;
-import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase;
-import com.intellij.openapi.project.Project;
-import com.intellij.openapi.ui.DialogWrapper;
-import com.intellij.openapi.ui.Messages;
-import com.intellij.openapi.wm.ex.ProgressIndicatorEx;
-import com.intellij.openapi.wm.ex.WindowManagerEx;
-import icons.GoogleLoginIcons;
-import net.jcip.annotations.Immutable;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.List;
-
+import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
+import com.google.api.client.auth.oauth2.Credential
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl
+import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.api.client.http.HttpRequestFactory
+import com.google.api.client.repackaged.com.google.common.annotations.VisibleForTesting
+import com.google.common.base.Strings
+import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog
+import com.google.gdt.eclipse.login.common.OAuthData
+import com.google.gdt.eclipse.login.common.OAuthDataStore
+import com.google.gdt.eclipse.login.common.UiFacade
+import com.google.gdt.eclipse.login.common.VerificationCodeHolder
+import com.intellij.ide.BrowserUtil
+import com.intellij.ide.DataManager
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.Task
+import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.wm.ex.ProgressIndicatorEx
+import com.intellij.openapi.wm.ex.WindowManagerEx
+import icons.GoogleLoginIcons
+import java.io.IOException
 
 /**
  * Class that handles logging in to Google services.
  */
 // TODO: explore changing class to an application service
-public class GoogleLogin {
+class GoogleLogin private constructor() {
+  private val clientInfo = getClientInfo()
+  private val uiFacade = AndroidUiFacade(clientInfo.id)
+  private val dataStore = AndroidPreferencesOAuthDataStore()
+  private val users = CredentialedUserRoster()
 
-  private ClientInfo clientInfo;
-  private AndroidUiFacade uiFacade;
-  private AndroidPreferencesOAuthDataStore dataStore;
-  private CredentialedUserRoster users;
-  private static GoogleLogin instance;
-
-  public static final Logger LOG =  Logger.getInstance(GoogleLogin.class);
-
-  private GoogleLogin() {
-    this.clientInfo = getClientInfo();
-    this.uiFacade = new AndroidUiFacade();
-    this.users = new CredentialedUserRoster();
-    this.dataStore =  new AndroidPreferencesOAuthDataStore();
-    addLoginListenersFromExtensionPoints();
-  }
-
-  /**
-   * Gets the {@link GoogleLogin} object.
-   * @return the {@link GoogleLogin} object.
-   */
-  @NotNull
-  public static GoogleLogin getInstance() {
-    if (instance == null) {
-      instance = new GoogleLogin();
-      instance.dataStore.initializeUsers();
-    }
-    return instance;
-  }
-
-  @VisibleForTesting
-  static void setInstance(GoogleLogin newInstance) {
-    instance = newInstance;
-  }
-
-  /**
-   * Displays a dialog to prompt the user to login into Google Services
-   * if there is current no active user. Does nothing if there is an active
-   * user. This function must be called from the event dispatch thread (EDT).
-   * @param message  If not null, this message would be the title of the dialog.
-   * @param callback if not null, then this callback is called when the login
-   * either succeeds or fails.
-   * @throws InvalidThreadTypeException
-   */
-  public static void promptToLogIn(@Nullable final String message, @Nullable final IGoogleLoginCompletedCallback callback)
-    throws InvalidThreadTypeException {
-    if (!instance.isLoggedIn()) {
-      if (ApplicationManager.getApplication().isDispatchThread()) {
-        getInstance().logIn(message, callback);
-      } else {
-        throw new InvalidThreadTypeException("promptToLogin");
-      }
-    }
+  init {
+    addLoginListenersFromExtensionPoints()
   }
 
   /**
@@ -120,142 +68,72 @@ public class GoogleLogin {
    * this transport will throw an exception, for example,
    * "com.google.api.client.http.HttpResponseException: 401 Unauthorized"
    *
-   * @return  An HttpRequestFactory object that has been signed with the active user's
-   * authentication headers or null if there is no active user.
-   */
-  @Nullable
-  public HttpRequestFactory createRequestFactory() {
-    return createRequestFactory(null);
-  }
-
-  /**
+   * [message] is to display in the login dialog if the user needs
+   * to log in to complete this action. If null, then no message area
+   * is created. See [logIn]
+   *
    * Returns an HttpRequestFactory object that has been signed with the active user's
-   * authentication headers to use to make http requests. If the user has not
-   * signed in, this method will block and pop up the login dialog to the user.
-   * If the user cancels signing in, this method will return null.
-   *
-   *  If the access token that was used to sign this transport was revoked or
-   * has expired, then execute() invoked on Request objects constructed from
-   * this transport will throw an exception, for example,
-   * "com.google.api.client.http.HttpResponseException: 401 Unauthorized"
-   *
-   * @param message The message to display in the login dialog if the user needs
-   *          to log in to complete this action. If null, then no message area
-   *          is created. See {@link #logIn(String)}
-   * @return  An HttpRequestFactory object that has been signed with the active user's
    * authentication headers or null if there is no active user.
    */
-  @Nullable
-  public HttpRequestFactory createRequestFactory(@Nullable String message) {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      // TODO: prompt user to select an existing user or sign in
-      return null;
-    }
-    return activeUser.getGoogleLoginState().createRequestFactory(message);
+  @JvmOverloads
+  fun createRequestFactory(message: String? = null): HttpRequestFactory? {
+    val activeUser = users.activeUser
+      ?: // TODO: prompt user to select an existing user or sign in
+      return null
+    return activeUser.googleLoginState.createRequestFactory(message)
   }
 
   /**
    * Makes a request to get an OAuth2 access token from the OAuth2 refresh token
    * if it is expired.
    *
-   * @return an OAuth2 token, or null if there was an error or no active user
-   * @throws IOException if something goes wrong while fetching the token.
-   *
+   * Returns an OAuth2 token, or null if there was an error or no active user
    */
-  @Nullable
-  public String fetchAccessToken() throws IOException {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().fetchAccessToken();
-  }
+  fun fetchAccessToken() = users.activeUser?.googleLoginState?.fetchAccessToken()
 
   /**
    * Returns the OAuth2 Client ID for the active user.
-   * @return the OAuth2 Client ID for the active user.
    */
-  @Nullable
-  public String fetchOAuth2ClientId() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().fetchOAuth2ClientId();
-  }
+  fun fetchOAuth2ClientId() = users.activeUser?.googleLoginState?.fetchOAuth2ClientId()
 
   /**
    * Makes a request to get an OAuth2 access token from the OAuth2 refresh
    * token. This token is short lived.
    *
-   * @return an OAuth2 token, or null if there was an error or if there is
+   * Returns an OAuth2 token, or null if there was an error or if there is
    * active user.
-   * @throws IOException if something goes wrong while fetching the token.
    *
+   * Throws [IOException] if something goes wrong while fetching the token.
    */
-  @Nullable
-  public String fetchOAuth2Token() throws IOException {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().fetchOAuth2Token();
-  }
+  @Throws(IOException::class)
+  fun fetchOAuth2Token() = users.activeUser?.googleLoginState?.fetchOAuth2Token()
 
   /**
    * Returns the credentials of the active user. If there is no active user,
    * returns credentials with the access token and refresh token set to null.
-   * @return the OAuth credentials.
    */
-  @Nullable
-  public Credential getCredential() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().getCredential();
-  }
+  val credential: Credential?
+    get() = users.activeUser?.googleLoginState?.credential
 
   /**
    * Returns the active user's email address, or null if there is no active user,
-   * @return the active user's email address, or null if there is no active user,
    */
-  @Nullable
-  public String getEmail() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().getEmail();
-  }
+  val email: String?
+    get() = users.activeUser?.googleLoginState?.email
 
   /**
    * Returns true if the plugin was able to connect to the internet to try to
    * verify the stored oauth credentials at start up or false otherwise.
    */
-  public boolean isConnected() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if(activeUser == null) {
-      return false;
-    }
-    return activeUser.getGoogleLoginState().isConnected();
-  }
+  val isConnected: Boolean
+    get() = users.activeUser?.googleLoginState?.isConnected == true
 
   /**
    * Verifies whether there is an active user of not.
-   * @return true if there is an active user, false otherwise.
+   * Returns true if there is an active user, false otherwise.
    */
-  public boolean isLoggedIn() {
-    return users.isActiveUserAvailable();
-  }
-
-  /**
-   * See {@link #logIn(String)}.
-   */
-  public void logIn() {
-    logIn(null, null);
-  }
+  val isLoggedIn: Boolean
+    get() = users.isActiveUserAvailable
 
   /**
    * Opens an external browser to allow the user to sign in.
@@ -263,90 +141,68 @@ public class GoogleLogin {
    * If the logging process fails, a message dialog will pop up to notify
    * the user. If the logging process succeeds, a logging event will be fired.
    *
-   * @param message if not null, then this message is displayed above the
-   *          login dialog. This is for when the user is presented
-   *          the login dialog from doing something other than logging in, such
-   *          as accessing Google API services. It should say something like
-   *          "Importing a project from Google Project Hosting requires signing
-   *          in."
-   * @param loginCompletedCallback if not null, then this callback is called when the login
+   * If not null, then [message] is displayed above the
+   * login dialog. This is for when the user is presented
+   * the login dialog from doing something other than logging in, such
+   * as accessing Google API services. It should say something like
+   * "Importing a project from Google Project Hosting requires signing
+   * in."
+   *
+   * If not null, then [loginCompletedCallback] is called when the login
    * either succeeds or fails.
    */
-  public void logIn(@Nullable final String message,
-                    @Nullable final IGoogleLoginCompletedCallback loginCompletedCallback) {
-    final CredentialedUser lastActiveUser = users.getActiveUser();
-    users.removeActiveUser();
-
-    final GoogleLoginState state = createGoogleLoginState(false);
+  @JvmOverloads
+  fun logIn(
+    message: String? = null,
+    loginCompletedCallback: IGoogleLoginCompletedCallback? = null
+  ) {
+    val lastActiveUser = users.activeUser
+    users.removeActiveUser()
+    val state = createGoogleLoginState(false)
 
     // We pass in the current project, which causes intelliJ to properly figure out the parent window.
     // This keeps the cancel dialog on top and visible.
-    new Task.Modal(getCurrentProject(), "Please sign in via the opened browser...", true) {
-      private boolean loggedIn = false;
-
-      @Override
-      public void run(@NotNull ProgressIndicator indicator) {
-        indicator.setIndeterminate(true);
-        if (!(indicator instanceof ProgressIndicatorEx)) {
-          return;
+    object : Task.Modal(currentProject, "Please sign in via the opened browser...", true) {
+      private var loggedIn = false
+      override fun run(indicator: ProgressIndicator) {
+        indicator.isIndeterminate = true
+        if (indicator !is ProgressIndicatorEx) {
+          return
         }
-
-        ((ProgressIndicatorEx)indicator).addStateDelegate(new AbstractProgressIndicatorExBase() {
-          @Override
-          public void cancel() {
-            assert uiFacade != null;
-            uiFacade.stop();
-            super.cancel();
+        indicator.addStateDelegate(object : AbstractProgressIndicatorExBase() {
+          override fun cancel() {
+            uiFacade.stop()
+            super.cancel()
           }
-        });
-
-        loggedIn = state != null && state.logInWithLocalServer(message);
+        })
+        loggedIn = state != null && state.logInWithLocalServer(message)
       }
 
-      @Override
-      public void onCancel() {
-        notifyOnComplete();
+      override fun onCancel() {
+        notifyOnComplete()
       }
 
-      @Override
-      public void onSuccess() {
-        notifyOnComplete();
+      override fun onSuccess() {
+        notifyOnComplete()
       }
 
-      private void notifyOnComplete() {
+      private fun notifyOnComplete() {
         // TODO: add user preference to chose to use pop-up copy and paste dialog
-        if(loggedIn) {
-          users.addUser(new CredentialedUser(state, () -> {
-            if (loginCompletedCallback != null) {
-              loginCompletedCallback.onLoginCompleted();
-            }
-          }));
-        }
-        else {
+        if (loggedIn) {
+          users.addUser(CredentialedUser(state) { loginCompletedCallback?.onLoginCompleted() })
+        } else {
           // Login failed (or aborted), so restore the last active user, if any
-          restoreLastActiveUser();
-
-          if (loginCompletedCallback != null) {
-            loginCompletedCallback.onLoginCompleted();
-          }
+          restoreLastActiveUser()
+          loginCompletedCallback?.onLoginCompleted()
         }
       }
 
-      private void restoreLastActiveUser() {
+      private fun restoreLastActiveUser() {
         if (lastActiveUser != null) {
-          setActiveUser(lastActiveUser.getEmail());
+          setActiveUser(lastActiveUser.email)
         }
       }
-    }.queue();
-  }
-
-  @Nullable
-  private static Project getCurrentProject() {
-    Window activeWindow = WindowManagerEx.getInstanceEx().getMostRecentFocusedWindow();
-    if (activeWindow == null) {
-      return null;
-    }
-    return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow));
+    }.queue()
   }
 
   /**
@@ -354,324 +210,293 @@ public class GoogleLogin {
    * wants to quit. If the active user chooses to sign out, signs out the active user and all other
    * signed in users.
    *
-   * @return true if the user logged out, false otherwise
+   * Returns true if the user logged out, false otherwise
    */
-  public boolean logOut() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return false;
+  fun logOut(): Boolean {
+    val activeUser = users.activeUser ?: return false
+    val loggedOut = activeUser.googleLoginState.logOut()
+    if (loggedOut) {
+      logOutAllUsers()
     }
-
-    boolean loggedOut = activeUser.getGoogleLoginState().logOut();
-    if(loggedOut) {
-      logOutAllUsers();
-    }
-
-    return loggedOut;
+    return loggedOut
   }
 
   /**
    * Logs out the active user and all other signed in users.
    *
-   * @param showPrompt if true, opens a prompt asking if the user really wants
-   *          to log out. If false, the user is logged out
-   * @return true if the user was logged out or is already logged out, and false
-   *         if the user chose not to log out
+   * If [showPrompt] is true, opens a prompt asking if the user really wants
+   * to log out. If false, the user is logged out
+   *
+   * Returns true if the user was logged out or is already logged out, and false
+   * if the user chose not to log out
    */
-  public boolean logOut(boolean showPrompt) {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return false;
+  fun logOut(showPrompt: Boolean): Boolean {
+    val activeUser = users.activeUser ?: return false
+    val loggedOut = activeUser.googleLoginState.logOut(showPrompt)
+    if (loggedOut) {
+      logOutAllUsers()
     }
-
-    boolean loggedOut = activeUser.getGoogleLoginState().logOut(showPrompt);
-    if(loggedOut) {
-      logOutAllUsers();
-    }
-
-    return loggedOut;
+    return loggedOut
   }
 
   /**
-   * Sets the active user to <code>userEmail</code> if <code>userEmail</code> is a logged
+   * Sets the active user to `userEmail` if `userEmail` is a logged
    * in user.
-   * @param userEmail The user to be set as active.
-   * @throws IllegalArgumentException if the <code>userEmail</code> does not exist i.e. is
-   * not a logged in user.
    */
-  public void setActiveUser(String userEmail) throws IllegalArgumentException {
-    users.setActiveUser(userEmail);
+  fun setActiveUser(userEmail: String) {
+    users.setActiveUser(userEmail)
   }
 
   /**
    * Returns a copy of the map of the current logged in users.
-   * @return Copy of current logged in users.
    */
-  public LinkedHashMap<String, CredentialedUser> getAllUsers() {
-    return users.getAllUsers();
-  }
+  val allUsers: LinkedHashMap<String, CredentialedUser>
+    get() = users.allUsers
 
   /**
    * Returns the active user.
-   * @return the active user.
    */
-  @Nullable
-  public CredentialedUser getActiveUser() {
-    return users.getActiveUser();
-  }
+  val activeUser: CredentialedUser?
+    get() = users.activeUser
 
   /**
    * Logs out all signed in users without popping up logout confirmation message.
    */
-  private void logOutAllUsers() {
-    for (CredentialedUser aUser : users.getAllUsers().values()) {
-      aUser.getGoogleLoginState().logOut(false /* showPrompt */);
+  private fun logOutAllUsers() {
+    users.allUsers.values.forEach { user ->
+      user.googleLoginState.logOut(false /* showPrompt */)
     }
-    users.removeAllUsers();
+    users.removeAllUsers()
   }
 
   /**
-   * Gets all the implementations of  {@link GoogleLoginListener} and registers them to
-   * <code>state</code>.
+   * Gets all the implementations of  [GoogleLoginListener] and registers them to
+   * `state`.
    */
-  private void addLoginListenersFromExtensionPoints() {
-    GoogleLoginListener[] loginListeners = Extensions.getExtensions(GoogleLoginListener.EP_NAME);
-    for(GoogleLoginListener listener : loginListeners) {
-      users.addLoginListener(listener);
+  private fun addLoginListenersFromExtensionPoints() {
+    GoogleLoginListener.EP_NAME.extensionList.forEach { listener ->
+      users.addLoginListener(listener)
     }
   }
 
   /**
-   * Creates a new instance of {@link GoogleLoginState}
-   * @return a new instance of {@link GoogleLoginState}
+   * Creates a new instance of [GoogleLoginState]
    */
-  @Nullable
-  private GoogleLoginState createGoogleLoginState(boolean initializingUsers) {
-    GoogleLoginState state =
-      new GoogleLoginState(
-        clientInfo.getId(),
-        clientInfo.getInfo(),
-        OAuthScopeRegistry.getScopes(),
-        new AndroidPreferencesOAuthDataStore(),
-        uiFacade,
-        new AndroidLoggerFacade());
-
-    if (initializingUsers && !state.isLoggedIn()) {
+  private fun createGoogleLoginState(initializingUsers: Boolean): GoogleLoginState? {
+    val state = GoogleLoginState(
+      clientInfo.id,
+      clientInfo.info,
+      OAuthScopeRegistry.getScopes(),
+      AndroidPreferencesOAuthDataStore(),
+      uiFacade
+    )
+    return if (initializingUsers && !state.isLoggedIn) {
       // Logs user out if oauth scope for active user's credentials
       // does not match the current scope
-      return null;
-    }
-
-    return state;
-  }
-
-  /**
-   * Returns the Client Info for Android Studio in a {@link com.google.gct.login.GoogleLogin.ClientInfo}.
-   * @return the Client Info for Android Studio in a {@link com.google.gct.login.GoogleLogin.ClientInfo}.
-   */
-  private static ClientInfo getClientInfo() {
-      String id = LoginContext.getId();
-      String info = LoginContext.getInfo();
-      if (id != null && !id.trim().isEmpty()
-          && info != null && !info.trim().isEmpty()) {
-        return new ClientInfo(id, info);
-    }
-
-    throw new IllegalStateException("The client information for Android Studio was not found");
-  }
-
-  // TODO: update code to specify parent
-  private static void logErrorAndDisplayDialog(@NotNull final String title, @NotNull final Exception exception) {
-    LOG.error(exception.getMessage(), exception);
-    GoogleLoginUtils.showErrorDialog(exception.getMessage(), title);
+      null
+    } else state
   }
 
   /**
    * The client information for an application.
    */
-  @Immutable
-  private static class ClientInfo {
-    private final String id;
-    private final String info;
-
-    public ClientInfo(String id, String info) {
-      this.id = id;
-      this.info = info;
-    }
-
-    public String getId() {
-      return id;
-    }
-
-    public String getInfo() {
-      return info;
-    }
-  }
+  private data class ClientInfo(val id: String, val info: String)
 
   /**
-   * An implementation of {@link UiFacade} using Swing dialogs and external browsers.
+   * An implementation of [UiFacade] using Swing dialogs and external browsers.
    */
-  private class AndroidUiFacade implements UiFacade {
-    private volatile CancellableServerReceiver receiver = null;
+  private class AndroidUiFacade(private val clientId: String) : UiFacade {
+    @Volatile
+    private var receiver: CancellableServerReceiver? = null
 
-    @Override
-    public String obtainVerificationCodeFromUserInteraction(String title, GoogleAuthorizationCodeRequestUrl authCodeRequestUrl) {
-      GoogleLoginCopyAndPasteDialog dialog = new GoogleLoginCopyAndPasteDialog(authCodeRequestUrl, "Google Login");
-      dialog.show();
-      if (dialog.getExitCode() == DialogWrapper.CANCEL_EXIT_CODE) {
-        return null;
-      }
-
-      return Strings.emptyToNull(dialog.getVerificationCode());
+    override fun obtainVerificationCodeFromUserInteraction(title: String, authCodeRequestUrl: GoogleAuthorizationCodeRequestUrl): String? {
+      val dialog = GoogleLoginCopyAndPasteDialog(authCodeRequestUrl, "Google Login")
+      dialog.show()
+      return if (dialog.exitCode == DialogWrapper.CANCEL_EXIT_CODE) {
+        null
+      } else Strings.emptyToNull(dialog.verificationCode)
     }
 
-    public void stop() {
-      CancellableServerReceiver localreceiver = receiver;
+    fun stop() {
+      val localreceiver = receiver
       if (localreceiver != null) {
         try {
-          localreceiver.stop();
+          localreceiver.stop()
+        } catch (e: IOException) {
+          logErrorAndDisplayDialog("Google Login", e)
         }
-        catch(IOException e) {
-          logErrorAndDisplayDialog("Google Login", e);
-        }
       }
     }
 
-    @Override
-    public VerificationCodeHolder obtainVerificationCodeFromExternalUserInteraction(String title) {
-      receiver = new CancellableServerReceiver();
-      String redirectUrl;
-      try {
-        redirectUrl = receiver.getRedirectUri();
+    override fun obtainVerificationCodeFromExternalUserInteraction(title: String?): VerificationCodeHolder? {
+      val serverReceiver = CancellableServerReceiver().also { receiver = it }
+      val redirectUrl = try {
+        serverReceiver.redirectUri
+      } catch (e: IOException) {
+        logErrorAndDisplayDialog(title ?: "Google Login", e)
+        return null
       }
-      catch (IOException e) {
-        logErrorAndDisplayDialog(title == null? "Google Login" : title, e);
-        return null;
+      val authCodeRequestUrl = AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientId)
+        .setRedirectUri(redirectUrl)
+        .setScopes(OAuthScopeRegistry.getScopes())
+      BrowserUtil.browse(authCodeRequestUrl.build())
+      val verificationCode = try {
+        serverReceiver.waitForCode()
+      } catch (e: RequestCancelledException) {
+        GoogleLoginUtils.showErrorDialog("Login cancelled.", "Google Login")
+        return null
+      } catch (e: IOException) {
+        logErrorAndDisplayDialog(title ?: "Google Login", e)
+        return null
+      } finally {
+        receiver = null
       }
-
-      AuthorizationCodeRequestUrl authCodeRequestUrl =
-        new AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientInfo.getId())
-          .setRedirectUri(redirectUrl)
-          .setScopes(OAuthScopeRegistry.getScopes());
-
-      BrowserUtil.browse(authCodeRequestUrl.build());
-
-      String verificationCode;
-      try {
-        verificationCode = receiver.waitForCode();
-      }
-      catch (RequestCancelledException e) {
-        GoogleLoginUtils.showErrorDialog("Login cancelled.", "Google Login");
-        return null;
-      }
-      catch (IOException e) {
-        logErrorAndDisplayDialog(title == null ? "Google Login" : title, e);
-        return null;
-      }
-      finally {
-        receiver = null;
-      }
-
-      return new VerificationCodeHolder(verificationCode, redirectUrl);
+      return VerificationCodeHolder(verificationCode, redirectUrl)
     }
 
-    @Override
-    public void showErrorDialog(String title, String message) {
-      Messages.showErrorDialog(message, title);
+    override fun showErrorDialog(title: String, message: String) {
+      Messages.showErrorDialog(message, title)
     }
 
-    @Override
-    public boolean askYesOrNo(String title, String message) {
-      String updatedMessage = message;
-      if (message.equals("Are you sure you want to sign out?")) {
-        updatedMessage += " This will sign out all logged in users.";
+    override fun askYesOrNo(title: String, message: String): Boolean {
+      var updatedMessage = message
+      if (message == "Are you sure you want to sign out?") {
+        updatedMessage += " This will sign out all logged in users."
       }
-      return (Messages.showYesNoDialog(updatedMessage, title, GoogleLoginIcons.GOOGLE_FAVICON) == Messages.YES);
+      return Messages.showYesNoDialog(updatedMessage, title, GoogleLoginIcons.GOOGLE_FAVICON) == Messages.YES
     }
 
-    @Override
-    public void notifyStatusIndicator() {
-    }
+    override fun notifyStatusIndicator() {}
   }
 
   /**
-   * An implementation of the {@link OAuthDataStore} interface using java preferences.
+   * An implementation of the [OAuthDataStore] interface using java preferences.
    */
-  private class AndroidPreferencesOAuthDataStore implements OAuthDataStore {
-
-    @Override
-    public void saveOAuthData(OAuthData credentials) {
-      GoogleLoginPrefs.saveOAuthData(credentials);
+  private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {
+    override fun saveOAuthData(credentials: OAuthData) {
+      GoogleLoginPrefs.saveOAuthData(credentials)
     }
 
-    @Override
-    public OAuthData loadOAuthData() {
-      return GoogleLoginPrefs.loadOAuthData();
+    override fun loadOAuthData(): OAuthData {
+      return GoogleLoginPrefs.loadOAuthData()
     }
 
-    @Override
-    public void clearStoredOAuthData() {
-      GoogleLoginPrefs.clearStoredOAuthData();
+    override fun clearStoredOAuthData() {
+      GoogleLoginPrefs.clearStoredOAuthData()
     }
 
-    public void initializeUsers() {
-      String activeUserString = GoogleLoginPrefs.getActiveUser();
-      List<String> allUsers = GoogleLoginPrefs.getStoredUsers();
-      String removedUsers = "";
-
-      for (String aUser : allUsers) {
+    fun initializeUsers() {
+      var activeUserString = GoogleLoginPrefs.getActiveUser()
+      val allUsers = GoogleLoginPrefs.getStoredUsers()
+      var removedUsers = ""
+      allUsers.forEach { user ->
         // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
         // will be able to create a customized key to get that user's OAuth data
         // This will be overwritten with new GoogleLoginState object
-        users.addUser(new CredentialedUser(aUser));
+        users.addUser(CredentialedUser(user))
 
         // CredentialedUser's credentials will be updated from the persistent storage in GoogleLoginState constructor
-        GoogleLoginState delegate = createGoogleLoginState(true);
+        val delegate = createGoogleLoginState(true)
 
         // delegate will be null if current scopes differ from scopes with users saved auth credentials
-        if(delegate == null) {
-          removedUsers += aUser + ", ";
-          if(aUser.equals(activeUserString)) {
-            activeUserString = null;
+        if (delegate == null) {
+          removedUsers += "$user, "
+          if (user == activeUserString) {
+            activeUserString = null
           }
-
-          users.removeUser(aUser);
-          continue;
+          users.removeUser(user)
+          return@forEach
         }
-
-        users.addUser(new CredentialedUser(delegate, null /*loginCompletedCallback*/));
+        users.addUser(CredentialedUser(delegate, null /*loginCompletedCallback*/))
       }
-
-      if(activeUserString == null) {
-        users.removeActiveUser();
+      if (activeUserString == null) {
+        users.removeActiveUser()
       } else {
         try {
-          users.setActiveUser(activeUserString);
-        } catch (IllegalArgumentException ex) {
-          LOG.warn("Error while initiating users", ex);
+          users.setActiveUser(activeUserString!!)
+        } catch (ex: IllegalArgumentException) {
+          LOG.warn("Error while initiating users", ex)
           // Set no active user
-          users.removeActiveUser();
+          users.removeActiveUser()
         }
       }
 
       // Log removed users
       if (!removedUsers.isEmpty()) {
-        LOG.info("The following user(s) had expired authentication scopes: "
-            + removedUsers
-            + "and have been logged out.");
+        LOG.info(
+          "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
+        )
       }
     }
   }
 
-  private static class AndroidLoggerFacade implements LoggerFacade {
-    @Override
-    public void logError(String msg, Throwable t) {
-      LOG.error(msg, t);
+  companion object {
+    private var instance: GoogleLogin? = null
+    val LOG = Logger.getInstance(GoogleLogin::class.java)
+
+    /**
+     * Gets the [GoogleLogin] object.
+     */
+    @JvmStatic
+    fun getInstance(): GoogleLogin {
+      if (instance == null) {
+        instance = GoogleLogin()
+        instance!!.dataStore.initializeUsers()
+      }
+      return instance!!
     }
 
-    @Override
-    public void logWarning(String msg) {
-      LOG.warn(msg);
+    @JvmStatic
+    @VisibleForTesting
+    fun setInstance(newInstance: GoogleLogin?) {
+      instance = newInstance
+    }
+
+    /**
+     * Displays a dialog to prompt the user to login into Google Services
+     * if there is current no active user. Does nothing if there is an active
+     * user. This function must be called from the event dispatch thread (EDT).
+     *
+     * If not null, [message] would be the title of the dialog.
+     * If not null, then [callback] is called when the login
+     * either succeeds or fails.
+     *
+     * Throws [InvalidThreadTypeException]
+     */
+    @JvmStatic
+    @Throws(InvalidThreadTypeException::class)
+    fun promptToLogIn(message: String?, callback: IGoogleLoginCompletedCallback?) {
+      if (!instance!!.isLoggedIn) {
+        if (ApplicationManager.getApplication().isDispatchThread) {
+          getInstance().logIn(message, callback)
+        } else {
+          throw InvalidThreadTypeException("promptToLogin")
+        }
+      }
+    }
+
+    private val currentProject: Project?
+      get() {
+        val activeWindow = WindowManagerEx.getInstanceEx().mostRecentFocusedWindow ?: return null
+        return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow))
+      }
+
+    /**
+     * Returns the Client Info for Android Studio in a [com.google.gct.login.GoogleLogin.ClientInfo].
+     */
+    private fun getClientInfo(): ClientInfo {
+      val id = LoginContext.getId()
+      val info = LoginContext.getInfo()
+      if (id != null && !id.trim { it <= ' ' }.isEmpty() && info != null && !info.trim { it <= ' ' }.isEmpty()) {
+        return ClientInfo(id, info)
+      }
+      throw IllegalStateException("The client information for Android Studio was not found")
+    }
+
+    // TODO: update code to specify parent
+    private fun logErrorAndDisplayDialog(title: String, exception: Exception) {
+      LOG.error(exception.message, exception)
+      GoogleLoginUtils.showErrorDialog(exception.message!!, title)
     }
   }
 }
