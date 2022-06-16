@@ -90,14 +90,6 @@ public class GoogleLogin {
   }
 
   /**
-   *  Displays a dialog to prompt the user to login into Google Services.
-   * @throws InvalidThreadTypeException
-   */
-  public static void promptToLogIn() throws InvalidThreadTypeException {
-    promptToLogIn(null, null);
-  }
-
-  /**
    * Displays a dialog to prompt the user to login into Google Services
    * if there is current no active user. Does nothing if there is an active
    * user. This function must be called from the event dispatch thread (EDT).
@@ -191,35 +183,6 @@ public class GoogleLogin {
       return null;
     }
     return activeUser.getGoogleLoginState().fetchOAuth2ClientId();
-  }
-
-  /**
-   * Returns the OAuth2 Client Secret for the active user.
-   * @return the OAuth2 Client Secret for the active user.
-   */
-  @Nullable
-  public String fetchOAuth2ClientSecret() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().fetchOAuth2ClientSecret();
-  }
-
-  /**
-   * Returns the OAuth2 refresh token for the active user, logging in to obtain it if necessary.
-   * If there is no active user, this method blocks and prompts the user to log in or select
-   * an already logged in user.
-   *
-   * @return the refresh token, or {@code null} if the user cancels out of a request to log in
-   */
-  @Nullable
-  public String fetchOAuth2RefreshToken() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().fetchOAuth2RefreshToken();
   }
 
   /**
@@ -427,21 +390,6 @@ public class GoogleLogin {
     }
 
     return loggedOut;
-  }
-
-  /**
-   * Creates a new {@link Credential}. If there is an active user, populates
-   * the newly created {@link Credential} with the active user's access and refresh tokens, else
-   * the access and refresh token will be set to null.
-   * @return a new {@link Credential}.
-   */
-  @Nullable
-  public Credential makeCredential() {
-    CredentialedUser activeUser = users.getActiveUser();
-    if (activeUser == null) {
-      return null;
-    }
-    return activeUser.getGoogleLoginState().makeCredential();
   }
 
   /**
