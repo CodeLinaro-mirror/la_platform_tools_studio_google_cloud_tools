@@ -41,6 +41,8 @@ import com.intellij.util.concurrency.AppExecutorUtil
 import icons.GoogleLoginIcons
 import java.io.IOException
 
+const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
+
 interface GoogleLogin {
   val isLoggedIn: Boolean
   val allUsers: Map<String, CredentialedUser>
@@ -115,7 +117,13 @@ class GoogleLoginImpl : GoogleLogin {
     // the listeners are no longer triggered before the service is done initializing.
     AppExecutorUtil.getAppExecutorService().submit {
       addLoginListenersFromExtensionPoints()
-      dataStore.initializeUsers()
+      // For use in integration test to bypass Google Login.
+      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.let { user ->
+        LOG.info("Added fake Google user: $user")
+        users.addUser(CredentialedUser(user))
+      } ?: run {
+        dataStore.initializeUsers()
+      }
     }
   }
 
