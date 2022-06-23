@@ -32,13 +32,13 @@ import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.jackson.JacksonFactory;
 import com.google.common.collect.Lists;
 import com.google.common.reflect.TypeToken;
-import com.google.gdt.eclipse.login.common.LoggerFacade;
 import com.google.gdt.eclipse.login.common.LoginListener;
 import com.google.gdt.eclipse.login.common.OAuthData;
 import com.google.gdt.eclipse.login.common.OAuthDataStore;
 import com.google.gdt.eclipse.login.common.UiFacade;
 import com.google.gdt.eclipse.login.common.VerificationCodeHolder;
 import com.google.gson.Gson;
+import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
@@ -50,6 +50,7 @@ import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.SortedSet;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -62,7 +63,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>This class is platform independent, but an instance is constructed with platform-specific
  * implementations of the {@link OAuthDataStore} interface to store credentials persistently on
  * the platform, the {@link UiFacade} interface to perform certain user interactions using the
- * platform UI, and the {@link LoggerFacade} interface to write to the platform's logging system.
+ * platform UI.
  */
 public class GoogleLoginState {
 
@@ -77,7 +78,6 @@ public class GoogleLoginState {
   private SortedSet<String> oAuthScopes;
   private OAuthDataStore authDataStore;
   private UiFacade uiFacade;
-  private LoggerFacade loggerFacade;
 
   private Credential oAuth2Credential;
   private String accessToken;
@@ -99,17 +99,15 @@ public class GoogleLoginState {
    * @param authDataStore
    *     a platform-specific implementation of the {@link OAuthDataStore} interface
    * @param uiFacade a platform-specific implementation of the {@link UiFacade} interface
-   * @param loggerFacade a platform-specific implementation of the {@link LoggerFacade} interface
    */
   public GoogleLoginState(
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, LoggerFacade loggerFacade) {
+    OAuthDataStore authDataStore, UiFacade uiFacade) {
     this.clientId = clientId;
     this.clientSecret = clientSecret;
     this.oAuthScopes = oAuthScopes;
     this.authDataStore = authDataStore;
     this.uiFacade = uiFacade;
-    this.loggerFacade = loggerFacade;
 
     this.isLoggedIn = false;
     this.email = "";
@@ -220,7 +218,7 @@ public class GoogleLoginState {
       accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
                               + authResponse.getExpiresInSeconds().longValue();
     } catch (IOException e) {
-      loggerFacade.logError("Could not obtain an OAuth2 access token.", e);
+      getLogger().error("Could not obtain an OAuth2 access token.", e);
       throw e;
     }
     saveCredentials();
@@ -310,7 +308,7 @@ public class GoogleLoginState {
         "Error while signing in",
         "An error occurred while trying to sign in: " + e.getMessage()
         + ". See the error log for more details.");
-      loggerFacade.logError(
+      getLogger().error(
         "Could not sign in. Make sure that you entered the correct verification code.", e);
       return false;
     }
@@ -364,7 +362,7 @@ public class GoogleLoginState {
       uiFacade.showErrorDialog(
         "Error while signing in",
         "An error occurred while trying to sign in: " + e.getMessage());
-      loggerFacade.logError("Could not sign in", e);
+      getLogger().error("Could not sign in", e);
       return false;
     }
     isLoggedIn = true;
@@ -454,9 +452,9 @@ public class GoogleLoginState {
     isLoggedIn = true;
 
     if (!oAuthScopes.equals(savedAuthState.getStoredScopes())) {
-      loggerFacade.logWarning(
+      getLogger().warn(
         "OAuth scope set for stored credentials no longer valid, logging out.");
-      loggerFacade.logWarning(oAuthScopes + " vs. " + savedAuthState.getStoredScopes());
+      getLogger().warn(oAuthScopes + " vs. " + savedAuthState.getStoredScopes());
       logOut(false);
     }
 
@@ -504,7 +502,7 @@ public class GoogleLoginState {
         try {
           listener.statusChanged(login);
         } catch (Throwable t) {
-          loggerFacade.logError("Exception in LoginListener", t);
+          getLogger().error("Exception in LoginListener", t);
         }
       }
     }
@@ -539,10 +537,14 @@ public class GoogleLoginState {
 
     } catch (Exception e) {
       // catch exception in case something goes wrong in parsing the response
-      loggerFacade.logError("Could not parse email after Google service sign-in", e);
+      getLogger().error("Could not parse email after Google service sign-in", e);
     }
 
     return null;
+  }
+
+  private static @NotNull Logger getLogger() {
+    return Logger.getInstance(GoogleLoginState.class);
   }
 
   /**

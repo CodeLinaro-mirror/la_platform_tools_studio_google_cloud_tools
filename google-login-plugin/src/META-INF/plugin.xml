@@ -40,6 +40,9 @@
   </actions>
 
   <extensions defaultExtensionNs="com.intellij">
+    <applicationService
+      serviceInterface="com.google.gct.login.GoogleLogin"
+      serviceImplementation="com.google.gct.login.GoogleLoginImpl" />
   </extensions>
 
   <extensionPoints>
