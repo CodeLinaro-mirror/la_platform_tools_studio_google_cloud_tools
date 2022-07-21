@@ -16,12 +16,12 @@
 package com.google.gct.login;
 
 import com.google.common.collect.Lists;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import com.intellij.openapi.application.ApplicationManager;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Tracks which users are logged in, and which of these (if any) is currently designated as the
@@ -193,7 +193,7 @@ public class CredentialedUserRoster {
   private void notifyLoginStatusChange() {
     synchronized(myListeners) {
       for (GoogleLoginListener listener : myListeners) {
-        listener.statusChanged();
+        ApplicationManager.getApplication().executeOnPooledThread(listener::statusChanged);
       }
     }
   }
