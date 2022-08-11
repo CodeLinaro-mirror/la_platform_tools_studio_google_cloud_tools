@@ -218,7 +218,7 @@ public class GoogleLoginState {
       accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
                               + authResponse.getExpiresInSeconds().longValue();
     } catch (IOException e) {
-      getLogger().error("Could not obtain an OAuth2 access token.", e);
+      getLogger().warn("Could not obtain an OAuth2 access token.", e);
       throw e;
     }
     saveCredentials();
@@ -308,7 +308,7 @@ public class GoogleLoginState {
         "Error while signing in",
         "An error occurred while trying to sign in: " + e.getMessage()
         + ". See the error log for more details.");
-      getLogger().error(
+      getLogger().warn(
         "Could not sign in. Make sure that you entered the correct verification code.", e);
       return false;
     }
@@ -362,7 +362,7 @@ public class GoogleLoginState {
       uiFacade.showErrorDialog(
         "Error while signing in",
         "An error occurred while trying to sign in: " + e.getMessage());
-      getLogger().error("Could not sign in", e);
+      getLogger().warn("Could not sign in", e);
       return false;
     }
     isLoggedIn = true;
