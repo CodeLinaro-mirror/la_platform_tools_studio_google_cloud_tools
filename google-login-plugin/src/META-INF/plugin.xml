@@ -24,12 +24,6 @@
   <!-- please see http://confluence.jetbrains.net/display/IDEADEV/Build+Number+Ranges for description -->
   <idea-version since-build="107.105"/>
 
-  <application-components>
-  </application-components>
-
-  <project-components>
-  </project-components>
-
   <actions>
     <action id="GoogleLogin.LoginService"
             class="com.google.gct.login.ui.GoogleLoginAction"
