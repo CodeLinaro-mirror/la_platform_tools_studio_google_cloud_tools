@@ -20,6 +20,7 @@ import com.intellij.execution.BeforeRunTask;
 import com.intellij.execution.configurations.ConfigurationFactory;
 import com.intellij.execution.configurations.ConfigurationType;
 import com.intellij.execution.configurations.RunConfiguration;
+import com.intellij.openapi.extensions.ExtensionNotApplicableException;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Key;
 import icons.GoogleCloudToolsIcons;
@@ -45,6 +46,9 @@ public class CloudDebugConfigType implements ConfigurationType {
   }
 
   public CloudDebugConfigType() {
+    if (!isFeatureEnabled()) {
+      throw ExtensionNotApplicableException.create();
+    }
     myFactory = new MyConfigurationFactory(this);
   }
 

@@ -17,16 +17,8 @@
   <depends>com.google.gct.login</depends>
   <depends>Git4Idea</depends>
 
-  <application-components>
-    <component>
-      <implementation-class>com.google.gct.idea.debugger.DebuggerInitializationComponent</implementation-class>
-    </component>
-  </application-components>
-
-  <project-components>
-  </project-components>
-
   <extensions defaultExtensionNs="com.intellij">
+    <configurationType implementation="com.google.gct.idea.debugger.CloudDebugConfigType" />
     <implicitUsageProvider implementation="com.google.gct.idea.appengine.validation.EndpointImplicitUsageProvider"/>
 
     <checkoutProvider implementation="com.google.gct.idea.git.GcpCheckoutProvider"/>
