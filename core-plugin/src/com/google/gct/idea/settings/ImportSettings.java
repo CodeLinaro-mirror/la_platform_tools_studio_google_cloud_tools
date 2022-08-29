@@ -26,7 +26,6 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ApplicationNamesInfo;
 import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.application.ex.ApplicationEx;
-import com.intellij.openapi.components.ExportableApplicationComponent;
 import com.intellij.openapi.components.ExportableComponent;
 import com.intellij.openapi.components.ServiceBean;
 import com.intellij.openapi.ui.Messages;
@@ -67,8 +66,7 @@ public class ImportSettings {
         return;
       }
 
-      final ArrayList<ExportableComponent> registeredComponents = new ArrayList<ExportableComponent>(
-        Arrays.asList(ApplicationManager.getApplication().getComponents(ExportableApplicationComponent.class)));
+      final ArrayList<ExportableComponent> registeredComponents = new ArrayList<ExportableComponent>();
       registeredComponents.addAll(ServiceBean.loadServicesFromBeans(ExportableComponent.EXTENSION_POINT, ExportableComponent.class));
 
       List<ExportableComponent> storedComponents = getComponentsStored(saveFile, registeredComponents);
