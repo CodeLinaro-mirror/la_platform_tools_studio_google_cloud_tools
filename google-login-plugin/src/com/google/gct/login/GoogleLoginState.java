@@ -29,14 +29,14 @@ import com.google.api.client.http.HttpResponse;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
-import com.google.api.client.json.jackson.JacksonFactory;
+import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.common.collect.Lists;
 import com.google.common.reflect.TypeToken;
-import com.google.gdt.eclipse.login.common.LoginListener;
-import com.google.gdt.eclipse.login.common.OAuthData;
-import com.google.gdt.eclipse.login.common.OAuthDataStore;
-import com.google.gdt.eclipse.login.common.UiFacade;
-import com.google.gdt.eclipse.login.common.VerificationCodeHolder;
+import com.google.gct.login.common.LoginListener;
+import com.google.gct.login.common.OAuthData;
+import com.google.gct.login.common.OAuthDataStore;
+import com.google.gct.login.common.UiFacade;
+import com.google.gct.login.common.VerificationCodeHolder;
 import com.google.gson.Gson;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
@@ -54,7 +54,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Shaded from {@link com.google.gdt.eclipse.login.common.GoogleLoginState} to update login
+ * Shaded from {@link com.google.gct.login.common.GoogleLoginState} to update login
  * endpoint.
  *
  * Provides methods for logging into and out of Google services via OAuth 2.0, and for fetching

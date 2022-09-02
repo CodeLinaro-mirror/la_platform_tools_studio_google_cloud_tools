@@ -15,22 +15,16 @@ iml_module(
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
     exports = [
-        "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:javax.servlet-api-3.0.1",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-http-client-jackson-1.18.0-rc",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google.gdt.eclipse.login.common",
+        "//prebuilts/tools/common/m2:javax-servlet",
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
     ],
     # do not sort: must match IML order
     deps = [
         "//prebuilts/studio/intellij-sdk:studio-sdk",
-        "//tools/studio/google/cloud/tools/google-login-plugin/third_party/jackson-core-asl:jackson-core-asl-1.9.11",
-        "//tools/studio/google/cloud/tools/google-login-plugin/third_party/javax-servlet-api:javax.servlet-api-3.0.1",
         "//tools/adt/idea/.idea/libraries:mockito[test]",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-api-services-oauth2-v2-rev70-1.18.0-rc",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-gct-login-context-pg",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google-http-client-jackson-1.18.0-rc",
-        "//tools/studio/google/cloud/tools/google-login-plugin/lib:google.gdt.eclipse.login.common",
+        "//prebuilts/tools/common/m2:javax-servlet",
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
-        "//prebuilts/tools/common/m2:junit-4.12[test]",
+        "//prebuilts/tools/common/m2:jsr305-2.0.1",
+        "//tools/adt/idea/.idea/libraries:google-api-services-oauth2-v2-rev150-1.22.0",
     ],
 )
