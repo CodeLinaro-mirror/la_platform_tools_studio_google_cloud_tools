@@ -40,7 +40,6 @@ import com.intellij.openapi.roots.FileIndexFacade;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.Splitter;
 import com.intellij.openapi.util.Ref;
-import com.intellij.openapi.vcs.VcsDataKeys;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vcs.VcsNotifier;
 import com.intellij.openapi.vcs.changes.ChangeListManager;
@@ -534,8 +533,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
     return error.stream().collect(Collectors.joining("<br/>"));
   }
 
-  private static class GcpUntrackedFilesDialog extends SelectFilesDialog implements
-                                                                         TypeSafeDataProvider {
+  private static class GcpUntrackedFilesDialog extends SelectFilesDialog {
 
     private static final float SPLIT_PROPORTION = 0.7f;
 
@@ -577,13 +575,6 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
     @NotNull
     public String getCommitMessage() {
       return commitMessagePanel.getComment();
-    }
-
-    @Override
-    public void calcData(DataKey key, DataSink sink) {
-      if (key == VcsDataKeys.COMMIT_MESSAGE_CONTROL) {
-        sink.put(VcsDataKeys.COMMIT_MESSAGE_CONTROL, commitMessagePanel);
-      }
     }
 
     @Override

@@ -20,10 +20,10 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeReque
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.common.base.Strings
 import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog
-import com.google.gdt.eclipse.login.common.OAuthData
-import com.google.gdt.eclipse.login.common.OAuthDataStore
-import com.google.gdt.eclipse.login.common.UiFacade
-import com.google.gdt.eclipse.login.common.VerificationCodeHolder
+import com.google.gct.login.common.OAuthData
+import com.google.gct.login.common.OAuthDataStore
+import com.google.gct.login.common.UiFacade
+import com.google.gct.login.common.VerificationCodeHolder
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -258,7 +258,7 @@ class GoogleLoginImpl : GoogleLogin {
     }
 
   /**
-   * Returns the Client Info for Android Studio in a [com.google.gct.login.GoogleLogin.ClientInfo].
+   * Returns the Client Info for Android Studio in a [com.google.gct.login.GoogleLoginImpl.ClientInfo].
    */
   private fun getClientInfo(): ClientInfo {
     val id = LoginContext.getId()

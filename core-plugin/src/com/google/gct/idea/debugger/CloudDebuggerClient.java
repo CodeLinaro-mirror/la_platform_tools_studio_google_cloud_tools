@@ -26,7 +26,7 @@ import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.google.api.services.debugger.Debugger;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
-import com.google.gdt.eclipse.login.common.LoginListener;
+import com.google.gct.login.common.LoginListener;
 import com.intellij.openapi.diagnostic.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
