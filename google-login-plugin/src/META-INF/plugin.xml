@@ -46,4 +46,8 @@
     </extensionPoint>
   </extensionPoints>
 
+  <extensions defaultExtensionNs="com.google.gct.login">
+    <googleLoginListener implementation="com.google.gct.login.LoginState$Listener" />
+  </extensions>
+
 </idea-plugin>
