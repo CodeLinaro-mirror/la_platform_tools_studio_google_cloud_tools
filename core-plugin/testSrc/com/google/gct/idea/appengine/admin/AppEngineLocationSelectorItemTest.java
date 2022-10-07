@@ -22,15 +22,12 @@ import com.google.api.services.appengine.v1.model.Location;
 
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.runners.MockitoJUnitRunner;
 
 import java.util.HashMap;
 
 /**
  * Tests for {@link AppEngineLocationSelectorItem}.
  */
-@RunWith(MockitoJUnitRunner.class)
 public class AppEngineLocationSelectorItemTest {
 
   private Location location;
