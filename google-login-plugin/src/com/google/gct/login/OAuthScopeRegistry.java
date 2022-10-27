@@ -15,6 +15,7 @@
  */
 package com.google.gct.login;
 
+import java.util.Arrays;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
@@ -26,14 +27,25 @@ import java.util.TreeSet;
  */
 class OAuthScopeRegistry {
   private static final SortedSet<String> SCOPES;
+  private static final String[] DEFAULT_SCOPES = new String[]{
+    "https://www.googleapis.com/auth/userinfo#email",
+    "https://www.googleapis.com/auth/appengine.admin",
+    "https://www.googleapis.com/auth/cloud-platform",
+    "https://www.googleapis.com/auth/firebase",
+    "https://www.googleapis.com/auth/actions.builder",
+  };
+
+  // TODO(b/236141170): Remove properties once bug reporting completed
+  private static final String SCOPES_KEY = "studio.login.scopes.override";
 
   static {
-    SortedSet<String> scopes = new TreeSet<String>();
-    scopes.add("https://www.googleapis.com/auth/userinfo#email");
-    scopes.add("https://www.googleapis.com/auth/appengine.admin");
-    scopes.add("https://www.googleapis.com/auth/cloud-platform");
-    scopes.add("https://www.googleapis.com/auth/firebase");
-    scopes.add("https://www.googleapis.com/auth/actions.builder");
+    String[] array = DEFAULT_SCOPES;
+    String override = System.getProperty(SCOPES_KEY);
+    if (override != null) {
+      array = override.split(",");
+    }
+
+    SortedSet<String> scopes = new TreeSet<String>(Arrays.asList(array));
     SCOPES = Collections.unmodifiableSortedSet(scopes);
   }
 
