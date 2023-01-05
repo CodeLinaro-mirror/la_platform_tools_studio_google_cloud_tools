@@ -61,7 +61,7 @@
     <orderEntry type="module" module-name="analytics-tracker" />
     <orderEntry type="library" name="studio-plugin-Kotlin" level="project" />
     <orderEntry type="library" name="studio-plugin-Groovy" level="project" />
-    <orderEntry type="library" name="studio-plugin-git4idea" level="project" />
+    <orderEntry type="library" name="studio-plugin-vcs-git" level="project" />
     <orderEntry type="module" module-name="intellij.android.projectSystem.gradle" />
   </component>
 </module>
