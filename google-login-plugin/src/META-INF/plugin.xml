@@ -28,8 +28,9 @@
     <action id="GoogleLogin.LoginService"
             class="com.google.gct.login.ui.GoogleLoginAction"
             text="Google Login">
-      <add-to-group group-id="MainToolBar" anchor="last"  />
-      <add-to-group group-id="NavBarToolBar" anchor="last"  />
+      <add-to-group group-id="MainToolBar" anchor="last" />
+      <add-to-group group-id="MainToolbarRight" anchor="last" />
+      <add-to-group group-id="NavBarToolBar" anchor="last" />
     </action>
   </actions>
 
