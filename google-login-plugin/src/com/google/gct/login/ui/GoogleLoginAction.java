@@ -24,10 +24,12 @@ import com.intellij.openapi.actionSystem.RightAlignedToolbarAction;
 import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.ui.ExperimentalUI;
 import icons.GoogleLoginIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import jdk.jfr.Experimental;
 
 /**
  * Action to open the Google Login panel.
@@ -47,14 +49,16 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
     if (activeUser == null) {
       presentation.setText(SIGN_IN_MESSAGE);
-      presentation.setIcon(GoogleLoginIcons.DEFAULT_USER_AVATAR);
+      presentation.setIcon(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR);
     } else {
       presentation.setText(activeUser.getEmail());
       Image image = activeUser.getPicture();
       if (image == null) {
-        presentation.setIcon(GoogleLoginIcons.DEFAULT_USER_AVATAR);
+        presentation.setIcon(GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR);
       } else {
-        Image scaledImage = image.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
+        // TODO: Checking for ExperimentalUI.isNewUI() should be removed when the new UI becomes stable.
+        int size = ExperimentalUI.isNewUI() ? 20 : 16;
+        Image scaledImage = image.getScaledInstance(size, size, Image.SCALE_SMOOTH);
         presentation.setIcon(new ImageIcon(scaledImage));
       }
     }

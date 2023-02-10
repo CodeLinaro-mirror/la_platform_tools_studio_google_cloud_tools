@@ -38,6 +38,7 @@
     <applicationService
       serviceInterface="com.google.gct.login.GoogleLogin"
       serviceImplementation="com.google.gct.login.GoogleLoginImpl" />
+    <iconMapper mappingFile="GoogleLoginIntUiIconMappings.json"/>
   </extensions>
 
   <extensionPoints>
