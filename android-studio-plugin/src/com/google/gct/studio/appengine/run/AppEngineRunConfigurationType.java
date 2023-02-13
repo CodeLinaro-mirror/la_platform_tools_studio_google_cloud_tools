@@ -92,5 +92,10 @@ public class AppEngineRunConfigurationType implements ConfigurationType {
       }
     }
 
+    @Override
+    @NotNull
+    public String getId() {
+      return AppEngineRunConfiguration.NAME;
+    }
   }
 }
