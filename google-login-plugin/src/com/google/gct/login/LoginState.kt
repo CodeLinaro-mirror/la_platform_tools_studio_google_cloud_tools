@@ -21,12 +21,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Exposes a flow of Google login state for ease of use. */
 object LoginState {
   // this member is lazy on purpose, to avoid initializing GoogleLogin upon LoginState class load.
-  private val isLoggedIn: MutableStateFlow<Boolean> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-    MutableStateFlow(GoogleLogin.instance.isLoggedIn)
-  }
+  private val isLoggedIn: MutableStateFlow<Boolean> by
+    lazy(LazyThreadSafetyMode.PUBLICATION) { MutableStateFlow(GoogleLogin.instance.isLoggedIn) }
 
-  /**
-   */
+  /**  */
   val loggedIn: Flow<Boolean>
     get() = isLoggedIn
 
