@@ -16,22 +16,14 @@
 package com.google.gct.login;
 
 public class LoginContext {
-
-  private static final String DEFAULT_ID = "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com";
-  private static final String DEFAULT_INFO = "ejfLik02xkOoWwOOt13UN4oC";
-
-  // TODO(b/236141170): Remove properties once bug reporting completed
-  private static final String LOGIN_ID_KEY = "studio.login.id.override";
-  private static final String LOGIN_INFO_KEY = "studio.login.info.override";
-
   public LoginContext() {
   }
 
   public static String getId() {
-    return System.getProperty(LOGIN_ID_KEY, DEFAULT_ID);
+    return "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com";
   }
 
   public static String getInfo() {
-    return System.getProperty(LOGIN_INFO_KEY, DEFAULT_INFO);
+    return "ejfLik02xkOoWwOOt13UN4oC";
   }
 }

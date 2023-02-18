@@ -1,0 +1,8 @@
+{
+  "intui": {
+    "icons": {
+      "user-profile.svg": "icons/user-profile.svg",
+      "user-profile-active.svg": "icons/user-profile-active.svg"
+    }
+  }
+}
