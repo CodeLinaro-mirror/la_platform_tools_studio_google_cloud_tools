@@ -27,6 +27,9 @@ import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.invokeAndWaitIfNeeded
+import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProgressIndicator
@@ -38,6 +41,7 @@ import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
 import com.intellij.util.concurrency.AppExecutorUtil
+import com.intellij.util.ui.UIUtil
 import icons.GoogleLoginIcons
 import java.io.IOException
 
@@ -143,10 +147,12 @@ class GoogleLoginImpl : GoogleLogin {
     users.removeActiveUser()
     val state = createGoogleLoginState(false)
 
+    @Suppress("UnstableApiUsage")
+    val project = invokeAndWaitIfNeeded { currentProject }
     // We pass in the current project, which causes intelliJ to properly figure out the parent
     // window.
     // This keeps the cancel dialog on top and visible.
-    object : Task.Modal(currentProject, "Please sign in via the opened browser...", true) {
+    object : Task.Modal(project, "Please sign in via the opened browser...", true) {
         private var loggedIn = false
         override fun run(indicator: ProgressIndicator) {
           indicator.isIndeterminate = true
