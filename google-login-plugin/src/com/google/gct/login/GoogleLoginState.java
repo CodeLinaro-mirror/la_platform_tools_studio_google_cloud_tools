@@ -16,7 +16,6 @@
 package com.google.gct.login;
 
 import com.google.api.client.auth.oauth2.Credential;
-import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants;
@@ -257,67 +256,6 @@ public class GoogleLoginState {
   }
 
   /**
-   * Conducts a user interaction, which may involve both browsers and platform-specific UI widgets,
-   * if the user is not already signed in, to allow the user to attempt to sign in, and returns a
-   * result indicating whether the user is successfully signed in. (If the user is already signed in
-   * when this method is called, then the method immediately returns true, without conducting any
-   * user interaction.)
-   *
-   * <p>The caller may optionally specify a title to be displayed at the top of the interaction, if
-   * the platform supports it. This is for when the user is presented the login dialog from doing
-   * something other than logging in, such as accessing Google API services. It should say something
-   * like "Importing a project from Drive requires signing in."
-   *
-   * @param title
-   *     the title to be displayed at the top of the interaction if the platform supports it, or
-   *     {@code null} if no title is to be displayed
-   *
-   * @return true if the user signed in or is already signed in, false otherwise
-   */
-  public boolean logIn(@Nullable String title) {
-
-    if (isLoggedIn) {
-      return true;
-    }
-
-    GoogleAuthorizationCodeRequestUrl requestUrl =
-      new GoogleAuthorizationCodeRequestUrl(
-        clientId, OAUTH2_NATIVE_CALLBACK_URL, oAuthScopes);
-
-    connected = true;
-    String verificationCode =
-      uiFacade.obtainVerificationCodeFromUserInteraction(title, requestUrl);
-
-    if (verificationCode == null) {
-      return false;
-    }
-
-    GoogleAuthorizationCodeTokenRequest authRequest =
-      new GoogleAuthorizationCodeTokenRequest(
-        transport,
-        jsonFactory,
-        clientId,
-        clientSecret,
-        verificationCode,
-        OAUTH2_NATIVE_CALLBACK_URL);
-    GoogleTokenResponse authResponse;
-    try {
-      authResponse = authRequest.execute();
-    } catch (IOException e) {
-      uiFacade.showErrorDialog(
-        "Error while signing in",
-        "An error occurred while trying to sign in: " + e.getMessage()
-        + ". See the error log for more details.");
-      getLogger().warn(
-        "Could not sign in. Make sure that you entered the correct verification code.", e);
-      return false;
-    }
-    isLoggedIn = true;
-    updateUserCredentials(authResponse);
-    return true;
-  }
-
-  /**
    * Conducts a user interaction, which may involve a browser or platform-specific UI widgets,
    * if the user is not already signed in, to allow the user to attempt to sign in, and returns a
    * result indicating whether the user is successfully signed in. (If the user is already signed in
@@ -333,7 +271,7 @@ public class GoogleLoginState {
    *     {@code null} if no title is to be displayed
    * @return true if the user signed in or is already signed in, false otherwise
    */
-  public boolean logInWithLocalServer(@Nullable String title) {
+  public boolean logIn(@Nullable String title) {
 
     if (isLoggedIn) {
       return true;

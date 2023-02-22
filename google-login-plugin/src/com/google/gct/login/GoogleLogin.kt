@@ -27,9 +27,7 @@ import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
-import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProgressIndicator
@@ -41,7 +39,6 @@ import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
 import com.intellij.util.concurrency.AppExecutorUtil
-import com.intellij.util.ui.UIUtil
 import icons.GoogleLoginIcons
 import java.io.IOException
 
@@ -167,7 +164,7 @@ class GoogleLoginImpl : GoogleLogin {
               }
             }
           )
-          loggedIn = state != null && state.logInWithLocalServer(message)
+          loggedIn = state != null && state.logIn(message)
         }
 
         override fun onCancel() {
