@@ -302,7 +302,6 @@ class GoogleLoginImpl : GoogleLogin {
         try {
           serverReceiver.waitForCode()
         } catch (e: RequestCancelledException) {
-          GoogleLoginUtils.showErrorDialog("Login cancelled.", "Google Login")
           return null
         } catch (e: IOException) {
           logErrorAndDisplayDialog(title ?: "Google Login", e)
