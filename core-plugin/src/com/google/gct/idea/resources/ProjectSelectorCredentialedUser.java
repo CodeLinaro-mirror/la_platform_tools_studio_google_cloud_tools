@@ -16,7 +16,7 @@
 package com.google.gct.idea.resources;
 
 import com.intellij.ui.components.JBLabel;
-import com.intellij.util.containers.hash.HashMap;
+import java.util.HashMap;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
@@ -32,7 +32,7 @@ class ProjectSelectorCredentialedUser extends JPanel {
   private JLabel myName = new JBLabel();
   private JLabel myEmailLabel = new JBLabel();
   // We use an image cache because multiple image creates causes a performance hit.
-  private Map<Image, Icon> myImageCache = new HashMap<Image, Icon>();
+  private Map<Image, Icon> myImageCache = new HashMap<>();
 
   public ProjectSelectorCredentialedUser() {
     setLayout(new GridBagLayout());
