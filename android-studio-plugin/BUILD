@@ -23,7 +23,6 @@ iml_module(
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:samplesindex-v1-1.0-SNAPSHOT",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-source",
-        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-debugger",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//tools/studio/google/cloud/tools/core-plugin:google-cloud-tools-core-as[module]",
         "//tools/adt/idea/observable:intellij.android.observable[module]",

@@ -50,14 +50,6 @@
     </issue>
 
     <issue
-        id="UseValueOf"
-        message="Use `Integer.valueOf(EditorUtil.yPositionToLogicalLine(myEditor, e.getPoint()))` instead">
-        <location
-            file="src/com/google/gct/idea/debugger/CloudDebugProcessStateSerializer.java"
-            line="166"/>
-    </issue>
-
-    <issue
         id="ImplicitExecutor"
         message="Use `supplyAsync` overload with an explicit Executor instead. See `go/do-not-freeze`.">
         <location

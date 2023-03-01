@@ -27,7 +27,6 @@ iml_module(
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-cloudresourcemanager-v1beta1-rev12-1.21.0",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-appengine-v1-rev9-1.22.0",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",
-        "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-debugger",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
         "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
     ],
