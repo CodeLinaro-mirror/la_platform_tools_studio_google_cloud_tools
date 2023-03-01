@@ -29,5 +29,6 @@ iml_module(
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-source",
         "//tools/studio/google/cloud/tools/core-plugin/lib:google-api-services-debugger",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
+        "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
     ],
 )
