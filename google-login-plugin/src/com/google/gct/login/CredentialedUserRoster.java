@@ -88,7 +88,10 @@ public class CredentialedUserRoster {
       myActiveUser = myAllUsers.get(userEmail);
       myActiveUser.setActive(true);
       GoogleLoginPrefs.saveActiveUser(userEmail);
-      notifyLoginStatusChange();
+
+      if (myActiveUser.getGoogleLoginState() != null) {
+        notifyLoginStatusChange();
+      }
     }
   }
 

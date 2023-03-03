@@ -120,12 +120,14 @@ class GoogleLoginImpl : GoogleLogin {
   }
 
   /**
-   * Verifies whether there is an active user of not.
+   * Returns true if there is an active user with login credentials.
    *
-   * @return true if there is an active user, false otherwise.
+   * (TODO b/271283740) remove special handling for test users.
    */
   override val isLoggedIn: Boolean
-    get() = users.isActiveUserAvailable
+    get() =
+      users.activeUser?.googleLoginState?.isLoggedIn == true ||
+        System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(users.activeUser?.email) == true
 
   /** Returns a copy of the map of the current logged in users. */
   override val allUsers: Map<String, CredentialedUser>
@@ -144,8 +146,7 @@ class GoogleLoginImpl : GoogleLogin {
     users.removeActiveUser()
     val state = createGoogleLoginState(false)
 
-    @Suppress("UnstableApiUsage")
-    val project = invokeAndWaitIfNeeded { currentProject }
+    @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
     // We pass in the current project, which causes intelliJ to properly figure out the parent
     // window.
     // This keeps the cancel dialog on top and visible.

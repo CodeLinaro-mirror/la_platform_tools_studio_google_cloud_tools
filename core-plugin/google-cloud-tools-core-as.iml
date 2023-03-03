@@ -59,5 +59,6 @@
       </library>
     </orderEntry>
     <orderEntry type="module" module-name="google-login-as" />
+    <orderEntry type="library" scope="TEST" name="intellij-test-framework" level="project" />
   </component>
 </module>
