@@ -17,9 +17,8 @@ package com.google.gct.login;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.services.oauth2.model.Userinfoplus;
-import org.jetbrains.annotations.Nullable;
-
 import java.awt.Image;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Class that represents a single logged in user.
@@ -34,6 +33,7 @@ public class CredentialedUser {
 
   /**
    * Constructor. Should only be used as temporary place holder for user.
+   *
    * @param email Email address of user
    */
   protected CredentialedUser(String email) {
@@ -56,6 +56,7 @@ public class CredentialedUser {
 
   /**
    * Returns the email address of this user.
+   *
    * @return Email address of user.
    */
   public String getEmail() {
@@ -64,12 +65,14 @@ public class CredentialedUser {
 
   /**
    * Returns the credential of this user.
+   *
    * @return Credential of user.
    */
   public Credential getCredential() { return credential; }
 
   /**
    * Returns true if this user is the active user and false otherwise.
+   *
    * @return True if this user is active and false otherwise.
    */
   public boolean isActive() {
@@ -90,6 +93,7 @@ public class CredentialedUser {
 
   /**
    * Sets this user to active if <code>isActive</code> is true and false otherwise.
+   *
    * @param isActive True if this user should be set to active and false otherwise.
    */
   protected void setActive(boolean isActive) {
@@ -97,10 +101,11 @@ public class CredentialedUser {
   }
 
   private void initializeUserInfo(Userinfoplus userInfo, @Nullable IGoogleLoginCompletedCallback loginCompletedCallback) {
-    if(userInfo == null) {
+    if (userInfo == null) {
       name = null;
       image = null;
-    } else {
+    }
+    else {
       name = userInfo.getName();
 
       GoogleLoginUtils.provideUserPicture(userInfo, newImage -> {

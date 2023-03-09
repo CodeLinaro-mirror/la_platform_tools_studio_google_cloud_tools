@@ -25,11 +25,15 @@ import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.ui.ExperimentalUI;
+import com.intellij.ui.RoundedIcon;
+import com.intellij.ui.scale.JBUIScale;
+import com.intellij.util.ui.ImageUtil;
+import com.intellij.util.ui.JBImageIcon;
 import icons.GoogleLoginIcons;
-
-import javax.swing.*;
-import java.awt.*;
-import jdk.jfr.Experimental;
+import java.awt.Image;
+import java.util.Objects;
+import javax.swing.Icon;
+import javax.swing.JComponent;
 
 /**
  * Action to open the Google Login panel.
@@ -50,18 +54,27 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     if (activeUser == null) {
       presentation.setText(SIGN_IN_MESSAGE);
       presentation.setIcon(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR);
-    } else {
-      presentation.setText(activeUser.getEmail());
-      Image image = activeUser.getPicture();
-      if (image == null) {
-        presentation.setIcon(GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR);
-      } else {
-        // TODO: Checking for ExperimentalUI.isNewUI() should be removed when the new UI becomes stable.
-        int size = ExperimentalUI.isNewUI() ? 20 : 16;
-        Image scaledImage = image.getScaledInstance(size, size, Image.SCALE_SMOOTH);
-        presentation.setIcon(new ImageIcon(scaledImage));
-      }
     }
+    else {
+      presentation.setText(activeUser.getEmail());
+
+      // TODO: Checking for ExperimentalUI.isNewUI() should be removed when the new UI becomes stable.
+      var isNewUi = ExperimentalUI.isNewUI();
+      var iconSize = JBUIScale.scale(isNewUi ? 20 : 16);
+      var icon = getPictureIcon(activeUser.getPicture(), iconSize, isNewUi);
+      var safeIcon = Objects.requireNonNullElse(icon, GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR);
+      presentation.setIcon(safeIcon);
+    }
+  }
+
+  @SuppressWarnings("UnstableApiUsage")
+  private static Icon getPictureIcon(Image image, int size, boolean isNewUi) {
+    if (image == null) return null;
+
+    var scaledSize = JBUIScale.scale(size);
+    var scaledImage = ImageUtil.scaleImage(image, scaledSize, scaledSize);
+    var icon = new JBImageIcon(scaledImage);
+    return isNewUi ? new RoundedIcon(icon, 1.0) : icon;
   }
 
   /**
@@ -72,7 +85,7 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     ComponentPopupBuilder popupBuilder
       = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
     JBPopup popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup();
-    JComponent source = (JComponent) event.getInputEvent().getSource();
+    JComponent source = (JComponent)event.getInputEvent().getSource();
     popup.showUnderneathOf(source);
   }
 }
