@@ -21,13 +21,6 @@ jvm_import(
     visibility = ["//visibility:public"],
 )
 
-# managed by go/iml_to_build
-jvm_import(
-    name = "google-api-services-debugger",
-    jars = ["google-api-services-debugger.jar"],
-    visibility = ["//visibility:public"],
-)
-
 filegroup(
     name = "licenses",
     srcs = glob(["licenses/**"]),
