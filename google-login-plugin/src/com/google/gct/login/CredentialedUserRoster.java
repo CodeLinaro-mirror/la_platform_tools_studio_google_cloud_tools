@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link CredentialedUser} objects.
  */
 public class CredentialedUserRoster {
-  private final LinkedHashMap<String, CredentialedUser> myAllUsers = new LinkedHashMap<String, CredentialedUser>();
+  private final LinkedHashMap<String, CredentialedUser> myAllUsers = new LinkedHashMap<>();
   private final Collection<GoogleLoginListener> myListeners = Lists.newLinkedList();
   private CredentialedUser myActiveUser;
 
@@ -40,9 +40,7 @@ public class CredentialedUserRoster {
   @NotNull
   public LinkedHashMap<String, CredentialedUser> getAllUsers() {
     synchronized (this) {
-      LinkedHashMap<String, CredentialedUser> clone = new LinkedHashMap<String, CredentialedUser>();
-      clone.putAll(myAllUsers);
-      return clone;
+      return new LinkedHashMap<>(myAllUsers);
     }
   }
 
@@ -133,8 +131,6 @@ public class CredentialedUserRoster {
    * Adds a user to the list of current users. If the user already exists,
    * the user will be updated.
    * The <code>user</code> becomes the active user.
-   * @param user
-   * @return
    */
   public void addUser(CredentialedUser user) {
     synchronized (this) {

@@ -19,7 +19,6 @@ package com.google.gct.idea.git;
 import com.google.api.client.repackaged.com.google.common.base.Strings;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.idea.util.GctTracking;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.notification.NotificationListener.UrlOpeningListener;
 import com.intellij.openapi.diagnostic.Logger;
@@ -65,8 +64,6 @@ public class GcpCheckoutProvider implements CheckoutProvider {
 
   @Override
   public void doCheckout(@NotNull final Project project, @Nullable final Listener listener) {
-    UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.VCS, "checkout", null);
-
     BasicAction.saveAll();
     CloneCloudRepositoryDialog dialog = new CloneCloudRepositoryDialog(project);
     DialogManager.show(dialog);

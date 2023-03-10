@@ -22,5 +22,5 @@ public interface IGoogleLoginCompletedCallback {
   /**
    * Called when log in is complete.
    */
-  public void onLoginCompleted();
+  void onLoginCompleted();
 }

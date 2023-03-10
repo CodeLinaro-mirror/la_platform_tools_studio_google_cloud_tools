@@ -30,16 +30,16 @@ public class OAuthData {
   @Nullable private final String storedEmail;
   @Nullable private final String accessToken;
   @Nullable private final String refreshToken;
-  @Nullable private final long accessTokenExpiryTime;
+  private final long accessTokenExpiryTime;
   private final Set<String> storedScopes;
 
   public OAuthData(
       @Nullable String accessToken, @Nullable String refreshToken, @Nullable String storedEmail,
-      @Nullable Set<String> scopes, @Nullable long accessTokenExpiryTime) {
+      @Nullable Set<String> scopes, long accessTokenExpiryTime) {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
     this.storedEmail = storedEmail;
-    this.storedScopes = (scopes == null ? ImmutableSet.<String>of() : scopes);
+    this.storedScopes = (scopes == null ? ImmutableSet.of() : scopes);
     this.accessTokenExpiryTime = accessTokenExpiryTime;
   }
 
@@ -63,7 +63,6 @@ public class OAuthData {
     return refreshToken;
   }
 
-  @Nullable
   public long getAccessTokenExpiryTime() {
     return accessTokenExpiryTime;
   }

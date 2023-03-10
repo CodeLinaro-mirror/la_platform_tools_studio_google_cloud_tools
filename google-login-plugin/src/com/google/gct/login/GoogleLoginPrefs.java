@@ -22,6 +22,7 @@ import com.google.common.collect.Lists;
 import com.google.gct.login.common.OAuthData;
 
 import com.intellij.openapi.diagnostic.Logger;
+import java.util.Collections;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,8 +45,6 @@ public class GoogleLoginPrefs {
   private static final String PREFERENCES_PATH = "/com/google/gct/login";
   private static final String OAUTH_DATA_EMAIL_KEY = "credentials_email";
   private static final String OAUTH_DATA_REFRESH_TOKEN_KEY = "credentials_refresh_token";
-  private static final String ICON_ONLY_KEY = "icon_only";
-  private static final String LOGOUT_ON_EXIT_KEY = "logout_on_exit";
   private static final String OAUTH_SCOPES_KEY = "oauth_scopes";
   private static final String USERS = "all_users";
   private static final String ACTIVE_USER = "active_user";
@@ -87,7 +86,7 @@ public class GoogleLoginPrefs {
   public static OAuthData loadOAuthData() {
     String refreshToken = null;
     String storedEmail = null;
-    SortedSet<String> storedScopes = new TreeSet<String>();
+    SortedSet<String> storedScopes = new TreeSet<>();
 
     if (GoogleLogin.getInstance().getActiveUser() != null) {
       Preferences prefs = getPrefs();
@@ -97,9 +96,7 @@ public class GoogleLoginPrefs {
       String storedScopesString = prefs.get(getCustomUserKey(OAUTH_SCOPES_KEY), "");
 
       // Use a set to ensure uniqueness.
-      for (String scope : storedScopesString.split(DELIMITER)) {
-        storedScopes.add(scope);
-      }
+      Collections.addAll(storedScopes, storedScopesString.split(DELIMITER));
     }
 
     return new OAuthData(null, refreshToken, storedEmail, storedScopes, 0);
@@ -123,37 +120,6 @@ public class GoogleLoginPrefs {
   }
 
   /**
-   * Stores the specified preference of the active user to display only the icon in the login panel.
-   * @param logoutOnExit the preference of the active user to display only the icon in the
-   *                     login panel.
-   */
-  public static void saveIconOnlyPref(boolean logoutOnExit) {
-    Preferences prefs = getPrefs();
-    prefs.putBoolean(getCustomUserKey(ICON_ONLY_KEY), logoutOnExit);
-    flushPrefs(prefs);
-  }
-
-  /**
-   * Retrieves the persistently stored preference of the active user, if any, to
-   * logout on closing Android Studio.
-   * @return  the persistently stored preference of the active user, if any, to
-   * logout on closing Android Studio or false if preference does not exist.
-   */
-  public static boolean getLogoutOnExitPref() {
-    return getPrefs().getBoolean(getCustomUserKey(LOGOUT_ON_EXIT_KEY), false);
-  }
-
-  /**
-   * Stores the specified preference of the active user to logout on closing Android Studio.
-   * @param logoutOnExit the preference of the active user to logout on closing Android Studio.
-   */
-  public static void saveLogoutOnExitPref(boolean logoutOnExit) {
-    Preferences prefs = getPrefs();
-    prefs.putBoolean(getCustomUserKey(LOGOUT_ON_EXIT_KEY), logoutOnExit);
-    flushPrefs(prefs);
-  }
-
-  /**
    * Retrieves the persistently stored list of users.
    * @return the stored list of users.
    */
@@ -161,7 +127,7 @@ public class GoogleLoginPrefs {
   public static List<String> getStoredUsers() {
     Preferences prefs = getPrefs();
     String allUsersString = prefs.get(USERS, "");
-    List<String> allUsers = new ArrayList<String>();
+    List<String> allUsers = new ArrayList<>();
     if(allUsersString.isEmpty()) {
       return allUsers;
     }
@@ -258,7 +224,7 @@ public class GoogleLoginPrefs {
       return;
     }
 
-    List<String> allUsers = new ArrayList<String>();
+    List<String> allUsers = new ArrayList<>();
     Splitter splitter = Splitter.on(DELIMITER).omitEmptyStrings();
     for (String scope : splitter.split(allUsersString)) {
       allUsers.add(scope);
@@ -276,9 +242,7 @@ public class GoogleLoginPrefs {
   private static void removeUser(Preferences prefs, String user) {
     String allUsersString = prefs.get(USERS, "");
     List<String> allUsers = Lists.newArrayList();
-    for (String scope : allUsersString.split(DELIMITER)) {
-      allUsers.add(scope);
-    }
+    Collections.addAll(allUsers, allUsersString.split(DELIMITER));
 
     allUsers.remove(user);
     Joiner joiner = Joiner.on(DELIMITER);

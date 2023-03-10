@@ -100,7 +100,7 @@ class CancellableServerReceiver implements VerificationCodeReceiver {
   }
 
   @Override
-  public String waitForCode() throws IOException, RequestCancelledException {
+  public String waitForCode() throws IOException {
     lock.lock();
     try {
       while (code == null && error == null) {
@@ -155,12 +155,9 @@ class CancellableServerReceiver implements VerificationCodeReceiver {
   }
 
   private static int getUnusedPort() throws IOException {
-    Socket s = new Socket();
-    s.bind(null);
-    try {
+    try (Socket s = new Socket()) {
+      s.bind(null);
       return s.getLocalPort();
-    } finally {
-      s.close();
     }
   }
 
@@ -179,7 +176,7 @@ class CancellableServerReceiver implements VerificationCodeReceiver {
     /** Port to use or {@code -1} to select an unused port. */
     private int port = -1;
 
-    /** Builds the {@link LocalServerReceiver}. */
+    /** Builds the {@link CancellableServerReceiver}. */
     public CancellableServerReceiver build() {
       return new CancellableServerReceiver(host, port);
     }

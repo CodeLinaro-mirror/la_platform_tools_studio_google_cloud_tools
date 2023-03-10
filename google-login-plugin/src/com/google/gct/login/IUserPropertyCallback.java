@@ -19,5 +19,5 @@ package com.google.gct.login;
  * A common callback interface for getting user data.
  */
 public interface IUserPropertyCallback<T>{
-  public void setProperty(T t);
+  void setProperty(T t);
 }

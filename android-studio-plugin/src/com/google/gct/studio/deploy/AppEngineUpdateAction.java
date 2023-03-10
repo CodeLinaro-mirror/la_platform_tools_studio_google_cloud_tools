@@ -15,7 +15,6 @@
  */
 package com.google.gct.studio.deploy;
 
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioTracking;
 
 import com.intellij.openapi.actionSystem.AnAction;
@@ -31,7 +30,6 @@ public class AppEngineUpdateAction extends AnAction {
   public void actionPerformed(AnActionEvent e) {
     final Module selectedModule = LangDataKeys.MODULE.getData(e.getDataContext());
 
-    UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.DEPLOY, "show.dialog", null);
     AppEngineUpdateDialog.show(e.getProject(), selectedModule);
   }
 }

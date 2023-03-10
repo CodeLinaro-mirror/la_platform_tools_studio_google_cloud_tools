@@ -28,7 +28,7 @@ class OAuthScopeRegistry {
   private static final SortedSet<String> SCOPES;
 
   static {
-    SortedSet<String> scopes = new TreeSet<String>();
+    SortedSet<String> scopes = new TreeSet<>();
     scopes.add("https://www.googleapis.com/auth/userinfo#email");
     scopes.add("https://www.googleapis.com/auth/appengine.admin");
     scopes.add("https://www.googleapis.com/auth/cloud-platform");

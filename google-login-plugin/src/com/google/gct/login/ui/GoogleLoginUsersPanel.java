@@ -23,8 +23,6 @@ import com.intellij.ui.components.JBScrollPane;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
@@ -52,9 +50,9 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
   private static final String SIGN_OUT = "Sign Out";
   private static final int MAX_VISIBLE_ROW_COUNT = 3;
 
-  private JBList myList;
+  private final JBList myList;
   private DefaultListModel myListModel;
-  private JButton mySignOutButton;
+  private final JButton mySignOutButton;
   private boolean myValueChanged;
   private boolean myIgnoreSelection;
 
@@ -80,7 +78,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
           return superPreferredSize;
         } else {
           // if there is an active user in the visible area
-          int usersToShow = numUsers > MAX_VISIBLE_ROW_COUNT ? MAX_VISIBLE_ROW_COUNT : numUsers;
+          int usersToShow = Math.min(numUsers, MAX_VISIBLE_ROW_COUNT);
           int scrollHeight = ((usersToShow - 1) *  usersListCellRenderer.getMainPanelHeight())
             + usersListCellRenderer.getActivePanelHeight();
           return new Dimension((int)superPreferredSize.getWidth(), scrollHeight);
@@ -170,20 +168,10 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
 
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        GoogleLogin.getInstance().logIn();
-      }
-    });
+    addAccountButton.addActionListener(e -> GoogleLogin.getInstance().logIn());
 
     mySignOutButton = new JButton(SIGN_OUT);
-    mySignOutButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        GoogleLogin.getInstance().logOut();
-      }
-    });
+    mySignOutButton.addActionListener(e -> GoogleLogin.getInstance().logOut());
 
     if (myList.isSelectionEmpty()) {
       mySignOutButton.setEnabled(false);
@@ -260,7 +248,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
       }
     }
 
-    if(myListModel.getSize() == 0) {
+    if (myListModel.getSize() == 0) {
       // Add no user panel
       myListModel.addElement(NoUsersListItem.INSTANCE);
     } else if ((activeUserIndex != 0) && (activeUserIndex < myListModel.getSize())) {
@@ -290,8 +278,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
   }
 
   private boolean isActiveUserInVisibleArea() {
-    int max = myListModel.getSize() < MAX_VISIBLE_ROW_COUNT ?
-      myListModel.getSize() : MAX_VISIBLE_ROW_COUNT;
+    int max = Math.min(myListModel.getSize(), MAX_VISIBLE_ROW_COUNT);
 
     for(int i = 0; i < max; i++){
       if(((UsersListItem)myListModel.get(i)).isActiveUser()) {

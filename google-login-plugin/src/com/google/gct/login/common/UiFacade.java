@@ -15,7 +15,6 @@
  */
 package com.google.gct.login.common;
 
-import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl;
 import javax.annotation.Nullable;
 
 /**
@@ -23,24 +22,7 @@ import javax.annotation.Nullable;
  * that are part of the login and logout processes.
  */
 public interface UiFacade {
-  
-  /**
-   * Initiates a browser-based user-facing interaction with the OAuth server that culminates in the
-   * delivery of an OAuth verification code from the OAuth server, and returns that code. An
-   * implementation of this method may obtain its return value, for example, directly from the
-   * browser, or from a widget into which the user is asked to copy and paste a verification code
-   * displayed by the browser.
-   *  
-   * @param title a title for the widget containing the browser display
-   * @param authCodeRequestUrl
-   *     a {@link GoogleAuthorizationCodeRequestUrl} representing the HTTP request issued to
-   *     initiate the interaction
-   * @return the verification code
-   */
-  @Nullable
-  String obtainVerificationCodeFromUserInteraction(
-      String title, GoogleAuthorizationCodeRequestUrl authCodeRequestUrl);
-  
+
   /**
    * Initiates a browser-based user-facing interaction with the OAuth server that culminates in the
    * delivery of an OAuth verification code from the OAuth server, and returns that code. An
