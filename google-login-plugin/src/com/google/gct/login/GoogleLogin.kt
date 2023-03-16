@@ -16,14 +16,11 @@
 package com.google.gct.login
 
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
-import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
-import com.google.common.base.Strings
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
 import com.google.gct.login.common.UiFacade
 import com.google.gct.login.common.VerificationCodeHolder
-import com.google.gct.login.ui.GoogleLoginCopyAndPasteDialog
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -34,7 +31,6 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
@@ -260,17 +256,6 @@ class GoogleLoginImpl : GoogleLogin {
   /** An implementation of [UiFacade] using Swing dialogs and external browsers. */
   private class AndroidUiFacade(private val clientId: String) : UiFacade {
     @Volatile private var receiver: CancellableServerReceiver? = null
-
-    override fun obtainVerificationCodeFromUserInteraction(
-      title: String,
-      authCodeRequestUrl: GoogleAuthorizationCodeRequestUrl
-    ): String? {
-      val dialog = GoogleLoginCopyAndPasteDialog(authCodeRequestUrl, "Google Login")
-      dialog.show()
-      return if (dialog.exitCode == DialogWrapper.CANCEL_EXIT_CODE) {
-        null
-      } else Strings.emptyToNull(dialog.verificationCode)
-    }
 
     fun stop() {
       val localreceiver = receiver

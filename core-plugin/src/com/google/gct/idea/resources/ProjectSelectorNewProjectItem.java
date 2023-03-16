@@ -15,19 +15,21 @@
  */
 package com.google.gct.idea.resources;
 
-import com.google.gct.login.stats.UsageTrackerService;
-import com.google.gct.idea.util.GctTracking;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.util.ui.JBUI;
-import org.jetbrains.annotations.NotNull;
-
-import javax.swing.*;
-import javax.swing.event.MouseInputListener;
-import javax.swing.tree.TreeModel;
-import java.awt.*;
+import java.awt.Cursor;
+import java.awt.FlowLayout;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTree;
+import javax.swing.SwingConstants;
+import javax.swing.event.MouseInputListener;
+import javax.swing.tree.TreeModel;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * UI for the "click here to add a project" node.
@@ -79,8 +81,6 @@ class ProjectSelectorNewProjectItem extends JPanel implements MouseListener, Mou
         ((ProjectSelector.SelectorTreeModel)model).setModelNeedsRefresh(true);
       }
       BrowserUtil.browse("https://console.developers.google.com/project");
-      UsageTrackerService.getInstance().trackEvent(GctTracking.CATEGORY, GctTracking.PROJECT_SELECTION,
-          "create.new.project", null);
     }
   }
 

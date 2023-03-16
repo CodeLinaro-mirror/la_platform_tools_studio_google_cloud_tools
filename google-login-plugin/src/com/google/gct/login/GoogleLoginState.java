@@ -18,7 +18,6 @@ package com.google.gct.login;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
-import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.GenericUrl;
@@ -40,22 +39,15 @@ import com.google.gson.Gson;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Type;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.GregorianCalendar;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.SortedSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Shaded from {@link com.google.gct.login.common.GoogleLoginState} to update login
- * endpoint.
- *
  * Provides methods for logging into and out of Google services via OAuth 2.0, and for fetching
  * credentials while a user is logged in.
  *
@@ -67,16 +59,15 @@ import org.jetbrains.annotations.Nullable;
 public class GoogleLoginState {
 
   private static final String GET_EMAIL_URL = "https://openidconnect.googleapis.com/v1/userinfo";
-  private static final String OAUTH2_NATIVE_CALLBACK_URL = GoogleOAuthConstants.OOB_REDIRECT_URI;
 
   private static final JsonFactory jsonFactory = new JacksonFactory();
   private static final HttpTransport transport = new NetHttpTransport();
 
-  private String clientId;
-  private String clientSecret;
-  private SortedSet<String> oAuthScopes;
-  private OAuthDataStore authDataStore;
-  private UiFacade uiFacade;
+  private final String clientId;
+  private final String clientSecret;
+  private final SortedSet<String> oAuthScopes;
+  private final OAuthDataStore authDataStore;
+  private final UiFacade uiFacade;
 
   private Credential oAuth2Credential;
   private String accessToken;
@@ -86,7 +77,7 @@ public class GoogleLoginState {
   private String email;
   private boolean connected; // whether we connected to the internet
 
-  private Collection<LoginListener> listeners;
+  private final Collection<LoginListener> listeners;
 
   /**
    * Construct a new platform-specific {@code GoogleLoginState} for a specified client application
@@ -215,7 +206,7 @@ public class GoogleLoginState {
       accessToken = authResponse.getAccessToken();
       oAuth2Credential.setAccessToken(accessToken);
       accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
-                              + authResponse.getExpiresInSeconds().longValue();
+                              + authResponse.getExpiresInSeconds();
     } catch (IOException e) {
       getLogger().warn("Could not obtain an OAuth2 access token.", e);
       throw e;
@@ -309,16 +300,6 @@ public class GoogleLoginState {
   }
 
   /**
-   * Logs the user out. Pops up a question dialog asking if the user really
-   * wants to quit.
-   *
-   * @return true if the user logged out, false otherwise
-   */
-  public boolean logOut() {
-    return logOut(true);
-  }
-
-  /**
    * Logs the user out.
    *
    * @param showPrompt if true, opens a prompt asking if the user really wants
@@ -327,7 +308,26 @@ public class GoogleLoginState {
    *         if the user chose not to log out
    */
   public boolean logOut(boolean showPrompt) {
-    return logOut(showPrompt, true);
+    if (!isLoggedIn) {
+      return true;
+    }
+
+    boolean logOut = true;
+    if (showPrompt) {
+      logOut = uiFacade.askYesOrNo("Sign out?", "Are you sure you want to sign out?");
+    }
+
+    if (logOut) {
+      email = "";
+      isLoggedIn = false;
+
+      authDataStore.clearStoredOAuthData();
+
+      notifyLoginStatusChange(false);
+      uiFacade.notifyStatusIndicator();
+      return true;
+    }
+    return false;
   }
 
   public Credential makeCredential() {
@@ -342,28 +342,12 @@ public class GoogleLoginState {
     return cred;
   }
 
-  /**
-   * Performs the firing of listeners and the updates to the UI that are normally performed as part
-   * of a log in or log out, and retrieves any persistently stored credentials upon log in, but does
-   * not actually interact with an OAuth server. This method is provided for use in tests.
-   *
-   * @param login
-   *     {@code true} if a log in is to be simulated, {@code false} if a log out is to be simulated
-   */
-  public void simulateLoginStatusChange(boolean login) {
-    if (login) {
-      retrieveSavedCredentials();
-    }
-    notifyLoginStatusChange(login);
-    uiFacade.notifyStatusIndicator();
-  }
-
   private void updateUserCredentials(GoogleTokenResponse tokenResponse) {
     refreshToken = tokenResponse.getRefreshToken();
     accessToken = tokenResponse.getAccessToken();
     oAuth2Credential = makeCredential();
     accessTokenExpiryTime = System.currentTimeMillis() / 1000
-                            + tokenResponse.getExpiresInSeconds().longValue();
+                            + tokenResponse.getExpiresInSeconds();
     email = queryEmail();
     saveCredentials();
     uiFacade.notifyStatusIndicator();
@@ -410,30 +394,6 @@ public class GoogleLoginState {
     return true;
   }
 
-  private boolean logOut(boolean showPrompt, boolean doRevoke) {
-
-    if (!isLoggedIn) {
-      return true;
-    }
-
-    boolean logOut = true;
-    if (showPrompt) {
-      logOut = uiFacade.askYesOrNo("Sign out?", "Are you sure you want to sign out?");
-    }
-
-    if (logOut) {
-      email = "";
-      isLoggedIn = false;
-
-      authDataStore.clearStoredOAuthData();
-
-      notifyLoginStatusChange(false);
-      uiFacade.notifyStatusIndicator();
-      return true;
-    }
-    return false;
-  }
-
   private void notifyLoginStatusChange(boolean login) {
     synchronized(listeners) {
       for (LoginListener listener : listeners) {
@@ -449,17 +409,10 @@ public class GoogleLoginState {
   private String queryEmail() {
     String url = GET_EMAIL_URL;
 
-    HttpResponse resp = null;
+    HttpResponse resp;
     try {
       HttpRequest get = createRequestFactory(null).buildGetRequest(new GenericUrl(url));
       resp = get.execute();
-      // TODO(nhcohen): Upgrade to Java 7 after moving to separate project:
-      /*try (Scanner scan = new Scanner(resp.getContent())) {
-        String respStr = "";
-        while (scan.hasNext()) {
-          respStr += scan.nextLine();
-        }
-      }*/
       Type responseData = new TypeToken<LoginResponseHolder>() {}.getType();
       LoginResponseHolder loginResponseHolder =
         new Gson()
@@ -485,36 +438,6 @@ public class GoogleLoginState {
     return Logger.getInstance(GoogleLoginState.class);
   }
 
-  /**
-   * Takes a string that looks like "param1=val1&param2=val2&param3=val3" and
-   * puts the key-value pairs into a map. The string is assumed to be UTF-8
-   * encoded. If the string has a '?' character, then only the characters after
-   * the question mark are considered.
-   *
-   * @param params The parameter string.
-   * @return A map with the key value pairs
-   * @throws UnsupportedEncodingException if UTF-8 encoding is not supported
-   */
-  private static Map<String, String> parseUrlParameters(String params)
-    throws UnsupportedEncodingException {
-    Map<String, String> paramMap = new HashMap<String, String>();
-
-    int qMark = params.indexOf('?');
-    if (qMark > -1) {
-      params = params.substring(qMark + 1);
-    }
-
-    String[] paramArr = params.split("&");
-    for (String s : paramArr) {
-      String[] keyVal = s.split("=");
-      if (keyVal.length == 2) {
-        paramMap.put(URLDecoder.decode(keyVal[0], "UTF-8"), URLDecoder.decode(
-          keyVal[1], "UTF-8"));
-      }
-    }
-    return paramMap;
-  }
-
   private void saveCredentials() {
     if (!isLoggedIn) {
       authDataStore.clearStoredOAuthData();
@@ -526,6 +449,7 @@ public class GoogleLoginState {
     }
   }
 
+  @SuppressWarnings("unused")
   private static class LoginResponseHolder {
     private String sub;
     private String picture;

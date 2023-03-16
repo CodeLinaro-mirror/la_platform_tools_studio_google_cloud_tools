@@ -18,13 +18,10 @@ package com.google.gct.studio.deploy;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.services.appengine.v1.model.Location;
-
 import com.google.gct.idea.appengine.admin.AppEngineAdminService;
 import com.google.gct.idea.appengine.admin.AppEngineLocationSelectorItem;
 import com.google.gct.idea.appengine.admin.GoogleApiException;
 import com.google.gct.idea.ui.BrowserOpeningHyperLinkListener;
-import com.google.gct.idea.util.GctTracking;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
@@ -32,19 +29,16 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.ui.JBColor;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.awt.Component;
 import java.awt.event.ItemEvent;
 import java.io.IOException;
 import java.util.List;
-
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JTextPane;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Dialog that allows creation of an App Engine Application. Instances of this class are scoped to a
@@ -109,9 +103,6 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
     disable();
 
     try {
-      UsageTrackerService.getInstance()
-        .trackEvent(GctTracking.CATEGORY, GctTracking.APP_ENGINE, GctTracking.APP_ENGINE_APPLICATION_CREATE, null);
-
       // attempt to create the application, and close the dialog if successful
       ProgressManager.getInstance().runProcessWithProgressSynchronously(() ->
                                                                           AppEngineAdminService.getInstance().createApplication(
@@ -121,30 +112,20 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
                                                                         true /* cancellable */,
                                                                         ProjectManager.getInstance().getDefaultProject());
 
-      UsageTrackerService.getInstance()
-        .trackEvent(GctTracking.CATEGORY, GctTracking.APP_ENGINE, GctTracking.APP_ENGINE_APPLICATION_CREATE_SUCCESS, null);
       close(OK_EXIT_CODE);
 
     } catch (IOException e) {
-      trackApplicationCreateFailure();
       setStatusMessage(GctStudioBundle.message("appengine.application.create.error.transient"), true);
 
     } catch (GoogleApiException e) {
-      trackApplicationCreateFailure();
       setStatusMessage(e.getMessage(), true);
 
     } catch (Exception e) {
-      trackApplicationCreateFailure();
       throw new RuntimeException(e);
 
     } finally {
       enable();
     }
-  }
-
-  private void trackApplicationCreateFailure() {
-    UsageTrackerService.getInstance()
-      .trackEvent(GctTracking.CATEGORY, GctTracking.APP_ENGINE, GctTracking.APP_ENGINE_APPLICATION_CREATE_FAIL, null);
   }
 
   private void setStatusMessageAsync(final String message, final boolean isError) {

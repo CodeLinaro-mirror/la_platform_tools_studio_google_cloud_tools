@@ -15,14 +15,15 @@
  */
 package com.google.gct.login.ui;
 
-import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
 import com.intellij.ui.components.JBScrollPane;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.util.Map;
+import java.awt.BorderLayout;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
 /**
  * An empty Google Login Panel that displays an option to log in at the bottom.
@@ -30,20 +31,15 @@ import java.util.Map;
 public class GoogleLoginEmptyPanel extends JPanel {
   private static final String ADD_ACCOUNT = "Add Account";
   private static final String SIGN_IN = "Sign In";
-  private JBScrollPane myContentScrollPane;
-  private JPanel myBottomPane;
+  private final JBScrollPane myContentScrollPane;
+  private final JPanel myBottomPane;
 
   public GoogleLoginEmptyPanel() {
     super(new BorderLayout());
 
     myContentScrollPane = new JBScrollPane();
     JButton addAccountButton = new JButton(needsToSignIn() ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        doLogin();
-      }
-    });
+    addAccountButton.addActionListener(e -> doLogin());
     addAccountButton.setHorizontalAlignment(SwingConstants.LEFT);
 
     //Create a panel to hold the buttons
@@ -61,8 +57,7 @@ public class GoogleLoginEmptyPanel extends JPanel {
   }
 
   private static boolean needsToSignIn() {
-    Map<String, CredentialedUser> users = GoogleLogin.getInstance().getAllUsers();
-    return users == null || users.isEmpty();
+    return GoogleLogin.getInstance().getAllUsers().isEmpty();
   }
 
   protected void doLogin() {

@@ -22,9 +22,7 @@ import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
-import com.google.gct.studio.util.GctStudioTracking;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.diagnostic.Logger;
@@ -80,8 +78,6 @@ public class SampleImportAction extends AnAction {
       Messages.showErrorDialog(GctStudioBundle.message("sample.index.download.failed"), GctStudioBundle.message("sample.import.error.title"));
       return;
     }
-
-    UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.SAMPLES, "browse", null);
 
     if (!AndroidSdkUtils.isAndroidSdkAvailable()) {
       String title = "SDK problem";

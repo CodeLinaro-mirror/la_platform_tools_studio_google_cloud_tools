@@ -15,10 +15,13 @@
  */
 package com.google.gct.studio.appengine.gradle.service;
 
+import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineGradleFacet;
+import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineRunConfiguration;
+import static com.intellij.openapi.ui.MessageType.ERROR;
+import static com.intellij.openapi.util.text.StringUtil.isNotEmpty;
+
 import com.google.common.collect.Maps;
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.appengine.gradle.project.IdeaAppEngineProject;
-import com.google.gct.studio.util.GctStudioTracking;
 import com.intellij.notification.NotificationGroup;
 import com.intellij.openapi.application.RunResult;
 import com.intellij.openapi.command.WriteCommandAction;
@@ -32,16 +35,10 @@ import com.intellij.openapi.externalSystem.service.project.manage.AbstractProjec
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.MessageType;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Collection;
 import java.util.Map;
-
-import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineGradleFacet;
-import static com.google.gct.studio.appengine.gradle.service.AppEngineGradleProjectSetup.addAppEngineRunConfiguration;
-import static com.intellij.openapi.ui.MessageType.ERROR;
-import static com.intellij.openapi.util.text.StringUtil.isNotEmpty;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Add necessary configuration information to an appengine modules identified by
@@ -83,7 +80,6 @@ public class AppEngineGradleProjectDataService extends AbstractProjectDataServic
           if (importModulesMap.containsKey(module.getName())) {
             addAppEngineGradleFacet(importModulesMap.get(module.getName()), module, modelsProvider);
             addAppEngineRunConfiguration(module);
-            UsageTrackerService.getInstance().trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.GRADLE_IMPORT, null, null);
           }
         }
       }

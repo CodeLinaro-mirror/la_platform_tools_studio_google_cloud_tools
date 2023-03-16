@@ -18,11 +18,7 @@ package com.google.gct.studio.appengine.run;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
 import com.google.gct.studio.appengine.sdk.AppEngineSdk;
-
-import com.google.gct.login.stats.UsageTrackerService;
 import com.google.gct.studio.util.GctStudioBundle;
-import com.google.gct.studio.util.GctStudioTracking;
-
 import com.intellij.execution.ExecutionException;
 import com.intellij.execution.Executor;
 import com.intellij.execution.ExternalizablePath;
@@ -48,14 +44,11 @@ import com.intellij.openapi.util.JDOMExternalizer;
 import com.intellij.openapi.util.WriteExternalException;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.util.PathsList;
-
-import org.jdom.Element;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Arrays;
 import java.util.Collection;
+import org.jdom.Element;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /** A run configuration for App Engine modules, calls DevAppServerMain directly from the sdk bypassing KickStart*/
 public class AppEngineRunConfiguration extends ModuleBasedConfiguration<JavaRunConfigurationModule, Element> {
@@ -305,8 +298,6 @@ public class AppEngineRunConfiguration extends ModuleBasedConfiguration<JavaRunC
       //TODO : allow selectable alternate jre
       params.setJdk(JavaParameters.getValidJdkToRunModule(appEngineModule, false));
 
-      UsageTrackerService.getInstance()
-        .trackEvent(GctStudioTracking.CATEGORY, GctStudioTracking.RUN, configuration.isSyncWithGradle() ? "sync" : "custom", null);
       return params;
     }
   }
