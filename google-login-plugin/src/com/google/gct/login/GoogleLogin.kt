@@ -22,6 +22,7 @@ import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
 import com.google.gct.login.common.UiFacade
 import com.google.gct.login.common.VerificationCodeHolder
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -124,7 +125,12 @@ class GoogleLoginImpl : GoogleLogin {
         LOG.info("Added fake Google user: $user")
         users.addUser(CredentialedUser(user))
       }
-        ?: run { dataStore.initializeUsers() }
+        ?: run {
+          dataStore.initializeUsers()
+          if (isLoggedIn) {
+            GoogleLoginState.trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+          }
+        }
     }
   }
 
@@ -235,7 +241,8 @@ class GoogleLoginImpl : GoogleLogin {
         clientInfo.info,
         OAuthScopeRegistry.getScopes(),
         AndroidPreferencesOAuthDataStore(),
-        uiFacade
+        uiFacade,
+        !initializingUsers   // Don't track login changes if the users are being initialized.
       )
     return if (initializingUsers && !state.isLoggedIn) {
       // Logs user out if oauth scope for active user's credentials

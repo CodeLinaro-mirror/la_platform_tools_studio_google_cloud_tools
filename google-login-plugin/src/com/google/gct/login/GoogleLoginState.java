@@ -15,6 +15,7 @@
  */
 package com.google.gct.login;
 
+import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
@@ -36,6 +37,8 @@ import com.google.gct.login.common.OAuthDataStore;
 import com.google.gct.login.common.UiFacade;
 import com.google.gct.login.common.VerificationCodeHolder;
 import com.google.gson.Gson;
+import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -44,8 +47,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.GregorianCalendar;
 import java.util.SortedSet;
+import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.VisibleForTesting;
 
 /**
  * Provides methods for logging into and out of Google services via OAuth 2.0, and for fetching
@@ -76,8 +81,24 @@ public class GoogleLoginState {
   private boolean isLoggedIn;
   private String email;
   private boolean connected; // whether we connected to the internet
+  private final Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory;
 
   private final Collection<LoginListener> listeners;
+
+  /**
+   * Logs the login state change event
+   * @param eventKind - GoogleLoginPluginEvent.EventKind that is to be logged
+   */
+  static void trackEvent(GoogleLoginPluginEvent.EventKind eventKind) {
+    UsageTracker.log(
+      AndroidStudioEvent.newBuilder()
+        .setKind(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
+        .setGoogleLoginEvent(
+          GoogleLoginPluginEvent.newBuilder().setEvent(eventKind).build()
+        )
+    );
+  }
+
 
   /**
    * Construct a new platform-specific {@code GoogleLoginState} for a specified client application
@@ -92,7 +113,26 @@ public class GoogleLoginState {
    */
   public GoogleLoginState(
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade) {
+    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin) {
+    this(clientId, clientSecret, oAuthScopes,
+      authDataStore, uiFacade, trackLogin,
+      (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
+        transport,
+        jsonFactory,
+        clientId,
+        clientSecret,
+        verificationCodeHolder.getVerificationCode(),
+        verificationCodeHolder.getRedirectUrl()
+      )
+    );
+  }
+
+  @VisibleForTesting
+  public GoogleLoginState(
+    String clientId, String clientSecret, SortedSet<String> oAuthScopes,
+    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin,
+    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
+  ) {
     this.clientId = clientId;
     this.clientSecret = clientSecret;
     this.oAuthScopes = oAuthScopes;
@@ -101,10 +141,11 @@ public class GoogleLoginState {
 
     this.isLoggedIn = false;
     this.email = "";
+    this.authCodeTokenRequestFactory = authCodeTokenRequestFactory;
     connected = true; // assume we're connected until checkCredentials is called
 
     listeners = Lists.newLinkedList();
-    retrieveSavedCredentials();
+    retrieveSavedCredentials(trackLogin);
   }
 
   /**
@@ -272,14 +313,7 @@ public class GoogleLoginState {
       return false;
     }
 
-    GoogleAuthorizationCodeTokenRequest authRequest =
-      new GoogleAuthorizationCodeTokenRequest(
-        transport,
-        jsonFactory,
-        clientId,
-        clientSecret,
-        verificationCodeHolder.getVerificationCode(),
-        verificationCodeHolder.getRedirectUrl());
+    GoogleAuthorizationCodeTokenRequest authRequest = authCodeTokenRequestFactory.apply(verificationCodeHolder);
     GoogleTokenResponse authResponse;
     try {
       authResponse = authRequest.execute();
@@ -291,6 +325,7 @@ public class GoogleLoginState {
       return false;
     }
     isLoggedIn = true;
+    trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
     updateUserCredentials(authResponse);
     return true;
   }
@@ -316,7 +351,7 @@ public class GoogleLoginState {
     if (logOut) {
       email = "";
       isLoggedIn = false;
-
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
       authDataStore.clearStoredOAuthData();
 
       notifyLoginStatusChange(false);
@@ -344,13 +379,13 @@ public class GoogleLoginState {
     oAuth2Credential = makeCredential();
     accessTokenExpiryTime = System.currentTimeMillis() / 1000
                             + tokenResponse.getExpiresInSeconds();
-    email = queryEmail();
+    email = queryEmail(createRequestFactory(null));
     saveCredentials();
     uiFacade.notifyStatusIndicator();
     notifyLoginStatusChange(true);
   }
 
-  private void retrieveSavedCredentials() {
+  private void retrieveSavedCredentials(boolean trackLogin) {
 
     OAuthData savedAuthState = authDataStore.loadOAuthData();
 
@@ -368,6 +403,9 @@ public class GoogleLoginState {
     this.email = savedAuthState.getStoredEmail();
 
     isLoggedIn = true;
+    if (trackLogin) {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
+    }
 
     if (!oAuthScopes.equals(savedAuthState.getStoredScopes())) {
       getLogger().warn(
@@ -402,12 +440,13 @@ public class GoogleLoginState {
     }
   }
 
-  private String queryEmail() {
+  @VisibleForTesting
+  protected static String queryEmail(HttpRequestFactory requestFactory) {
     String url = GET_EMAIL_URL;
 
     HttpResponse resp;
     try {
-      HttpRequest get = createRequestFactory(null).buildGetRequest(new GenericUrl(url));
+      HttpRequest get = requestFactory.buildGetRequest(new GenericUrl(url));
       resp = get.execute();
       Type responseData = new TypeToken<LoginResponseHolder>() {}.getType();
       LoginResponseHolder loginResponseHolder =
