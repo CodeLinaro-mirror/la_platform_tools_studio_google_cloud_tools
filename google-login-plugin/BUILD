@@ -26,5 +26,7 @@ iml_module(
         "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
         "//prebuilts/tools/common/m2:jsr305-2.0.1",
         "//tools/adt/idea/.idea/libraries:oauth2",
+        "//tools/base/flags:studio.android.sdktools.flags[module]",
+        "//tools/adt/idea/android-common:intellij.android.common[module]",
     ],
 )

@@ -15,6 +15,7 @@
  */
 package com.google.gct.login;
 
+import com.android.tools.idea.flags.StudioFlags;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
@@ -34,6 +35,9 @@ class OAuthScopeRegistry {
     scopes.add("https://www.googleapis.com/auth/cloud-platform");
     scopes.add("https://www.googleapis.com/auth/firebase");
     scopes.add("https://www.googleapis.com/auth/actions.builder");
+    if (StudioFlags.PLAY_VITALS_ENABLED.get()) {
+      scopes.add("https://www.googleapis.com/auth/playdeveloperreporting");
+    }
     SCOPES = Collections.unmodifiableSortedSet(scopes);
   }
 
