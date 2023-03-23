@@ -13,7 +13,7 @@
   <depends>com.intellij.modules.vcs</depends>
   <depends>com.intellij.modules.xml</depends>
   <depends>org.jetbrains.plugins.gradle</depends>
-  <depends>com.google.gct.login</depends>
+  <depends>org.jetbrains.android</depends>
   <depends>Git4Idea</depends>
 
   <extensions defaultExtensionNs="com.intellij">

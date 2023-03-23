@@ -14,16 +14,6 @@
   ~ limitations under the License.
   -->
 <idea-plugin>
-  <id>com.google.gct.login</id>
-  <name>Google Login</name>
-  <version>1.0</version>
-  <vendor>Google</vendor>
-
-  <description>Provides Google authentication support.</description>
-
-  <!-- please see http://confluence.jetbrains.net/display/IDEADEV/Build+Number+Ranges for description -->
-  <idea-version since-build="107.105"/>
-
   <actions>
     <action id="GoogleLogin.LoginService"
             class="com.google.gct.login.ui.GoogleLoginAction"
@@ -42,7 +32,7 @@
   </extensions>
 
   <extensionPoints>
-    <extensionPoint name="googleLoginListener" interface="com.google.gct.login.GoogleLoginListener"/>
+    <extensionPoint qualifiedName="com.google.gct.login.googleLoginListener" interface="com.google.gct.login.GoogleLoginListener"/>
   </extensionPoints>
 
   <extensions defaultExtensionNs="com.google.gct.login">
