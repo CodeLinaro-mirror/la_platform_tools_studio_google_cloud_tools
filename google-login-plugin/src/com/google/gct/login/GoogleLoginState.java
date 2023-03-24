@@ -189,14 +189,11 @@ public class GoogleLoginState {
    * Makes a request to get an OAuth2 access token from the OAuth2 refresh
    * token. This token is short lived.
    *
-   * @return an OAuth2 token, or null if there was an error or if the user
-   *         wasn't signed in and canceled signing in.
    * @throws IOException if something goes wrong while fetching the token.
-   *
    */
-  public String fetchOAuth2Token() throws IOException {
+  private void fetchOAuth2Token() throws IOException {
     if (!checkLoggedIn(null)) {
-      return null;
+      return;
     }
 
     try {
@@ -212,7 +209,6 @@ public class GoogleLoginState {
       throw e;
     }
     saveCredentials();
-    return accessToken;
   }
 
   public Credential getCredential() {

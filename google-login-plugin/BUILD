@@ -28,5 +28,6 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:oauth2",
         "//tools/base/flags:studio.android.sdktools.flags[module]",
         "//tools/adt/idea/android-common:intellij.android.common[module]",
+        "//tools/adt/idea/.idea/libraries:studio-grpc",
     ],
 )

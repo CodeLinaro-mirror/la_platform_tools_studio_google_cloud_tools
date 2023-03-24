@@ -15,6 +15,7 @@
  */
 package com.google.gct.login
 
+import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.gct.login.common.OAuthData
@@ -79,9 +80,21 @@ interface GoogleLogin {
   fun getCredential() = activeUser?.credential
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true
   fun getEmail() = activeUser?.googleLoginState?.email
+
+  /**
+   * Returns the oAuth2 token associated with the active user.
+   *
+   * Fetches a new token if one does not exist or is expired.
+   */
   @Throws(IOException::class)
-  fun fetchOAuth2Token() = activeUser?.googleLoginState?.fetchOAuth2Token()
+  fun fetchOAuth2Token(): String? = activeUser?.googleLoginState?.fetchAccessToken()
+
   fun createRequestFactory() = activeUser?.googleLoginState?.createRequestFactory(null)
+
+  /**
+   * Gets a gRpc interceptor that will insert the active user's authorization header.
+   */
+  fun getActiveUserAuthInterceptor(): ClientInterceptor = Interceptor { fetchOAuth2Token() }
 
   companion object {
     @JvmStatic
