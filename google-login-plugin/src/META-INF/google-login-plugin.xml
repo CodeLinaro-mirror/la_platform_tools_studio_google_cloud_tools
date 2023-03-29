@@ -29,6 +29,8 @@
       serviceInterface="com.google.gct.login.GoogleLogin"
       serviceImplementation="com.google.gct.login.GoogleLoginImpl" />
     <iconMapper mappingFile="GoogleLoginIntUiIconMappings.json"/>
+
+    <notificationGroup id="Google Login" displayType="BALLOON" />
   </extensions>
 
   <extensionPoints>

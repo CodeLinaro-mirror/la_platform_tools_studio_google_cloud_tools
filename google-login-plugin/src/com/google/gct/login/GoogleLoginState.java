@@ -17,6 +17,7 @@ package com.google.gct.login;
 
 import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.auth.oauth2.Credential;
+import com.google.api.client.auth.oauth2.TokenResponseException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
@@ -39,6 +40,9 @@ import com.google.gct.login.common.VerificationCodeHolder;
 import com.google.gson.Gson;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent;
+import com.intellij.notification.NotificationAction;
+import com.intellij.notification.NotificationGroup;
+import com.intellij.notification.NotificationType;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -64,6 +68,9 @@ import org.jetbrains.annotations.VisibleForTesting;
 public class GoogleLoginState {
 
   private static final String GET_EMAIL_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+  private static final String EXPIRED_OR_REVOKED_MESSAGE = "Token has been expired or revoked.";
+  private static final NotificationGroup notificationGroup = NotificationGroup.findRegisteredGroup("Google Login");
+  private static boolean isNotificationShowing = false;
 
   private static final JsonFactory jsonFactory = new JacksonFactory();
   private static final HttpTransport transport = new NetHttpTransport();
@@ -190,8 +197,8 @@ public class GoogleLoginState {
    * @throws IOException if something goes wrong while fetching the token.
    *
    */
-  public String fetchAccessToken() throws IOException {
-    if (!checkLoggedIn(null)) {
+  public synchronized String fetchAccessToken() throws IOException {
+    if (!isLoggedIn) {
       return null;
     }
     if (accessTokenExpiryTime != 0) {
@@ -245,6 +252,28 @@ public class GoogleLoginState {
       oAuth2Credential.setAccessToken(accessToken);
       accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
                               + authResponse.getExpiresInSeconds();
+    } catch (TokenResponseException e) {
+      if (e.getDetails().getErrorDescription().equals(EXPIRED_OR_REVOKED_MESSAGE)) {
+        getLogger().warn(EXPIRED_OR_REVOKED_MESSAGE, e);
+        if (!isNotificationShowing) {
+          isNotificationShowing = true;
+          // TODO(b/275738836): Use FORCE_LOGOUT to represent this logout action.
+          GoogleLogin.getInstance().logOut(false);
+          notificationGroup.createNotification(
+            "Authentication error",
+            "Your session has expired. Please login again",
+            NotificationType.WARNING
+          ).addAction(
+            NotificationAction.createExpiring(
+              "Login...",
+              (action, notification) -> GoogleLogin.getInstance().logIn()
+            )
+          ).whenExpired(
+            () -> isNotificationShowing = false
+          ).notify(null);
+        }
+        throw e;
+      }
     } catch (IOException e) {
       getLogger().warn("Could not obtain an OAuth2 access token.", e);
       throw e;
