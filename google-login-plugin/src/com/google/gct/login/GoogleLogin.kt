@@ -69,15 +69,17 @@ interface GoogleLogin {
    *
    * [showPrompt] if true, opens a prompt asking if the user really wants to log out. If false, the
    * user is logged out
+   * [isForced] used to log FORCE_LOGOUT metric if the logout is due to an issue with user authN/Z
    *
    * Returns true if the user was logged out or is already logged out, and false if the user chose
    * not to log out
    */
-  fun logOut(showPrompt: Boolean = true): Boolean
+  fun logOut(showPrompt: Boolean = true, isForced: Boolean = false): Boolean
 
   // For java callers who were implemented before the conversion of this file to Kotlin.
   fun logIn() = logIn(null, null)
   fun logOut() = logOut(true)
+  fun logOut(showPrompt: Boolean) = logOut(showPrompt, false) // used in ConnectToOnlineProjectPanel
   fun getCredential() = activeUser?.credential
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true
   fun getEmail() = activeUser?.googleLoginState?.email
@@ -211,18 +213,18 @@ class GoogleLoginImpl : GoogleLogin {
       .queue()
   }
 
-  override fun logOut(showPrompt: Boolean): Boolean {
+  override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
     val activeUser = users.activeUser ?: return false
-    val loggedOut = activeUser.googleLoginState.logOut(showPrompt)
+    val loggedOut = activeUser.googleLoginState.logOut(showPrompt, isForced)
     if (loggedOut) {
-      logOutAllUsers()
+      logOutAllUsers(isForced)
     }
     return loggedOut
   }
 
   /** Logs out all signed in users without popping up logout confirmation message. */
-  private fun logOutAllUsers() {
-    users.allUsers.values.forEach { user -> user.googleLoginState.logOut(false /* showPrompt */) }
+  private fun logOutAllUsers(forceLogout: Boolean) {
+    users.allUsers.values.forEach { user -> user.googleLoginState.logOut(false, forceLogout) }
     users.removeAllUsers()
   }
 

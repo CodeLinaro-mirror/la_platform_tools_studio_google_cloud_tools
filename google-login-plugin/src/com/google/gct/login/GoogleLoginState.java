@@ -50,6 +50,7 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.GregorianCalendar;
+import java.util.Objects;
 import java.util.SortedSet;
 import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
@@ -69,7 +70,8 @@ public class GoogleLoginState {
 
   private static final String GET_EMAIL_URL = "https://openidconnect.googleapis.com/v1/userinfo";
   private static final String EXPIRED_OR_REVOKED_MESSAGE = "Token has been expired or revoked.";
-  private static final NotificationGroup notificationGroup = NotificationGroup.findRegisteredGroup("Google Login");
+  private static final NotificationGroup notificationGroup =
+    Objects.requireNonNull(NotificationGroup.findRegisteredGroup("Google Login"));
   private static boolean isNotificationShowing = false;
 
   private static final JsonFactory jsonFactory = new JacksonFactory();
@@ -257,8 +259,7 @@ public class GoogleLoginState {
         getLogger().warn(EXPIRED_OR_REVOKED_MESSAGE, e);
         if (!isNotificationShowing) {
           isNotificationShowing = true;
-          // TODO(b/275738836): Use FORCE_LOGOUT to represent this logout action.
-          GoogleLogin.getInstance().logOut(false);
+          GoogleLogin.getInstance().logOut(false, true);
           notificationGroup.createNotification(
             "Authentication error",
             "Your session has expired. Please login again",
@@ -367,7 +368,7 @@ public class GoogleLoginState {
    * @return true if the user was logged out or is already logged out, and false
    *         if the user chose not to log out
    */
-  public boolean logOut(boolean showPrompt) {
+  public boolean logOut(boolean showPrompt, boolean isForced) {
     if (!isLoggedIn) {
       return true;
     }
@@ -380,7 +381,11 @@ public class GoogleLoginState {
     if (logOut) {
       email = "";
       isLoggedIn = false;
-      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
+      if (isForced) {
+        trackEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT);
+      } else {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
+      }
       authDataStore.clearStoredOAuthData();
 
       notifyLoginStatusChange(false);
@@ -440,7 +445,7 @@ public class GoogleLoginState {
       getLogger().warn(
         "OAuth scope set for stored credentials no longer valid, logging out.");
       getLogger().warn(oAuthScopes + " vs. " + savedAuthState.getStoredScopes());
-      logOut(false);
+      logOut(false, true);
     }
 
     oAuth2Credential = makeCredential();

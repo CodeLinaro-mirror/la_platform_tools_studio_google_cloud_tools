@@ -97,12 +97,27 @@ class GoogleLoginStateTest {
 
     tracker.usages.clear()
 
-    googleLoginState.logOut(false)
+    googleLoginState.logOut(false, false)
 
     val logoutUsage = tracker.usages
     assertThat(logoutUsage.size).isEqualTo(1)
     val logoutStudioEvent = logoutUsage[0].studioEvent
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+  }
+
+  @Test
+  fun forceLogoutLoggedWhenUserHasAuthNZIssue() {
+    val googleLoginState = GoogleLoginState("", "", sortedSetOf(),
+                                            getOAuthDataStore("accessToken", "refreshToken"),
+                                            fakeUiFacade, false) { _ -> mockGoogleAuthorizationCodeTokenRequest }
+    assertThat(googleLoginState.isLoggedIn).isTrue()
+
+    googleLoginState.logOut(false, true)
+
+    val logoutUsage = tracker.usages
+    assertThat(logoutUsage.size).isEqualTo(1)
+    val logoutStudioEvent = logoutUsage[0].studioEvent
+    logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT)
   }
 
   private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
