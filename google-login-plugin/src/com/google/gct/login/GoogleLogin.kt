@@ -15,12 +15,14 @@
  */
 package com.google.gct.login
 
+import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
 import com.google.gct.login.common.UiFacade
 import com.google.gct.login.common.VerificationCodeHolder
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -67,21 +69,35 @@ interface GoogleLogin {
    *
    * [showPrompt] if true, opens a prompt asking if the user really wants to log out. If false, the
    * user is logged out
+   * [isForced] used to log FORCE_LOGOUT metric if the logout is due to an issue with user authN/Z
    *
    * Returns true if the user was logged out or is already logged out, and false if the user chose
    * not to log out
    */
-  fun logOut(showPrompt: Boolean = true): Boolean
+  fun logOut(showPrompt: Boolean = true, isForced: Boolean = false): Boolean
 
   // For java callers who were implemented before the conversion of this file to Kotlin.
   fun logIn() = logIn(null, null)
   fun logOut() = logOut(true)
+  fun logOut(showPrompt: Boolean) = logOut(showPrompt, false) // used in ConnectToOnlineProjectPanel
   fun getCredential() = activeUser?.credential
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true
   fun getEmail() = activeUser?.googleLoginState?.email
+
+  /**
+   * Returns the oAuth2 token associated with the active user.
+   *
+   * Fetches a new token if one does not exist or is expired.
+   */
   @Throws(IOException::class)
-  fun fetchOAuth2Token() = activeUser?.googleLoginState?.fetchOAuth2Token()
+  fun fetchOAuth2Token(): String? = activeUser?.googleLoginState?.fetchAccessToken()
+
   fun createRequestFactory() = activeUser?.googleLoginState?.createRequestFactory(null)
+
+  /**
+   * Gets a gRpc interceptor that will insert the active user's authorization header.
+   */
+  fun getActiveUserAuthInterceptor(): ClientInterceptor = Interceptor { fetchOAuth2Token() }
 
   companion object {
     @JvmStatic
@@ -111,7 +127,12 @@ class GoogleLoginImpl : GoogleLogin {
         LOG.info("Added fake Google user: $user")
         users.addUser(CredentialedUser(user))
       }
-        ?: run { dataStore.initializeUsers() }
+        ?: run {
+          dataStore.initializeUsers()
+          if (isLoggedIn) {
+            GoogleLoginState.trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+          }
+        }
     }
   }
 
@@ -192,18 +213,18 @@ class GoogleLoginImpl : GoogleLogin {
       .queue()
   }
 
-  override fun logOut(showPrompt: Boolean): Boolean {
+  override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
     val activeUser = users.activeUser ?: return false
-    val loggedOut = activeUser.googleLoginState.logOut(showPrompt)
+    val loggedOut = activeUser.googleLoginState.logOut(showPrompt, isForced)
     if (loggedOut) {
-      logOutAllUsers()
+      logOutAllUsers(isForced)
     }
     return loggedOut
   }
 
   /** Logs out all signed in users without popping up logout confirmation message. */
-  private fun logOutAllUsers() {
-    users.allUsers.values.forEach { user -> user.googleLoginState.logOut(false /* showPrompt */) }
+  private fun logOutAllUsers(forceLogout: Boolean) {
+    users.allUsers.values.forEach { user -> user.googleLoginState.logOut(false, forceLogout) }
     users.removeAllUsers()
   }
 
@@ -222,7 +243,8 @@ class GoogleLoginImpl : GoogleLogin {
         clientInfo.info,
         OAuthScopeRegistry.getScopes(),
         AndroidPreferencesOAuthDataStore(),
-        uiFacade
+        uiFacade,
+        !initializingUsers   // Don't track login changes if the users are being initialized.
       )
     return if (initializingUsers && !state.isLoggedIn) {
       // Logs user out if oauth scope for active user's credentials
