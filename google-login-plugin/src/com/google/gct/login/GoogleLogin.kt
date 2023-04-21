@@ -111,7 +111,7 @@ private val LOG: Logger
 
 /** Class that handles logging in to Google services. */
 class GoogleLoginImpl : GoogleLogin {
-  private val clientInfo: ClientInfo = getClientInfo()
+  private val clientInfo: ClientInfo = ClientInfo(LoginContext.id, LoginContext.info)
   private val uiFacade = AndroidUiFacade(clientInfo.id)
   private val dataStore = AndroidPreferencesOAuthDataStore()
   private val users = CredentialedUserRoster()
@@ -258,19 +258,6 @@ class GoogleLoginImpl : GoogleLogin {
       val activeWindow = WindowManagerEx.getInstanceEx().mostRecentFocusedWindow ?: return null
       return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow))
     }
-
-  /**
-   * Returns the Client Info for Android Studio in a
-   * [com.google.gct.login.GoogleLoginImpl.ClientInfo].
-   */
-  private fun getClientInfo(): ClientInfo {
-    val id = LoginContext.getId()
-    val info = LoginContext.getInfo()
-    if (!id.isNullOrBlank() && !info.isNullOrBlank()) {
-      return ClientInfo(id, info)
-    }
-    throw IllegalStateException("The client information for Android Studio was not found")
-  }
 
   /** The client information for an application. */
   private data class ClientInfo(val id: String, val info: String)

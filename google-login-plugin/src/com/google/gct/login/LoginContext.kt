@@ -13,17 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login;
+package com.google.gct.login
 
-public class LoginContext {
-  public LoginContext() {
-  }
+object LoginContext {
+  // OAuth client id from https://pantheon.corp.google.com/apis/credentials?project=oval-bot-582
+  const val id = "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com"
 
-  public static String getId() {
-    return "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com";
-  }
-
-  public static String getInfo() {
-    return "ejfLik02xkOoWwOOt13UN4oC";
-  }
+  // OAuth client secret from oval-bot-582
+  const val info = "ejfLik02xkOoWwOOt13UN4oC"
 }
