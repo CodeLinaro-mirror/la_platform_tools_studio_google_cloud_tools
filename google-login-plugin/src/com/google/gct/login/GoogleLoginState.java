@@ -206,16 +206,20 @@ public class GoogleLoginState {
     if (!isLoggedIn) {
       return null;
     }
-    if (accessTokenExpiryTime != 0) {
-      long currentTime = new GregorianCalendar().getTimeInMillis() / 1000;
-      if (currentTime >= accessTokenExpiryTime) {
-        fetchOAuth2Token();
-      }
-    }
-    else {
+
+    if (isAccessTokenExpired(accessTokenExpiryTime)) {
       fetchOAuth2Token();
     }
+
     return accessToken;
+  }
+
+  private static boolean isAccessTokenExpired(long expirationTimeInSeconds) {
+    // Backwards compat: consider token expired if it was never initialized
+    if (expirationTimeInSeconds == 0) return true;
+
+    long currentTimeInSeconds = new GregorianCalendar().getTimeInMillis() / 1000;
+    return currentTimeInSeconds >= expirationTimeInSeconds;
   }
 
   public String fetchOAuth2ClientId() {
@@ -335,7 +339,6 @@ public class GoogleLoginState {
    * @return true if the user signed in or is already signed in, false otherwise
    */
   public boolean logIn(@Nullable String title) {
-
     if (isLoggedIn) {
       return true;
     }
@@ -379,27 +382,24 @@ public class GoogleLoginState {
       return true;
     }
 
-    boolean logOut = true;
-    if (showPrompt) {
-      logOut = uiFacade.askYesOrNo("Sign out?", "Are you sure you want to sign out?");
+    if (showPrompt && !uiFacade.askYesOrNo("Sign out?", "Are you sure you want to sign out?")) {
+      // user rejected sign out
+      return false;
     }
 
-    if (logOut) {
-      email = "";
-      isLoggedIn = false;
-      if (isForced) {
-        trackEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT);
-      }
-      else {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
-      }
-      authDataStore.clearStoredOAuthData();
-
-      notifyLoginStatusChange(false);
-      uiFacade.notifyStatusIndicator();
-      return true;
+    email = "";
+    isLoggedIn = false;
+    if (isForced) {
+      trackEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT);
     }
-    return false;
+    else {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
+    }
+    authDataStore.clearStoredOAuthData();
+
+    notifyLoginStatusChange(false);
+    uiFacade.notifyStatusIndicator();
+    return true;
   }
 
   public Credential makeCredential() {
@@ -477,7 +477,8 @@ public class GoogleLoginState {
     }
   }
 
-  private static @NotNull Logger getLogger() {
+  @NotNull
+  private static Logger getLogger() {
     return Logger.getInstance(GoogleLoginState.class);
   }
 
