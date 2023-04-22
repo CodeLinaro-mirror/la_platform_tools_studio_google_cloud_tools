@@ -50,7 +50,6 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.GregorianCalendar;
-import java.util.Objects;
 import java.util.SortedSet;
 import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
@@ -70,8 +69,8 @@ public class GoogleLoginState {
 
   private static final String GET_EMAIL_URL = "https://openidconnect.googleapis.com/v1/userinfo";
   private static final String EXPIRED_OR_REVOKED_MESSAGE = "Token has been expired or revoked.";
-  private static final NotificationGroup notificationGroup =
-    Objects.requireNonNull(NotificationGroup.findRegisteredGroup("Google Login"));
+  @NotNull private static final NotificationGroup notificationGroup =
+    NotificationGroup.findRegisteredGroup("Google Login");
   private static boolean isNotificationShowing = false;
 
   private static final JsonFactory jsonFactory = new JacksonFactory();
