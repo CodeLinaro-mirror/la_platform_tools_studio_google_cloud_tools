@@ -334,11 +334,11 @@ class GoogleLoginImpl : GoogleLogin {
     }
 
     override fun loadOAuthData(): OAuthData {
-      return GoogleLoginPrefs.loadOAuthData()
+      return GoogleLoginPrefs.loadOAuthData(activeUser)
     }
 
     override fun clearStoredOAuthData() {
-      GoogleLoginPrefs.clearStoredOAuthData()
+      GoogleLoginPrefs.clearStoredOAuthData(activeUser)
     }
 
     fun initializeUsers() {

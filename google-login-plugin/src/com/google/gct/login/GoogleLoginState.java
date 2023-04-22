@@ -420,13 +420,12 @@ public class GoogleLoginState {
   }
 
   private void retrieveSavedCredentials(boolean trackLogin) {
-
     OAuthData savedAuthState = authDataStore.loadOAuthData();
 
     // the stored email can be null in the case where the external browser
     // was launched, because we can't extract the email from the external
     // browser
-    if (savedAuthState.getRefreshToken() == null || savedAuthState.getStoredScopes() == null) {
+    if (savedAuthState.getRefreshToken() == null) {
       authDataStore.clearStoredOAuthData();
       return;
     }
@@ -434,7 +433,7 @@ public class GoogleLoginState {
     accessToken = savedAuthState.getAccessToken();
     refreshToken = savedAuthState.getRefreshToken();
     accessTokenExpiryTime = savedAuthState.getAccessTokenExpiryTime();
-    this.email = savedAuthState.getStoredEmail();
+    email = savedAuthState.getStoredEmail();
 
     isLoggedIn = true;
     if (trackLogin) {
