@@ -512,8 +512,7 @@ public class GoogleLoginState {
       authDataStore.clearStoredOAuthData();
     } else {
       OAuthData creds =
-        new OAuthData(
-          accessToken, refreshToken, email, oAuthScopes, accessTokenExpiryTime);
+        new OAuthData(accessToken, refreshToken, email, oAuthScopes, accessTokenExpiryTime);
       authDataStore.saveOAuthData(creds);
     }
   }

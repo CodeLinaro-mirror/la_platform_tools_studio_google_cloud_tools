@@ -155,5 +155,5 @@ class GoogleLoginStateTest {
   }
 
   private fun getOAuthDataStore(accessToken: String? = null, refreshToken: String? = null) =
-    FakeOAuthDataStore(OAuthData(accessToken, refreshToken, null, setOf(), 0))
+    FakeOAuthDataStore(OAuthData(accessToken, refreshToken, null, sortedSetOf(), 0))
 }
