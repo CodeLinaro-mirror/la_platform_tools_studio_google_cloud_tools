@@ -22,22 +22,17 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeToken
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
-import com.google.api.client.http.GenericUrl;
-import com.google.api.client.http.HttpRequest;
 import com.google.api.client.http.HttpRequestFactory;
-import com.google.api.client.http.HttpResponse;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.common.collect.Lists;
-import com.google.common.reflect.TypeToken;
 import com.google.gct.login.common.LoginListener;
 import com.google.gct.login.common.OAuthData;
 import com.google.gct.login.common.OAuthDataStore;
 import com.google.gct.login.common.UiFacade;
 import com.google.gct.login.common.VerificationCodeHolder;
-import com.google.gson.Gson;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent;
 import com.intellij.notification.NotificationAction;
@@ -45,9 +40,6 @@ import com.intellij.notification.NotificationGroup;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.GregorianCalendar;
 import java.util.SortedSet;
@@ -66,8 +58,6 @@ import org.jetbrains.annotations.VisibleForTesting;
  * platform UI.
  */
 public class GoogleLoginState {
-
-  private static final String GET_EMAIL_URL = "https://openidconnect.googleapis.com/v1/userinfo";
   private static final String EXPIRED_OR_REVOKED_MESSAGE = "Token has been expired or revoked.";
   @NotNull private static final NotificationGroup notificationGroup =
     NotificationGroup.findRegisteredGroup("Google Login");
@@ -81,6 +71,7 @@ public class GoogleLoginState {
   private final SortedSet<String> oAuthScopes;
   private final OAuthDataStore authDataStore;
   private final UiFacade uiFacade;
+  private final UserInfoRetriever userInfoRetriever;
 
   private Credential oAuth2Credential;
   private String accessToken;
@@ -123,7 +114,7 @@ public class GoogleLoginState {
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin) {
     this(clientId, clientSecret, oAuthScopes,
-      authDataStore, uiFacade, trackLogin,
+      authDataStore, uiFacade, trackLogin, UserInfoRetriever.Companion.create(),
       (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,
@@ -138,7 +129,7 @@ public class GoogleLoginState {
   @VisibleForTesting
   public GoogleLoginState(
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin,
+    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin, UserInfoRetriever userInfoRetriever,
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
   ) {
     this.clientId = clientId;
@@ -149,6 +140,7 @@ public class GoogleLoginState {
 
     this.isLoggedIn = false;
     this.email = "";
+    this.userInfoRetriever = userInfoRetriever;
     this.authCodeTokenRequestFactory = authCodeTokenRequestFactory;
     connected = true; // assume we're connected until checkCredentials is called
 
@@ -412,7 +404,7 @@ public class GoogleLoginState {
     oAuth2Credential = makeCredential();
     accessTokenExpiryTime = System.currentTimeMillis() / 1000
                             + tokenResponse.getExpiresInSeconds();
-    email = queryEmail(createRequestFactory(null));
+    email = userInfoRetriever.retrieveEmail(transport, jsonFactory, oAuth2Credential);
     saveCredentials();
     uiFacade.notifyStatusIndicator();
     notifyLoginStatusChange(true);
@@ -472,35 +464,6 @@ public class GoogleLoginState {
     }
   }
 
-  @VisibleForTesting
-  protected static String queryEmail(HttpRequestFactory requestFactory) {
-    String url = GET_EMAIL_URL;
-
-    HttpResponse resp;
-    try {
-      HttpRequest get = requestFactory.buildGetRequest(new GenericUrl(url));
-      resp = get.execute();
-      Type responseData = new TypeToken<LoginResponseHolder>() {}.getType();
-      LoginResponseHolder loginResponseHolder =
-        new Gson()
-          .fromJson(
-            new InputStreamReader(resp.getContent(), StandardCharsets.UTF_8), responseData);
-
-      String userEmail = loginResponseHolder.getEmail();
-      if (userEmail == null) {
-        throw new Exception("Response from server is invalid.");
-      }
-
-      return userEmail;
-
-    } catch (Exception e) {
-      // catch exception in case something goes wrong in parsing the response
-      getLogger().error("Could not parse email after Google service sign-in", e);
-    }
-
-    return null;
-  }
-
   private static @NotNull Logger getLogger() {
     return Logger.getInstance(GoogleLoginState.class);
   }
@@ -512,35 +475,6 @@ public class GoogleLoginState {
       OAuthData creds =
         new OAuthData(accessToken, refreshToken, email, oAuthScopes, accessTokenExpiryTime);
       authDataStore.saveOAuthData(creds);
-    }
-  }
-
-  @SuppressWarnings("unused")
-  private static class LoginResponseHolder {
-    private String sub;
-    private String picture;
-    private String email;
-    private String email_verified;
-    private String hd;
-
-    private String getSub() {
-      return sub;
-    }
-
-    private String getPicture() {
-      return picture;
-    }
-
-    private String getEmail() {
-      return email;
-    }
-
-    private String getEmail_verified() {
-      return email_verified;
-    }
-
-    private String getHd() {
-      return hd;
     }
   }
 }

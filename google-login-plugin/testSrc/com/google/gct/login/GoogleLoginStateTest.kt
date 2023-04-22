@@ -15,7 +15,6 @@
  */
 package com.google.gct.login
 
-import com.android.testutils.MockitoKt.any
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.VirtualTimeScheduler
@@ -23,15 +22,16 @@ import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
+import com.google.api.client.http.HttpRequestInitializer
+import com.google.api.client.http.HttpTransport
+import com.google.api.client.json.JsonFactory
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.common.OAuthData
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.doReturn
-import org.mockito.Mockito.mockStatic
 
 class GoogleLoginStateTest {
   private val tracker = TestUsageTracker(VirtualTimeScheduler())
@@ -42,24 +42,20 @@ class GoogleLoginStateTest {
       accessToken = "accessToken"
       expiresInSeconds = 100
     }
+  private val fakeUserInfoRetriever =
+    object : UserInfoRetriever {
+      override fun retrieveEmail(
+        transport: HttpTransport,
+        jsonFactory: JsonFactory,
+        credential: HttpRequestInitializer
+      ): String = "test_user@gmail.com"
+    }
   private val mockGoogleAuthorizationCodeTokenRequest: GoogleAuthorizationCodeTokenRequest = mock()
-  // Mock GoogleLoginState to mock response for queryEmail().
-  // This is not used for testing.
-  private val mockGoogleLoginState = mockStatic(GoogleLoginState::class.java)
 
   @Before
   fun setUp() {
     UsageTracker.setWriterForTest(tracker)
     doReturn(googleTokenResponse).whenever(mockGoogleAuthorizationCodeTokenRequest).execute()
-    mockGoogleLoginState
-      .whenever<Any> { GoogleLoginState.queryEmail(any()) }
-      .thenAnswer { "test_user@gmail.com" }
-    mockGoogleLoginState.whenever<Any> { GoogleLoginState.trackEvent(any()) }.thenCallRealMethod()
-  }
-
-  @After
-  fun tearDown() {
-    mockGoogleLoginState.close()
   }
 
   @Test
@@ -71,7 +67,8 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        false
+        false,
+        fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
       }
@@ -89,7 +86,8 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        true
+        true,
+        fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
       }
@@ -103,7 +101,15 @@ class GoogleLoginStateTest {
   @Test
   fun metricsLoggedWhenUserLogInStateChanges() {
     val googleLoginState =
-      GoogleLoginState("", "", sortedSetOf(), getOAuthDataStore(), fakeUiFacade, false) { _ ->
+      GoogleLoginState(
+        "",
+        "",
+        sortedSetOf(),
+        getOAuthDataStore(),
+        fakeUiFacade,
+        false,
+        fakeUserInfoRetriever
+      ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
       }
     assertThat(googleLoginState.isLoggedIn).isFalse()
@@ -135,7 +141,8 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        false
+        false,
+        fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
       }
