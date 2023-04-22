@@ -19,7 +19,6 @@ import com.google.common.collect.Lists;
 import com.intellij.openapi.application.ApplicationManager;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,17 +40,6 @@ public class CredentialedUserRoster {
   public LinkedHashMap<String, CredentialedUser> getAllUsers() {
     synchronized (this) {
       return new LinkedHashMap<>(myAllUsers);
-    }
-  }
-
-  /**
-   * Completely overrides current map of logged in users with <code>users</code>.
-   * @param users Map of users to set.
-   */
-  public void setAllUsers(Map<String, CredentialedUser> users) {
-    synchronized (this) {
-      myAllUsers.clear();
-      myAllUsers.putAll(users);
     }
   }
 
@@ -104,26 +92,6 @@ public class CredentialedUserRoster {
         GoogleLoginPrefs.removeActiveUser();
         notifyLoginStatusChange();
       }
-    }
-  }
-
-  /**
-   * Returns the number of logged in users.
-   * @return Number of logged in users.
-   */
-  public int numberOfUsers() {
-    synchronized (this) {
-      return myAllUsers.size();
-    }
-  }
-
-  /**
-   * Returns true if there is an active user and false otherwise.
-   * @return True if there is an active user and false otherwise.
-   */
-  public boolean isActiveUserAvailable() {
-    synchronized (this) {
-      return myActiveUser != null;
     }
   }
 
