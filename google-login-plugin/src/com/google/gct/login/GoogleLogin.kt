@@ -68,8 +68,8 @@ interface GoogleLogin {
    * Logs out the active user and all other signed in users.
    *
    * [showPrompt] if true, opens a prompt asking if the user really wants to log out. If false, the
-   * user is logged out
-   * [isForced] used to log FORCE_LOGOUT metric if the logout is due to an issue with user authN/Z
+   * user is logged out [isForced] used to log FORCE_LOGOUT metric if the logout is due to an issue
+   * with user authN/Z
    *
    * Returns true if the user was logged out or is already logged out, and false if the user chose
    * not to log out
@@ -94,9 +94,7 @@ interface GoogleLogin {
 
   fun createRequestFactory() = activeUser?.googleLoginState?.createRequestFactory(null)
 
-  /**
-   * Gets a gRpc interceptor that will insert the active user's authorization header.
-   */
+  /** Gets a gRpc interceptor that will insert the active user's authorization header. */
   fun getActiveUserAuthInterceptor(): ClientInterceptor = Interceptor { fetchOAuth2Token() }
 
   companion object {
@@ -244,7 +242,7 @@ class GoogleLoginImpl : GoogleLogin {
         OAuthScopeRegistry.getScopes(),
         AndroidPreferencesOAuthDataStore(),
         uiFacade,
-        !initializingUsers   // Don't track login changes if the users are being initialized.
+        !initializingUsers // Don't track login changes if the users are being initialized.
       )
     return if (initializingUsers && !state.isLoggedIn) {
       // Logs user out if oauth scope for active user's credentials

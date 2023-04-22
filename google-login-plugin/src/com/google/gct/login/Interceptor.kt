@@ -23,7 +23,6 @@ import com.android.tools.idea.io.grpc.ForwardingClientCall
 import com.android.tools.idea.io.grpc.Metadata
 import com.android.tools.idea.io.grpc.MethodDescriptor
 
-
 private val AUTHORIZATION_HEADER =
   Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER)
 

@@ -18,7 +18,7 @@ package com.google.gct.login
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
 
-class FakeOAuthDataStore(private val oauthData: OAuthData): OAuthDataStore {
+class FakeOAuthDataStore(private val oauthData: OAuthData) : OAuthDataStore {
   override fun saveOAuthData(credentials: OAuthData?) = Unit
 
   override fun loadOAuthData(): OAuthData = oauthData
