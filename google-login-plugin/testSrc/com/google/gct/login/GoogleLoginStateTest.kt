@@ -61,7 +61,7 @@ class GoogleLoginStateTest {
   @Test
   fun metricsNotLoggedWhenUserLoggedInWhenInitializing() {
     val googleLoginState =
-      GoogleLoginState(
+      GoogleLoginState.create(
         "",
         "",
         sortedSetOf(),
@@ -80,7 +80,7 @@ class GoogleLoginStateTest {
   @Test
   fun metricsLoggedWhenUserLoggedInWhenNotInitializing() {
     val googleLoginState =
-      GoogleLoginState(
+      GoogleLoginState.create(
         "",
         "",
         sortedSetOf(),
@@ -101,7 +101,7 @@ class GoogleLoginStateTest {
   @Test
   fun metricsLoggedWhenUserLogInStateChanges() {
     val googleLoginState =
-      GoogleLoginState(
+      GoogleLoginState.create(
         "",
         "",
         sortedSetOf(),
@@ -135,7 +135,7 @@ class GoogleLoginStateTest {
   @Test
   fun forceLogoutLoggedWhenUserHasAuthNZIssue() {
     val googleLoginState =
-      GoogleLoginState(
+      GoogleLoginState.create(
         "",
         "",
         sortedSetOf(),

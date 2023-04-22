@@ -86,6 +86,7 @@ public class GoogleLoginState {
 
   /**
    * Logs the login state change event
+   *
    * @param eventKind - GoogleLoginPluginEvent.EventKind that is to be logged
    */
   static void trackEvent(GoogleLoginPluginEvent.EventKind eventKind) {
@@ -103,18 +104,16 @@ public class GoogleLoginState {
    * Construct a new platform-specific {@code GoogleLoginState} for a specified client application
    * and specified authorization scopes.
    *
-   * @param clientId the client ID for the specified client application
-   * @param clientSecret the client secret for the specified client application
-   * @param oAuthScopes the specified authorization scopes
-   * @param authDataStore
-   *     a platform-specific implementation of the {@link OAuthDataStore} interface
-   * @param uiFacade a platform-specific implementation of the {@link UiFacade} interface
+   * @param clientId      the client ID for the specified client application
+   * @param clientSecret  the client secret for the specified client application
+   * @param oAuthScopes   the specified authorization scopes
+   * @param authDataStore a platform-specific implementation of the {@link OAuthDataStore} interface
+   * @param uiFacade      a platform-specific implementation of the {@link UiFacade} interface
    */
-  public GoogleLoginState(
+  public static GoogleLoginState create(
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin) {
-    this(clientId, clientSecret, oAuthScopes,
-      authDataStore, uiFacade, trackLogin, UserInfoRetriever.Companion.create(),
+    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory =
       (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,
@@ -122,14 +121,28 @@ public class GoogleLoginState {
         clientSecret,
         verificationCodeHolder.getVerificationCode(),
         verificationCodeHolder.getRedirectUrl()
-      )
-    );
+      );
+    UserInfoRetriever userInfoRetriever = UserInfoRetriever.Companion.create();
+    return create(clientId, clientSecret, oAuthScopes, authDataStore, uiFacade, trackLogin, userInfoRetriever, authCodeTokenRequestFactory);
   }
 
   @VisibleForTesting
-  public GoogleLoginState(
+  static GoogleLoginState create(
     String clientId, String clientSecret, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin, UserInfoRetriever userInfoRetriever,
+    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
+  ) {
+    GoogleLoginState state = new GoogleLoginState(clientId, clientSecret, oAuthScopes, authDataStore, uiFacade,
+                                                  userInfoRetriever, authCodeTokenRequestFactory);
+    if (trackLogin && state.isLoggedIn) {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
+    }
+    return state;
+  }
+
+  private GoogleLoginState(
+    String clientId, String clientSecret, SortedSet<String> oAuthScopes,
+    OAuthDataStore authDataStore, UiFacade uiFacade, UserInfoRetriever userInfoRetriever,
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
   ) {
     this.clientId = clientId;
@@ -145,7 +158,7 @@ public class GoogleLoginState {
     connected = true; // assume we're connected until checkCredentials is called
 
     listeners = Lists.newLinkedList();
-    retrieveSavedCredentials(trackLogin);
+    retrieveSavedCredentials();
   }
 
   /**
@@ -154,7 +167,7 @@ public class GoogleLoginState {
    * @param listener the specified {@code LoginListener}
    */
   public void addLoginListener(LoginListener listener) {
-    synchronized(listeners) {
+    synchronized (listeners) {
       listeners.add(listener);
     }
   }
@@ -171,8 +184,8 @@ public class GoogleLoginState {
    * "com.google.api.client.http.HttpResponseException: 401 Unauthorized"
    *
    * @param message The message to display in the login dialog if the user needs
-   *          to log in to complete this action. If null, then no message area
-   *          is created. See {@link #logIn(String)}
+   *                to log in to complete this action. If null, then no message area
+   *                is created. See {@link #logIn(String)}
    */
   public HttpRequestFactory createRequestFactory(@Nullable String message) {
     if (!checkLoggedIn(message)) {
@@ -186,9 +199,8 @@ public class GoogleLoginState {
    * if it is expired.
    *
    * @return an OAuth2 token, or null if there was an error or if the user
-   *         wasn't signed in and canceled signing in.
+   * wasn't signed in and canceled signing in.
    * @throws IOException if something goes wrong while fetching the token.
-   *
    */
   public synchronized String fetchAccessToken() throws IOException {
     if (!isLoggedIn) {
@@ -199,7 +211,8 @@ public class GoogleLoginState {
       if (currentTime >= accessTokenExpiryTime) {
         fetchOAuth2Token();
       }
-    } else {
+    }
+    else {
       fetchOAuth2Token();
     }
     return accessToken;
@@ -245,7 +258,8 @@ public class GoogleLoginState {
       oAuth2Credential.setAccessToken(accessToken);
       accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
                               + authResponse.getExpiresInSeconds();
-    } catch (TokenResponseException e) {
+    }
+    catch (TokenResponseException e) {
       if (e.getDetails().getErrorDescription().equals(EXPIRED_OR_REVOKED_MESSAGE)) {
         getLogger().warn(EXPIRED_OR_REVOKED_MESSAGE, e);
         if (!isNotificationShowing) {
@@ -266,7 +280,8 @@ public class GoogleLoginState {
         }
         throw e;
       }
-    } catch (IOException e) {
+    }
+    catch (IOException e) {
       getLogger().warn("Could not obtain an OAuth2 access token.", e);
       throw e;
     }
@@ -282,7 +297,7 @@ public class GoogleLoginState {
 
   /**
    * @return the user's email address, or the empty string if the user is logged
-   *         out, or null if the user's email couldn't be retrieved
+   * out, or null if the user's email couldn't be retrieved
    */
   public String getEmail() {
     return email;
@@ -310,14 +325,13 @@ public class GoogleLoginState {
    * result indicating whether the user is successfully signed in. (If the user is already signed in
    * when this method is called, then the method immediately returns true, without conducting any
    * user interaction.)
-   *
+   * <p>
    * The caller would generate their own Google authorization URL which allows the user to set
    * their local http server. This allows the user to get the verification code from a local
    * server that OAuth can redirect to.
    *
-   * @param title
-   *     the title to be displayed at the top of the interaction if the platform supports it, or
-   *     {@code null} if no title is to be displayed
+   * @param title the title to be displayed at the top of the interaction if the platform supports it, or
+   *              {@code null} if no title is to be displayed
    * @return true if the user signed in or is already signed in, false otherwise
    */
   public boolean logIn(@Nullable String title) {
@@ -338,7 +352,8 @@ public class GoogleLoginState {
     GoogleTokenResponse authResponse;
     try {
       authResponse = authRequest.execute();
-    } catch (IOException e) {
+    }
+    catch (IOException e) {
       uiFacade.showErrorDialog(
         "Error while signing in",
         "An error occurred while trying to sign in: " + e.getMessage());
@@ -355,9 +370,9 @@ public class GoogleLoginState {
    * Logs the user out.
    *
    * @param showPrompt if true, opens a prompt asking if the user really wants
-   *          to log out. If false, the user is logged out
+   *                   to log out. If false, the user is logged out
    * @return true if the user was logged out or is already logged out, and false
-   *         if the user chose not to log out
+   * if the user chose not to log out
    */
   public boolean logOut(boolean showPrompt, boolean isForced) {
     if (!isLoggedIn) {
@@ -374,7 +389,8 @@ public class GoogleLoginState {
       isLoggedIn = false;
       if (isForced) {
         trackEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT);
-      } else {
+      }
+      else {
         trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
       }
       authDataStore.clearStoredOAuthData();
@@ -410,7 +426,7 @@ public class GoogleLoginState {
     notifyLoginStatusChange(true);
   }
 
-  private void retrieveSavedCredentials(boolean trackLogin) {
+  private void retrieveSavedCredentials() {
     OAuthData savedAuthState = authDataStore.loadOAuthData();
 
     // the stored email can be null in the case where the external browser
@@ -425,11 +441,7 @@ public class GoogleLoginState {
     refreshToken = savedAuthState.getRefreshToken();
     accessTokenExpiryTime = savedAuthState.getAccessTokenExpiryTime();
     email = savedAuthState.getStoredEmail();
-
     isLoggedIn = true;
-    if (trackLogin) {
-      trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
-    }
 
     if (!oAuthScopes.equals(savedAuthState.getStoredScopes())) {
       getLogger().warn(
@@ -453,11 +465,12 @@ public class GoogleLoginState {
   }
 
   private void notifyLoginStatusChange(boolean login) {
-    synchronized(listeners) {
+    synchronized (listeners) {
       for (LoginListener listener : listeners) {
         try {
           listener.statusChanged(login);
-        } catch (Throwable t) {
+        }
+        catch (Throwable t) {
           getLogger().error("Exception in LoginListener", t);
         }
       }
@@ -471,7 +484,8 @@ public class GoogleLoginState {
   private void saveCredentials() {
     if (!isLoggedIn) {
       authDataStore.clearStoredOAuthData();
-    } else {
+    }
+    else {
       OAuthData creds =
         new OAuthData(accessToken, refreshToken, email, oAuthScopes, accessTokenExpiryTime);
       authDataStore.saveOAuthData(creds);

@@ -236,7 +236,7 @@ class GoogleLoginImpl : GoogleLogin {
   /** Creates a new instance of [GoogleLoginState] */
   private fun createGoogleLoginState(initializingUsers: Boolean): GoogleLoginState? {
     val state =
-      GoogleLoginState(
+      GoogleLoginState.create(
         clientInfo.id,
         clientInfo.info,
         OAuthScopeRegistry.getScopes(),
