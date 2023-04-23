@@ -254,42 +254,50 @@ public class GoogleLoginState {
       return;
     }
 
+    GoogleTokenResponse authResponse;
     try {
       GoogleRefreshTokenRequest request = new GoogleRefreshTokenRequest(
         transport, jsonFactory, refreshToken, clientId, clientSecret);
-      GoogleTokenResponse authResponse = request.execute();
-      accessToken = authResponse.getAccessToken();
-      oAuth2Credential.setAccessToken(accessToken);
-      accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
-                              + authResponse.getExpiresInSeconds();
+      authResponse = request.execute();
     }
     catch (TokenResponseException e) {
       if (e.getDetails().getErrorDescription().equals(EXPIRED_OR_REVOKED_MESSAGE)) {
         getLogger().warn(EXPIRED_OR_REVOKED_MESSAGE, e);
-        if (!isNotificationShowing) {
-          isNotificationShowing = true;
-          GoogleLogin.getInstance().logOut(false, true);
-          notificationGroup.createNotification(
-            "Authentication error",
-            "Your session has expired. Please login again",
-            NotificationType.WARNING
-          ).addAction(
-            NotificationAction.createExpiring(
-              "Login...",
-              (action, notification) -> GoogleLogin.getInstance().logIn()
-            )
-          ).whenExpired(
-            () -> isNotificationShowing = false
-          ).notify(null);
-        }
-        throw e;
+        GoogleLogin.getInstance().logOut(false, true);
+        showSessionExpiredNotification();
       }
+      throw e;
     }
     catch (IOException e) {
       getLogger().warn("Could not obtain an OAuth2 access token.", e);
       throw e;
     }
+
+    accessToken = authResponse.getAccessToken();
+    oAuth2Credential.setAccessToken(accessToken);
+    accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
+                            + authResponse.getExpiresInSeconds();
     saveCredentials();
+  }
+
+  private static void showSessionExpiredNotification() {
+    if (isNotificationShowing) {
+      return;
+    }
+
+    isNotificationShowing = true;
+    notificationGroup.createNotification(
+      "Authentication error",
+      "Your session has expired. Please login again",
+      NotificationType.WARNING
+    ).addAction(
+      NotificationAction.createExpiring(
+        "Login...",
+        (action, notification) -> GoogleLogin.getInstance().logIn()
+      )
+    ).whenExpired(
+      () -> isNotificationShowing = false
+    ).notify(null);
   }
 
   public Credential getCredential() {
