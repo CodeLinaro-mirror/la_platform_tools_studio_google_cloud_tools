@@ -23,7 +23,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.model.Userinfoplus
+import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.VerificationCodeHolder
@@ -57,8 +57,8 @@ class GoogleLoginStateTest {
         transport: HttpTransport,
         jsonFactory: JsonFactory,
         credential: HttpRequestInitializer
-      ): Userinfoplus {
-        return Userinfoplus().setEmail("test_user@gmail.com")
+      ): Userinfo {
+        return Userinfo().setEmail("test_user@gmail.com")
       }
     }
 

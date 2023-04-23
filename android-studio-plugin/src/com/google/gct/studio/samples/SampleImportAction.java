@@ -21,7 +21,7 @@ import com.android.tools.idea.wizard.ui.StudioWizardDialogBuilder;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
 import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
@@ -56,7 +56,7 @@ public class SampleImportAction extends AnAction {
 
     // TODO: perhaps this should go somewhere else
     final SamplesIndex samplesService;
-    SamplesIndex.Builder myBuilder = new SamplesIndex.Builder(new NetHttpTransport(), new JacksonFactory(), null);
+    SamplesIndex.Builder myBuilder = new SamplesIndex.Builder(new NetHttpTransport(), new GsonFactory(), null);
     samplesService = myBuilder.build();
 
     final AtomicReference<SampleCollection> sampleList = new AtomicReference<SampleCollection>(null);

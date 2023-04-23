@@ -16,7 +16,7 @@
 package com.google.gct.login
 
 import com.google.api.client.auth.oauth2.Credential
-import com.google.api.services.oauth2.model.Userinfoplus
+import com.google.api.services.oauth2.model.Userinfo
 import java.awt.Image
 
 /** Class that represents a single logged in user. */
@@ -55,13 +55,13 @@ class CredentialedUser {
     email = state.email
     googleLoginState = state
     credential = googleLoginState.makeCredential()
-    GoogleLoginUtils.getUserInfo(credential) { userInfoPlus: Userinfoplus? ->
-      initializeUserInfo(userInfoPlus, loginCompletedCallback)
+    GoogleLoginUtils.getUserInfo(credential) { userInfo: Userinfo? ->
+      initializeUserInfo(userInfo, loginCompletedCallback)
     }
   }
 
   private fun initializeUserInfo(
-    userInfo: Userinfoplus?,
+    userInfo: Userinfo?,
     loginCompletedCallback: IGoogleLoginCompletedCallback?
   ) {
     if (userInfo == null) {

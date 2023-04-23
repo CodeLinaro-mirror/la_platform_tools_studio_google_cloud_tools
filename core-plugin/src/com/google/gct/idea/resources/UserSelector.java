@@ -15,7 +15,7 @@
  */
 package com.google.gct.idea.resources;
 
-import com.google.api.client.repackaged.com.google.common.base.Strings;
+import com.google.common.base.Strings;
 import com.google.gct.idea.ui.CustomizableComboBox;
 import com.google.gct.idea.ui.CustomizableComboBoxPopup;
 import com.google.gct.idea.util.GctBundle;

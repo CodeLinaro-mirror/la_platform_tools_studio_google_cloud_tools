@@ -22,7 +22,7 @@ import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.Oauth2
-import com.google.api.services.oauth2.model.Userinfoplus
+import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login.common.VerificationCodeHolder
 import com.intellij.openapi.application.ApplicationNamesInfo
 import java.io.IOException
@@ -42,7 +42,7 @@ interface OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     credential: HttpRequestInitializer
-  ): Userinfoplus
+  ): Userinfo
 }
 
 object GoogleOAuthServer : OAuthServer {
@@ -67,7 +67,7 @@ object GoogleOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     credential: HttpRequestInitializer
-  ): Userinfoplus {
+  ): Userinfo {
     val appName = ApplicationNamesInfo.getInstance().fullProductName
     val oauth2 =
       Oauth2.Builder(transport, jsonFactory, credential).setApplicationName(appName).build()

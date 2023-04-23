@@ -18,7 +18,6 @@ package com.google.gct.idea.util;
 
 import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.services.appengine.v1.Appengine;
-import com.google.api.services.cloudresourcemanager.CloudResourceManager;
 
 import com.intellij.openapi.application.ApplicationManager;
 
@@ -32,13 +31,6 @@ public abstract class GoogleApiClientFactory {
   public static GoogleApiClientFactory getInstance() {
     return ApplicationManager.getApplication().getService(GoogleApiClientFactory.class);
   }
-
-  /**
-   * Creates a new instance of a {@link CloudResourceManager} client
-   * @param httpRequestInitializer optional HttpRequestInitializer
-   */
-  public abstract CloudResourceManager getCloudResourceManagerClient(@Nullable HttpRequestInitializer
-                                                                       httpRequestInitializer);
 
   /**
    * Creates a new instance of a {@link Appengine} client

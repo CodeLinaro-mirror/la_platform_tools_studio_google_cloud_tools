@@ -15,7 +15,7 @@
  */
 package com.google.gct.idea.resources;
 
-import com.google.api.services.cloudresourcemanager.model.Project;
+import com.google.api.services.cloudresourcemanager.v3.model.Project;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -41,10 +41,6 @@ class ResourceProjectModelItem extends DefaultMutableTreeNode {
 
   public String getProjectId() {
     return project.getProjectId();
-  }
-
-  public Long getNumber() {
-    return project.getProjectNumber();
   }
 
 }

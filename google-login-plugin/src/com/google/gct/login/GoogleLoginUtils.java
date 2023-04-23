@@ -17,9 +17,9 @@ package com.google.gct.login;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.oauth2.Oauth2;
-import com.google.api.services.oauth2.model.Userinfoplus;
+import com.google.api.services.oauth2.model.Userinfo;
 import com.google.common.annotations.VisibleForTesting;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
@@ -52,7 +52,7 @@ public class GoogleLoginUtils {
    * @param userInfo  the class to be parsed
    * @param pictureCallback the user image will be set on this callback
    */
-  public static void provideUserPicture(@NotNull Userinfoplus userInfo, @NotNull Consumer<Image> pictureCallback) {
+  public static void provideUserPicture(@NotNull Userinfo userInfo, @NotNull Consumer<Image> pictureCallback) {
     final URL newUrl = appendSizeParameter(userInfo.getPicture());
 
     ApplicationManager.getApplication().executeOnPooledThread(() -> {
@@ -103,15 +103,15 @@ public class GoogleLoginUtils {
 
   /** Sets the user info on the callback. */
   public static void getUserInfo(@NotNull final Credential credential,
-                                 @NotNull final IUserPropertyCallback<? super Userinfoplus> callback) {
+                                 @NotNull final IUserPropertyCallback<? super Userinfo> callback) {
     final Oauth2 userInfoService =
-      new Oauth2.Builder(new NetHttpTransport(), new JacksonFactory(), credential)
+      new Oauth2.Builder(new NetHttpTransport(), new GsonFactory(), credential)
         .setApplicationName("Android Studio")
         .build();
 
     ApplicationManager.getApplication().executeOnPooledThread(() -> {
       try {
-        Userinfoplus userInfo = userInfoService.userinfo().get().execute();
+        Userinfo userInfo = userInfoService.userinfo().get().execute();
         if (userInfo != null && userInfo.getId() != null) {
           callback.setProperty(userInfo);
         } else {
