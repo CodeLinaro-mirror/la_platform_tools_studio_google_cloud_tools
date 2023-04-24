@@ -16,14 +16,9 @@
 package com.google.gct.login
 
 import com.android.tools.idea.io.grpc.ClientInterceptor
-import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
-import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
-import com.google.gct.login.common.UiFacade
-import com.google.gct.login.common.VerificationCodeHolder
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
-import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
@@ -34,11 +29,9 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
 import com.intellij.util.concurrency.AppExecutorUtil
-import icons.GoogleLoginIcons
 import java.io.IOException
 
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
@@ -259,73 +252,6 @@ class GoogleLoginImpl : GoogleLogin {
 
   /** The client information for an application. */
   private data class ClientInfo(val id: String, val info: String)
-
-  /** An implementation of [UiFacade] using Swing dialogs and external browsers. */
-  private class AndroidUiFacade(private val clientId: String) : UiFacade {
-    @Volatile private var receiver: CancellableServerReceiver? = null
-
-    fun stop() {
-      val localreceiver = receiver
-      if (localreceiver != null) {
-        try {
-          localreceiver.stop()
-        } catch (e: IOException) {
-          logErrorAndDisplayDialog("Google Login", e)
-        }
-      }
-    }
-
-    override fun obtainVerificationCodeFromExternalUserInteraction(
-      title: String?
-    ): VerificationCodeHolder? {
-      val serverReceiver = CancellableServerReceiver().also { receiver = it }
-      val redirectUrl =
-        try {
-          serverReceiver.redirectUri
-        } catch (e: IOException) {
-          logErrorAndDisplayDialog(title ?: "Google Login", e)
-          return null
-        }
-      val authCodeRequestUrl =
-        AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientId)
-          .setRedirectUri(redirectUrl)
-          .setScopes(OAuthScopeRegistry.getScopes())
-      BrowserUtil.browse(authCodeRequestUrl.build())
-      val verificationCode =
-        try {
-          serverReceiver.waitForCode()
-        } catch (e: RequestCancelledException) {
-          return null
-        } catch (e: IOException) {
-          logErrorAndDisplayDialog(title ?: "Google Login", e)
-          return null
-        } finally {
-          receiver = null
-        }
-      return VerificationCodeHolder(verificationCode, redirectUrl)
-    }
-
-    override fun showErrorDialog(title: String, message: String) {
-      Messages.showErrorDialog(message, title)
-    }
-
-    override fun askYesOrNo(title: String, message: String): Boolean {
-      var updatedMessage = message
-      if (message == "Are you sure you want to sign out?") {
-        updatedMessage += " This will sign out all logged in users."
-      }
-      return Messages.showYesNoDialog(updatedMessage, title, GoogleLoginIcons.GOOGLE_FAVICON) ==
-        Messages.YES
-    }
-
-    override fun notifyStatusIndicator() {}
-
-    // TODO: update code to specify parent
-    private fun logErrorAndDisplayDialog(title: String, exception: Exception) {
-      thisLogger().error(exception.message, exception)
-      GoogleLoginUtils.showErrorDialog(exception.message ?: "Unknown error", title)
-    }
-  }
 
   /** An implementation of the [OAuthDataStore] interface using java preferences. */
   private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {

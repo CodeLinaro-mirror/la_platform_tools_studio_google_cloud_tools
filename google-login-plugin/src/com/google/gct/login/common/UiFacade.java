@@ -15,6 +15,8 @@
  */
 package com.google.gct.login.common;
 
+import java.util.Collection;
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
@@ -31,32 +33,34 @@ public interface UiFacade {
    * displayed by the browser.
    *
    * @param title a title for the widget containing the browser display
+   * @param scopes list of scopes for which we are requesting consent
    * @return a {@link VerificationCodeHolder} object with the verification code generated and the
    *     redirect URL or null if there was an error generating the verification code or the redirect
    *     URL.
    */
   @Nullable
-  VerificationCodeHolder obtainVerificationCodeFromExternalUserInteraction(String title);
+  VerificationCodeHolder obtainVerificationCodeFromExternalUserInteraction(@Nullable String title,
+                                                                           @Nonnull Collection<String> scopes);
 
   /**
    * Displays an error dialog with a specified title and message and blocks until the user dismisses
    * it.
-   * 
+   *
    * @param title the specified title
    * @param message the specified message
    */
   void showErrorDialog(String title, String message);
-  
+
   /**
    * Displays a question dialog with a specified title and yes/no question, blocks until the user
    * responds, and returns the user's response.
-   * 
+   *
    * @param title the specified title
    * @param message the specified yes/no question
    * @return {@code true} for a yes response, {@code false} for a no response
    */
   boolean askYesOrNo(String title, String message);
-  
+
   /**
    * Causes a widget that displays logged-in/logged-out status to query the current status and
    * to refresh itself accordingly.

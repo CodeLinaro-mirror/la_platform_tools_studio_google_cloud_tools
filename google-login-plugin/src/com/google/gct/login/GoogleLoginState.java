@@ -353,7 +353,7 @@ public class GoogleLoginState {
 
     connected = true;
     VerificationCodeHolder verificationCodeHolder =
-      uiFacade.obtainVerificationCodeFromExternalUserInteraction(title);
+      uiFacade.obtainVerificationCodeFromExternalUserInteraction(title, OAuthScopeRegistry.getScopes());
 
     if (verificationCodeHolder == null) {
       return false;
