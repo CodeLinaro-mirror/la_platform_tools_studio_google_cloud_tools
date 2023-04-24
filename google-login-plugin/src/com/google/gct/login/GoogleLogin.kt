@@ -29,6 +29,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
@@ -104,14 +105,12 @@ interface GoogleLogin {
   }
 }
 
-private val LOG: Logger
-  get() = Logger.getInstance(GoogleLogin::class.java)
-
 /** Class that handles logging in to Google services. */
 class GoogleLoginImpl : GoogleLogin {
+  private val logger: Logger = thisLogger()
+
   private val clientInfo: ClientInfo = ClientInfo(LoginContext.id, LoginContext.info)
   private val uiFacade = AndroidUiFacade(clientInfo.id)
-  private val dataStore = AndroidPreferencesOAuthDataStore()
   private val users = CredentialedUserRoster()
 
   init {
@@ -120,17 +119,18 @@ class GoogleLoginImpl : GoogleLogin {
     // the listeners are no longer triggered before the service is done initializing.
     AppExecutorUtil.getAppExecutorService().submit {
       addLoginListenersFromExtensionPoints()
+
       // For use in integration test to bypass Google Login.
-      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.let { user ->
-        LOG.info("Added fake Google user: $user")
-        users.addUser(CredentialedUser(user))
-      }
-        ?: run {
-          dataStore.initializeUsers()
-          if (isLoggedIn) {
-            GoogleLoginState.trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
-          }
+      val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
+      if (testModeUser != null) {
+        logger.info("Added fake Google user: $testModeUser")
+        users.addUser(CredentialedUser(testModeUser))
+      } else {
+        initializeUsers()
+        if (isLoggedIn) {
+          GoogleLoginState.trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
         }
+      }
     }
   }
 
@@ -322,7 +322,7 @@ class GoogleLoginImpl : GoogleLogin {
 
     // TODO: update code to specify parent
     private fun logErrorAndDisplayDialog(title: String, exception: Exception) {
-      LOG.error(exception.message, exception)
+      thisLogger().error(exception.message, exception)
       GoogleLoginUtils.showErrorDialog(exception.message ?: "Unknown error", title)
     }
   }
@@ -340,51 +340,52 @@ class GoogleLoginImpl : GoogleLogin {
     override fun clearStoredOAuthData() {
       GoogleLoginPrefs.INSTANCE.clearStoredOAuthData(activeUser)
     }
+  }
 
-    fun initializeUsers() {
-      var activeUserString = GoogleLoginPrefs.INSTANCE.getActiveUser()
-      val allUsers = GoogleLoginPrefs.INSTANCE.getStoredUsers()
-      var removedUsers = ""
-      allUsers.forEach { user ->
-        // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
-        // will be able to create a customized key to get that user's OAuth data
-        // This will be overwritten with new GoogleLoginState object
-        users.addUser(CredentialedUser(user))
+  private fun initializeUsers() {
+    var activeUserString = GoogleLoginPrefs.INSTANCE.getActiveUser()
+    val allUsers = GoogleLoginPrefs.INSTANCE.getStoredUsers()
+    var removedUsers = ""
+    allUsers.forEach { user ->
+      // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
+      // will be able to create a customized key to get that user's OAuth data
+      // This will be overwritten with new GoogleLoginState object
+      users.addUser(CredentialedUser(user))
 
-        // CredentialedUser's credentials will be updated from the persistent storage in
-        // GoogleLoginState constructor
-        val delegate = createGoogleLoginState(true)
+      // CredentialedUser's credentials will be updated from the persistent storage in
+      // GoogleLoginState constructor
+      val delegate = createGoogleLoginState(true)
 
-        // delegate will be null if current scopes differ from scopes with users saved auth
-        // credentials
-        if (delegate == null) {
-          removedUsers += "$user, "
-          if (user == activeUserString) {
-            activeUserString = null
-          }
-          users.removeUser(user)
-          return@forEach
+      // delegate will be null if current scopes differ from scopes with users saved auth
+      // credentials
+      if (delegate == null) {
+        removedUsers += "$user, "
+        if (user == activeUserString) {
+          activeUserString = null
         }
-        users.addUser(CredentialedUser(delegate, null /*loginCompletedCallback*/))
+        users.removeUser(user)
+        return@forEach
       }
-      if (activeUserString == null) {
+      users.addUser(CredentialedUser(delegate, null /*loginCompletedCallback*/))
+    }
+
+    if (activeUserString == null) {
+      users.removeActiveUser()
+    } else {
+      try {
+        users.setActiveUser(activeUserString!!)
+      } catch (ex: IllegalArgumentException) {
+        logger.warn("Error while initiating users", ex)
+        // Set no active user
         users.removeActiveUser()
-      } else {
-        try {
-          users.setActiveUser(activeUserString!!)
-        } catch (ex: IllegalArgumentException) {
-          LOG.warn("Error while initiating users", ex)
-          // Set no active user
-          users.removeActiveUser()
-        }
       }
+    }
 
-      // Log removed users
-      if (!removedUsers.isEmpty()) {
-        LOG.info(
-          "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
-        )
-      }
+    // Log removed users
+    if (!removedUsers.isEmpty()) {
+      logger.info(
+        "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
+      )
     }
   }
 }
