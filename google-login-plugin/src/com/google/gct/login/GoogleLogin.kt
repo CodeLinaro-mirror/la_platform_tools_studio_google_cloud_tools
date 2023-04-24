@@ -330,20 +330,20 @@ class GoogleLoginImpl : GoogleLogin {
   /** An implementation of the [OAuthDataStore] interface using java preferences. */
   private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {
     override fun saveOAuthData(credentials: OAuthData) {
-      GoogleLoginPrefs.saveOAuthData(credentials)
+      GoogleLoginPrefs.INSTANCE.saveOAuthData(credentials)
     }
 
     override fun loadOAuthData(): OAuthData {
-      return GoogleLoginPrefs.loadOAuthData(activeUser)
+      return GoogleLoginPrefs.INSTANCE.loadOAuthData(activeUser)
     }
 
     override fun clearStoredOAuthData() {
-      GoogleLoginPrefs.clearStoredOAuthData(activeUser)
+      GoogleLoginPrefs.INSTANCE.clearStoredOAuthData(activeUser)
     }
 
     fun initializeUsers() {
-      var activeUserString = GoogleLoginPrefs.getActiveUser()
-      val allUsers = GoogleLoginPrefs.getStoredUsers()
+      var activeUserString = GoogleLoginPrefs.INSTANCE.getActiveUser()
+      val allUsers = GoogleLoginPrefs.INSTANCE.getStoredUsers()
       var removedUsers = ""
       allUsers.forEach { user ->
         // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
