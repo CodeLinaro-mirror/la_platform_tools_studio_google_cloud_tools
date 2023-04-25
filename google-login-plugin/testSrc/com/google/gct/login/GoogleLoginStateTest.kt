@@ -70,7 +70,6 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        false,
         fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
@@ -81,26 +80,6 @@ class GoogleLoginStateTest {
   }
 
   @Test
-  fun metricsLoggedWhenUserLoggedInWhenNotInitializing() {
-    val googleLoginState =
-      GoogleLoginState.create(
-        fakeSecrets,
-        sortedSetOf(),
-        getOAuthDataStore("accessToken", "refreshToken"),
-        fakeUiFacade,
-        true,
-        fakeUserInfoRetriever
-      ) { _ ->
-        mockGoogleAuthorizationCodeTokenRequest
-      }
-    assertThat(googleLoginState.isLoggedIn).isTrue()
-
-    assertThat(tracker.usages.size).isEqualTo(1)
-    val studioEvent = tracker.usages[0].studioEvent
-    studioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
-  }
-
-  @Test
   fun metricsLoggedWhenUserLogInStateChanges() {
     val googleLoginState =
       GoogleLoginState.create(
@@ -108,7 +87,6 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore(),
         fakeUiFacade,
-        false,
         fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest
@@ -141,7 +119,6 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        false,
         fakeUserInfoRetriever
       ) { _ ->
         mockGoogleAuthorizationCodeTokenRequest

@@ -157,8 +157,7 @@ class GoogleLoginImpl : GoogleLogin {
         studioClientInfo,
         OAuthScopeRegistry.getScopes(),
         AndroidPreferencesOAuthDataStore(),
-        uiFacade,
-        true // trackLogin
+        uiFacade
       )
 
     @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
@@ -276,8 +275,7 @@ class GoogleLoginImpl : GoogleLogin {
           studioClientInfo,
           OAuthScopeRegistry.getScopes(),
           AndroidPreferencesOAuthDataStore(),
-          uiFacade,
-          false // don't track users while logging in
+          uiFacade
         )
       val delegate = if (!state.isLoggedIn) null else state
 

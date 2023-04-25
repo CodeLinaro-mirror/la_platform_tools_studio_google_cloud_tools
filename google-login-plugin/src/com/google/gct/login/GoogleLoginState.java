@@ -111,7 +111,7 @@ public class GoogleLoginState {
    */
   public static GoogleLoginState create(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin) {
+    OAuthDataStore authDataStore, UiFacade uiFacade) {
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory =
       (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
         transport,
@@ -122,21 +122,17 @@ public class GoogleLoginState {
         verificationCodeHolder.getRedirectUrl()
       );
     UserInfoRetriever userInfoRetriever = UserInfoRetriever.Companion.create();
-    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, trackLogin, userInfoRetriever, authCodeTokenRequestFactory);
+    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, userInfoRetriever, authCodeTokenRequestFactory);
   }
 
   @VisibleForTesting
   static GoogleLoginState create(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin, UserInfoRetriever userInfoRetriever,
+    OAuthDataStore authDataStore, UiFacade uiFacade, UserInfoRetriever userInfoRetriever,
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
   ) {
-    GoogleLoginState state = new GoogleLoginState(clientSecrets, oAuthScopes, authDataStore, uiFacade,
+    return new GoogleLoginState(clientSecrets, oAuthScopes, authDataStore, uiFacade,
                                                   userInfoRetriever, authCodeTokenRequestFactory);
-    if (trackLogin && state.isLoggedIn) {
-      trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
-    }
-    return state;
   }
 
   private GoogleLoginState(
