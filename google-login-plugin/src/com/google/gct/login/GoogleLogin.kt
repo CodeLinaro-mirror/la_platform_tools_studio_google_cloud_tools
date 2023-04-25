@@ -152,7 +152,14 @@ class GoogleLoginImpl : GoogleLogin {
   override fun logIn(message: String?, loginCompletedCallback: IGoogleLoginCompletedCallback?) {
     val lastActiveUser = users.activeUser
     users.removeActiveUser()
-    val state = createGoogleLoginState(false)
+    val state =
+      GoogleLoginState.create(
+        studioClientInfo,
+        OAuthScopeRegistry.getScopes(),
+        AndroidPreferencesOAuthDataStore(),
+        uiFacade,
+        true // trackLogin
+      )
 
     @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
     // We pass in the current project, which causes intelliJ to properly figure out the parent
@@ -226,23 +233,6 @@ class GoogleLoginImpl : GoogleLogin {
     }
   }
 
-  /** Creates a new instance of [GoogleLoginState] */
-  private fun createGoogleLoginState(initializingUsers: Boolean): GoogleLoginState? {
-    val state =
-      GoogleLoginState.create(
-        studioClientInfo,
-        OAuthScopeRegistry.getScopes(),
-        AndroidPreferencesOAuthDataStore(),
-        uiFacade,
-        !initializingUsers // Don't track login changes if the users are being initialized.
-      )
-    return if (initializingUsers && !state.isLoggedIn) {
-      // Logs user out if oauth scope for active user's credentials
-      // does not match the current scope
-      null
-    } else state
-  }
-
   private val currentProject: Project?
     get() {
       val activeWindow = WindowManagerEx.getInstanceEx().mostRecentFocusedWindow ?: return null
@@ -281,7 +271,15 @@ class GoogleLoginImpl : GoogleLogin {
 
       // CredentialedUser's credentials will be updated from the persistent storage in
       // GoogleLoginState constructor
-      val delegate = createGoogleLoginState(true)
+      val state =
+        GoogleLoginState.create(
+          studioClientInfo,
+          OAuthScopeRegistry.getScopes(),
+          AndroidPreferencesOAuthDataStore(),
+          uiFacade,
+          false // don't track users while logging in
+        )
+      val delegate = if (!state.isLoggedIn) null else state
 
       // delegate will be null if current scopes differ from scopes with users saved auth
       // credentials
