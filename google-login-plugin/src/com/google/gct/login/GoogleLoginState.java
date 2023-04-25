@@ -19,6 +19,7 @@ import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.auth.oauth2.TokenResponseException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
@@ -66,8 +67,7 @@ public class GoogleLoginState {
   private static final JsonFactory jsonFactory = new JacksonFactory();
   private static final HttpTransport transport = new NetHttpTransport();
 
-  private final String clientId;
-  private final String clientSecret;
+  private final GoogleClientSecrets clientSecrets;
   private final SortedSet<String> oAuthScopes;
   private final OAuthDataStore authDataStore;
   private final UiFacade uiFacade;
@@ -104,35 +104,34 @@ public class GoogleLoginState {
    * Construct a new platform-specific {@code GoogleLoginState} for a specified client application
    * and specified authorization scopes.
    *
-   * @param clientId      the client ID for the specified client application
-   * @param clientSecret  the client secret for the specified client application
+   * @param clientSecrets api info for the client application
    * @param oAuthScopes   the specified authorization scopes
    * @param authDataStore a platform-specific implementation of the {@link OAuthDataStore} interface
    * @param uiFacade      a platform-specific implementation of the {@link UiFacade} interface
    */
   public static GoogleLoginState create(
-    String clientId, String clientSecret, SortedSet<String> oAuthScopes,
+    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin) {
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory =
       (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,
-        clientId,
-        clientSecret,
+        clientSecrets.getDetails().getClientId(),
+        clientSecrets.getDetails().getClientSecret(),
         verificationCodeHolder.getVerificationCode(),
         verificationCodeHolder.getRedirectUrl()
       );
     UserInfoRetriever userInfoRetriever = UserInfoRetriever.Companion.create();
-    return create(clientId, clientSecret, oAuthScopes, authDataStore, uiFacade, trackLogin, userInfoRetriever, authCodeTokenRequestFactory);
+    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, trackLogin, userInfoRetriever, authCodeTokenRequestFactory);
   }
 
   @VisibleForTesting
   static GoogleLoginState create(
-    String clientId, String clientSecret, SortedSet<String> oAuthScopes,
+    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, boolean trackLogin, UserInfoRetriever userInfoRetriever,
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
   ) {
-    GoogleLoginState state = new GoogleLoginState(clientId, clientSecret, oAuthScopes, authDataStore, uiFacade,
+    GoogleLoginState state = new GoogleLoginState(clientSecrets, oAuthScopes, authDataStore, uiFacade,
                                                   userInfoRetriever, authCodeTokenRequestFactory);
     if (trackLogin && state.isLoggedIn) {
       trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS);
@@ -141,12 +140,11 @@ public class GoogleLoginState {
   }
 
   private GoogleLoginState(
-    String clientId, String clientSecret, SortedSet<String> oAuthScopes,
+    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, UserInfoRetriever userInfoRetriever,
     Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
   ) {
-    this.clientId = clientId;
-    this.clientSecret = clientSecret;
+    this.clientSecrets = clientSecrets;
     this.oAuthScopes = oAuthScopes;
     this.authDataStore = authDataStore;
     this.uiFacade = uiFacade;
@@ -223,11 +221,11 @@ public class GoogleLoginState {
   }
 
   public String fetchOAuth2ClientId() {
-    return clientId;
+    return clientSecrets.getDetails().getClientId();
   }
 
   public String fetchOAuth2ClientSecret() {
-    return clientSecret;
+    return clientSecrets.getDetails().getClientSecret();
   }
 
   /**
@@ -257,7 +255,7 @@ public class GoogleLoginState {
     GoogleTokenResponse authResponse;
     try {
       GoogleRefreshTokenRequest request = new GoogleRefreshTokenRequest(
-        transport, jsonFactory, refreshToken, clientId, clientSecret);
+        transport, jsonFactory, refreshToken, clientSecrets.getDetails().getClientId(), clientSecrets.getDetails().getClientSecret());
       authResponse = request.execute();
     }
     catch (TokenResponseException e) {
@@ -415,7 +413,7 @@ public class GoogleLoginState {
       new GoogleCredential.Builder()
         .setJsonFactory(jsonFactory)
         .setTransport(transport)
-        .setClientSecrets(clientId, clientSecret)
+        .setClientSecrets(clientSecrets)
         .build();
     cred.setAccessToken(accessToken);
     cred.setRefreshToken(refreshToken);

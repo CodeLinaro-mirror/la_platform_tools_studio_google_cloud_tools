@@ -103,8 +103,7 @@ interface GoogleLogin {
 class GoogleLoginImpl : GoogleLogin {
   private val logger: Logger = thisLogger()
 
-  private val clientInfo: ClientInfo = ClientInfo(LoginContext.id, LoginContext.info)
-  private val uiFacade = AndroidUiFacade(clientInfo.id)
+  private val uiFacade = AndroidUiFacade(studioClientInfo.details.clientId)
   private val users = CredentialedUserRoster()
 
   init {
@@ -231,8 +230,7 @@ class GoogleLoginImpl : GoogleLogin {
   private fun createGoogleLoginState(initializingUsers: Boolean): GoogleLoginState? {
     val state =
       GoogleLoginState.create(
-        clientInfo.id,
-        clientInfo.info,
+        studioClientInfo,
         OAuthScopeRegistry.getScopes(),
         AndroidPreferencesOAuthDataStore(),
         uiFacade,
@@ -250,9 +248,6 @@ class GoogleLoginImpl : GoogleLogin {
       val activeWindow = WindowManagerEx.getInstanceEx().mostRecentFocusedWindow ?: return null
       return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow))
     }
-
-  /** The client information for an application. */
-  private data class ClientInfo(val id: String, val info: String)
 
   /** An implementation of the [OAuthDataStore] interface using java preferences. */
   private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {

@@ -21,6 +21,7 @@ import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
@@ -36,6 +37,9 @@ import org.mockito.Mockito.doReturn
 class GoogleLoginStateTest {
   private val tracker = TestUsageTracker(VirtualTimeScheduler())
   private val fakeUiFacade = FakeUiFacade()
+  private val fakeSecrets =
+    GoogleClientSecrets()
+      .setInstalled(GoogleClientSecrets.Details().setClientSecret("secret").setClientId("foo"))
   private val googleTokenResponse =
     GoogleTokenResponse().apply {
       refreshToken = "refreshToken"
@@ -62,8 +66,7 @@ class GoogleLoginStateTest {
   fun metricsNotLoggedWhenUserLoggedInWhenInitializing() {
     val googleLoginState =
       GoogleLoginState.create(
-        "",
-        "",
+        fakeSecrets,
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
@@ -81,8 +84,7 @@ class GoogleLoginStateTest {
   fun metricsLoggedWhenUserLoggedInWhenNotInitializing() {
     val googleLoginState =
       GoogleLoginState.create(
-        "",
-        "",
+        fakeSecrets,
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
@@ -102,8 +104,7 @@ class GoogleLoginStateTest {
   fun metricsLoggedWhenUserLogInStateChanges() {
     val googleLoginState =
       GoogleLoginState.create(
-        "",
-        "",
+        fakeSecrets,
         sortedSetOf(),
         getOAuthDataStore(),
         fakeUiFacade,
@@ -136,8 +137,7 @@ class GoogleLoginStateTest {
   fun forceLogoutLoggedWhenUserHasAuthNZIssue() {
     val googleLoginState =
       GoogleLoginState.create(
-        "",
-        "",
+        fakeSecrets,
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,

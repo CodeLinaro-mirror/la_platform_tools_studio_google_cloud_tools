@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2023 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,10 +15,15 @@
  */
 package com.google.gct.login
 
-object LoginContext {
-  // OAuth client id from https://pantheon.corp.google.com/apis/credentials?project=oval-bot-582
-  const val id = "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com"
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 
-  // OAuth client secret from oval-bot-582
-  const val info = "ejfLik02xkOoWwOOt13UN4oC"
-}
+// Client info from https://pantheon.corp.google.com/apis/credentials?project=oval-bot-582
+private const val CLIENT_ID =
+  "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com"
+private const val CLIENT_SECRET = "ejfLik02xkOoWwOOt13UN4oC"
+
+val studioClientInfo: GoogleClientSecrets =
+  GoogleClientSecrets()
+    .setInstalled(
+      GoogleClientSecrets.Details().setClientId(CLIENT_ID).setClientSecret(CLIENT_SECRET)
+    )
