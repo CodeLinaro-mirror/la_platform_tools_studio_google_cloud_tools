@@ -28,3 +28,5 @@ data class OAuthData(
   val storedScopes: SortedSet<String>,
   val accessTokenExpiryTime: Long
 )
+
+val nullOAuthData = OAuthData(null, null, null, sortedSetOf(), 0)

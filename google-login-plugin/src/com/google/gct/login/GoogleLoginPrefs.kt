@@ -21,7 +21,6 @@ import com.google.common.collect.Streams
 import com.google.gct.login.common.OAuthData
 import com.intellij.openapi.diagnostic.thisLogger
 import java.util.SortedSet
-import java.util.TreeSet
 import java.util.prefs.BackingStoreException
 import java.util.prefs.Preferences
 
@@ -65,18 +64,15 @@ class GoogleLoginPrefs(private val userPrefs: Preferences) {
   }
 
   /**
-   * Retrieves the persistently stored [OAuthData] object for the active user, if any.
+   * Retrieves the persistently stored [OAuthData] object for the given user, if any.
    *
    * @return the persistently stored `OAuthData` object for the active user if it exists or an
    *   `OAuthData` object all of whose getters return `null` .
    */
-  fun loadOAuthData(activeUser: CredentialedUser?): OAuthData {
-    if (activeUser == null) {
-      return emptyOAuthData
-    }
-    val refreshToken = userPrefs[getCustomUserKey(OAUTH_DATA_REFRESH_TOKEN_KEY, activeUser), null]
-    val storedEmail = userPrefs[getCustomUserKey(OAUTH_DATA_EMAIL_KEY, activeUser), null]
-    val storedScopesString = userPrefs[getCustomUserKey(OAUTH_SCOPES_KEY, activeUser), ""]
+  fun loadOAuthData(userEmail: String): OAuthData {
+    val refreshToken = userPrefs[getCustomUserKey(OAUTH_DATA_REFRESH_TOKEN_KEY, userEmail), null]
+    val storedEmail = userPrefs[getCustomUserKey(OAUTH_DATA_EMAIL_KEY, userEmail), null]
+    val storedScopesString = userPrefs[getCustomUserKey(OAUTH_SCOPES_KEY, userEmail), ""]
 
     val storedScopes: SortedSet<String> =
       storedScopesString.split(DELIMITER).asSequence().filter { it.isNotBlank() }.toSortedSet()
@@ -84,15 +80,11 @@ class GoogleLoginPrefs(private val userPrefs: Preferences) {
   }
 
   /** Clears the persistently stored [OAuthData] object for the active user, if any. */
-  fun clearStoredOAuthData(activeUser: CredentialedUser?) {
-    if (activeUser == null) {
-      return
-    }
-
-    userPrefs.remove(getCustomUserKey(OAUTH_DATA_REFRESH_TOKEN_KEY, activeUser))
-    userPrefs.remove(getCustomUserKey(OAUTH_DATA_EMAIL_KEY, activeUser))
-    userPrefs.remove(getCustomUserKey(OAUTH_SCOPES_KEY, activeUser))
-    removeUser(activeUser.email)
+  fun clearStoredOAuthData(userEmail: String) {
+    userPrefs.remove(getCustomUserKey(OAUTH_DATA_REFRESH_TOKEN_KEY, userEmail))
+    userPrefs.remove(getCustomUserKey(OAUTH_DATA_EMAIL_KEY, userEmail))
+    userPrefs.remove(getCustomUserKey(OAUTH_SCOPES_KEY, userEmail))
+    removeUser(userEmail)
     flushPrefs(userPrefs)
   }
 
@@ -148,9 +140,6 @@ class GoogleLoginPrefs(private val userPrefs: Preferences) {
     }
   }
 
-  private fun getCustomUserKey(key: String, activeUser: CredentialedUser) =
-    getCustomUserKey(key, activeUser.email)
-
   private fun getCustomUserKey(key: String, userEmail: String): String = key + "_" + userEmail
 
   private fun addUser(user: String?) {
@@ -177,8 +166,6 @@ class GoogleLoginPrefs(private val userPrefs: Preferences) {
   }
 
   companion object {
-    private val emptyOAuthData = OAuthData(null, null, null, TreeSet(), 0)
-
     val INSTANCE = GoogleLoginPrefs(Preferences.userRoot().node("/com/google/gct/login"))
   }
 }

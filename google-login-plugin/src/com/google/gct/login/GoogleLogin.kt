@@ -18,6 +18,7 @@ package com.google.gct.login
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
+import com.google.gct.login.common.nullOAuthData
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -260,11 +261,16 @@ class GoogleLoginImpl : GoogleLogin {
     }
 
     override fun loadOAuthData(): OAuthData {
-      return GoogleLoginPrefs.INSTANCE.loadOAuthData(activeUser)
+      val user = activeUser
+      return if (user == null) {
+        nullOAuthData
+      } else {
+        GoogleLoginPrefs.INSTANCE.loadOAuthData(user.email)
+      }
     }
 
     override fun clearStoredOAuthData() {
-      GoogleLoginPrefs.INSTANCE.clearStoredOAuthData(activeUser)
+      activeUser?.let { GoogleLoginPrefs.INSTANCE.clearStoredOAuthData(it.email) }
     }
   }
 

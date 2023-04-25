@@ -30,7 +30,7 @@ class GoogleLoginPrefsTest {
       OAuthData("test-access-token", "test-refresh-token", "foo@bar.com", sortedSetOf(), 100)
     prefs.saveOAuthData(data)
 
-    val restored = prefs.loadOAuthData(CredentialedUser("foo@bar.com"))
+    val restored = prefs.loadOAuthData("foo@bar.com")
 
     // Current persistence doesn't save the access tokens, so we expect to have everything back
     // except for the access token & time
