@@ -63,7 +63,7 @@ public class SelectUserDialog extends DialogWrapper {
     if (!Strings.isNullOrEmpty(mySelectedUser)) {
       return mySelectedUser;
     }
-    return myLogin.getSelectedUser() != null ? myLogin.getSelectedUser().getEmail() : "";
+    return myLogin.getSelectedUser() != null ? myLogin.getSelectedUser().email : "";
   }
 
   @VisibleForTesting

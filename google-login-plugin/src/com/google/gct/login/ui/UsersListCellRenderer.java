@@ -105,7 +105,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
 
     final UsersListItem usersListItem = (UsersListItem)value;
     final CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
-    final boolean isActiveUserSelected = activeUser != null && usersListItem.getUserEmail().equals(activeUser.getEmail());
+    final boolean isActiveUserSelected = activeUser != null && usersListItem.getUserEmail().equals(activeUser.email);
 
     JPanel mainPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, HGAP, VGAP));
     mainPanel.setMinimumSize(isActiveUserSelected ? myActiveMainPanelDimension : myMainPanelDimension);

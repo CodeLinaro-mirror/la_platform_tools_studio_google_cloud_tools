@@ -65,7 +65,7 @@ public class UserSelector extends CustomizableComboBox implements CustomizableCo
     }
 
     for(CredentialedUser user : GoogleLogin.getInstance().getAllUsers().values()) {
-      if (user.getEmail() != null && user.getEmail().equalsIgnoreCase(getText())) {
+      if (user.email != null && user.email.equalsIgnoreCase(getText())) {
         return user;
       }
     }
@@ -133,7 +133,7 @@ public class UserSelector extends CustomizableComboBox implements CustomizableCo
       myJList.setCellRenderer(this);
       for(CredentialedUser user : GoogleLogin.getInstance().getAllUsers().values()) {
         model.addElement(user);
-        if (user.getEmail() != null && user.getEmail().equalsIgnoreCase(selectedItem)) {
+        if (user.email != null && user.email.equalsIgnoreCase(selectedItem)) {
           myJList.setSelectedValue(user, true);
         }
       }
@@ -149,7 +149,7 @@ public class UserSelector extends CustomizableComboBox implements CustomizableCo
         public void valueChanged(ListSelectionEvent e) {
           Object user = myJList.getSelectedValue();
           if (user != null && user instanceof CredentialedUser) {
-              UserSelector.this.setText(((CredentialedUser)user).getEmail());
+              UserSelector.this.setText(((CredentialedUser)user).email);
               SwingUtilities.invokeLater(new Runnable() {
                 @Override
                 public void run() {
@@ -196,7 +196,7 @@ public class UserSelector extends CustomizableComboBox implements CustomizableCo
             @Override
             public void run() {
               if (GoogleLogin.getInstance().getActiveUser() != null) {
-                UserSelector.this.setText(GoogleLogin.getInstance().getActiveUser().getEmail());
+                UserSelector.this.setText(GoogleLogin.getInstance().getActiveUser().email);
               }
             }
           });
@@ -212,7 +212,7 @@ public class UserSelector extends CustomizableComboBox implements CustomizableCo
 
       CredentialedUser targetUser = (CredentialedUser)value;
       if (targetUser != null) {
-        myProjectSelectorCredentialedUser.initialize(targetUser.getPicture(), targetUser.getName(), targetUser.getEmail());
+        myProjectSelectorCredentialedUser.initialize(targetUser.getPicture(), targetUser.getName(), targetUser.email);
       }
       else {
         myProjectSelectorCredentialedUser.initialize(null, "", null);

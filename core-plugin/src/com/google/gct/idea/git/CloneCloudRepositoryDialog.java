@@ -90,7 +90,7 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
   @Nullable
   public String getGcpUserName() {
     CredentialedUser selectedUser = projectSelector.getSelectedUser();
-    return selectedUser != null ? selectedUser.getEmail() : null;
+    return selectedUser != null ? selectedUser.email : null;
   }
 
   private void initComponents() {

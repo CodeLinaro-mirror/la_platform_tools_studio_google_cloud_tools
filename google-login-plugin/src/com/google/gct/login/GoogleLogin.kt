@@ -212,7 +212,7 @@ class GoogleLoginImpl : GoogleLogin {
 
   override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
     val activeUser = users.activeUser ?: return false
-    val loggedOut = activeUser.googleLoginState.logOut(showPrompt, isForced)
+    val loggedOut = activeUser.googleLoginState?.logOut(showPrompt, isForced) ?: true
     if (loggedOut) {
       logOutAllUsers(isForced)
     }
@@ -221,7 +221,7 @@ class GoogleLoginImpl : GoogleLogin {
 
   /** Logs out all signed in users without popping up logout confirmation message. */
   private fun logOutAllUsers(forceLogout: Boolean) {
-    users.allUsers.values.forEach { user -> user.googleLoginState.logOut(false, forceLogout) }
+    users.allUsers.values.forEach { user -> user.googleLoginState?.logOut(false, forceLogout) }
     users.removeAllUsers()
   }
 

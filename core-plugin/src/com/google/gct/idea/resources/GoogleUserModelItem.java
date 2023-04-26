@@ -66,7 +66,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
   }
 
   public String getEmail() {
-    return myUser.getEmail();
+    return myUser.email;
   }
 
   // This method "dirties" the node, indicating that it needs another call to elysium to get its projects.
@@ -124,7 +124,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
 
     CloudResourceManager cloudResourceManagerClient =
       new CloudResourceManager.Builder(new NetHttpTransport(), new JacksonFactory(),
-                                    user.getCredential()).setApplicationName("Android Studio")
+                                       user.credential).setApplicationName("Android Studio")
         .build();
 
     try {

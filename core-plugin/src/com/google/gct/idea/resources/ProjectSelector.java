@@ -264,8 +264,8 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
     for (int index = 0; index < myModelRoot.getChildCount(); index++) {
       TreeNode node = myModelRoot.getChildAt(index);
       if (node instanceof GoogleUserModelItem) {
-        String currentNodeEmail = ((GoogleUserModelItem) node).getCredentialedUser().getEmail();
-        if (!Strings.isNullOrEmpty(currentNodeEmail) && currentNodeEmail.equals(user.getEmail())) {
+        String currentNodeEmail = ((GoogleUserModelItem) node).getCredentialedUser().email;
+        if (!Strings.isNullOrEmpty(currentNodeEmail) && currentNodeEmail.equals(user.email)) {
           return (GoogleUserModelItem) node;
         }
       }
@@ -290,7 +290,7 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
     Set<String> emailUsers = new HashSet<String>();
     if (!needsToSignIn()) {
       for (CredentialedUser user : GoogleLogin.getInstance().getAllUsers().values()) {
-        emailUsers.add(user.getEmail());
+        emailUsers.add(user.email);
       }
     }
     for (int index = 0; index < myModelRoot.getChildCount(); ) {
@@ -298,7 +298,7 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
       if (node instanceof GoogleUserModelItem) {
         CredentialedUser user = ((GoogleUserModelItem) node).getCredentialedUser();
         // If the user isn't valid anymore, remove the corresponding node..
-        if (user == null || !emailUsers.contains(user.getEmail())) {
+        if (user == null || !emailUsers.contains(user.email)) {
           myTreeModel.removeNodeFromParent((GoogleUserModelItem) node);
           continue;
         }

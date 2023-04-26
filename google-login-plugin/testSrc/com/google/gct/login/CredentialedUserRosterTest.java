@@ -54,17 +54,17 @@ public class CredentialedUserRosterTest {
   @Test
   public void testAddUser() {
     users.addUser(user1);
-    assertThat(user1.getEmail()).isEqualTo(users.getActiveUser().getEmail());
+    assertThat(user1.email).isEqualTo(users.getActiveUser().email);
 
     users.addUser(user2);
-    assertThat(user2.getEmail()).isEqualTo(users.getActiveUser().getEmail());
-    assertThat(user2.isActive()).isTrue();
-    assertThat(user1.isActive()).isFalse();
+    assertThat(user2.email).isEqualTo(users.getActiveUser().email);
+    assertThat(user2.isActive).isTrue();
+    assertThat(user1.isActive).isFalse();
 
     Map<String, CredentialedUser> allUsers = users.getAllUsers();
     assertThat(allUsers.size()).isEqualTo(2);
-    assertThat(allUsers.get(user1.getEmail())).isNotNull();
-    assertThat(allUsers.get(user2.getEmail())).isNotNull();
+    assertThat(allUsers.get(user1.email)).isNotNull();
+    assertThat(allUsers.get(user2.email)).isNotNull();
   }
 
   /**
@@ -78,31 +78,31 @@ public class CredentialedUserRosterTest {
 
     users.addUser(user1);
     assertThat(users.getActiveUser()).isNotNull();
-    assertThat(user1.getEmail()).isEqualTo(users.getActiveUser().getEmail());
+    assertThat(user1.email).isEqualTo(users.getActiveUser().email);
 
     users.addUser(user2);
-    assertThat(user2.getEmail()).isEqualTo(users.getActiveUser().getEmail());
+    assertThat(user2.email).isEqualTo(users.getActiveUser().email);
 
     users.addUser(user3);
-    assertThat(user3.getEmail()).isEqualTo(users.getActiveUser().getEmail());
+    assertThat(user3.email).isEqualTo(users.getActiveUser().email);
 
-    users.removeUser(user2.getEmail());
-    assertThat(users.getActiveUser().getEmail()).isEqualTo("user3");
+    users.removeUser(user2.email);
+    assertThat(users.getActiveUser().email).isEqualTo("user3");
 
-    users.removeUser(users.getActiveUser().getEmail());
+    users.removeUser(users.getActiveUser().email);
     assertThat(users.getActiveUser()).isNull();
 
     boolean exceptionThrown = false;
     try{
-      users.setActiveUser(user2.getEmail());
+      users.setActiveUser(user2.email);
     }
     catch (IllegalArgumentException ex) {
       exceptionThrown = true;
     }
     assertThat(exceptionThrown).isTrue();
 
-    users.setActiveUser(user1.getEmail());
-    assertThat(user1.isActive()).isTrue();
+    users.setActiveUser(user1.email);
+    assertThat(user1.isActive).isTrue();
   }
 
   /**
@@ -121,7 +121,7 @@ public class CredentialedUserRosterTest {
 
     users.addUser(user3);
 
-    assertThat(users.removeUser(user1.getEmail())).isTrue();
+    assertThat(users.removeUser(user1.email)).isTrue();
     assertThat(users.getAllUsers().size()).isEqualTo(2);
   }
 
@@ -133,19 +133,19 @@ public class CredentialedUserRosterTest {
     assertThat(users.getActiveUser()).isNull();
 
     users.addUser(user1);
-    assertThat(users.getActiveUser().getEmail()).isEqualTo(user1.getEmail());
+    assertThat(users.getActiveUser().email).isEqualTo(user1.email);
 
     users.removeActiveUser();
     assertThat(users.getActiveUser()).isNull();
-    assertThat(user1.isActive()).isFalse();
+    assertThat(user1.isActive).isFalse();
 
     users.addUser(user2);
     users.addUser(user3);
-    assertThat(users.getActiveUser().getEmail()).isEqualTo(user3.getEmail());
+    assertThat(users.getActiveUser().email).isEqualTo(user3.email);
 
     users.removeActiveUser();
     assertThat(users.getActiveUser()).isNull();
-    assertThat(user3.isActive()).isFalse();
+    assertThat(user3.isActive).isFalse();
   }
 
   /**
@@ -153,13 +153,13 @@ public class CredentialedUserRosterTest {
    */
   @Test
   public void testRemoveUser() {
-    assertThat(users.removeUser(user1.getEmail())).isFalse();
+    assertThat(users.removeUser(user1.email)).isFalse();
 
     users.addUser(user1);
     users.addUser(user2);
-    assertThat(users.getActiveUser().getEmail()).isEqualTo(user2.getEmail());
+    assertThat(users.getActiveUser().email).isEqualTo(user2.email);
 
-    assertThat(users.removeUser(user2.getEmail())).isTrue();
+    assertThat(users.removeUser(user2.email)).isTrue();
     assertThat(users.getAllUsers().size()).isEqualTo(1);
     assertThat(users.getActiveUser()).isNull();
   }
@@ -173,9 +173,9 @@ public class CredentialedUserRosterTest {
     users.addUser(user2);
     users.addUser(user3);
 
-    assertThat(users.getActiveUser().getEmail()).isEqualTo(user3.getEmail());
-    users.setActiveUser(user1.getEmail());
-    assertThat(users.getActiveUser().getEmail()).isEqualTo(user1.getEmail());
+    assertThat(users.getActiveUser().email).isEqualTo(user3.email);
+    users.setActiveUser(user1.email);
+    assertThat(users.getActiveUser().email).isEqualTo(user1.email);
 
     boolean exceptionThrown = false;
     try{
@@ -184,7 +184,7 @@ public class CredentialedUserRosterTest {
       exceptionThrown = true;
     }
     assertThat(exceptionThrown).isTrue();
-    assertThat(user1.isActive()).isTrue();
+    assertThat(user1.isActive).isTrue();
   }
 
   /**

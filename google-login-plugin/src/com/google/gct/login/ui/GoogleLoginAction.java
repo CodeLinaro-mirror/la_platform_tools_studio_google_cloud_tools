@@ -56,7 +56,7 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
       presentation.setIcon(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR);
     }
     else {
-      presentation.setText(activeUser.getEmail());
+      presentation.setText(activeUser.email);
 
       // TODO: Checking for ExperimentalUI.isNewUI() should be removed when the new UI becomes stable.
       var isNewUi = ExperimentalUI.isNewUI();

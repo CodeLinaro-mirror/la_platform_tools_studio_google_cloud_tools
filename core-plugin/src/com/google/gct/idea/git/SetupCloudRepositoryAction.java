@@ -192,7 +192,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
         boolean succeeded = false;
         try {
           PropertiesComponent.getInstance(project)
-            .setValue(GcpHttpAuthDataProvider.GCP_USER, user.getEmail());
+            .setValue(GcpHttpAuthDataProvider.GCP_USER, user.email);
 
           LOG.info("Fetching from Google remote");
           indicator.setText(GctBundle.message("uploadtogcp.fetching"));

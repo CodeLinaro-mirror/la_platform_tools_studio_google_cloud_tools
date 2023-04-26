@@ -68,14 +68,14 @@ public class CredentialedUserRoster {
       }
 
       if (myActiveUser != null) {
-        myActiveUser.setActive(false);
+        myActiveUser.isActive = false;
       }
 
       myActiveUser = myAllUsers.get(userEmail);
-      myActiveUser.setActive(true);
+      myActiveUser.isActive = true;
       GoogleLoginPrefsKt.getInstance().saveActiveUser(userEmail);
 
-      if (myActiveUser.getGoogleLoginState() != null) {
+      if (myActiveUser.googleLoginState != null) {
         notifyLoginStatusChange();
       }
     }
@@ -87,7 +87,7 @@ public class CredentialedUserRoster {
   public void removeActiveUser() {
     synchronized (this) {
       if (myActiveUser != null) {
-        myActiveUser.setActive(false);
+        myActiveUser.isActive = false;
         myActiveUser = null;
         GoogleLoginPrefsKt.getInstance().removeActiveUser();
         notifyLoginStatusChange();
@@ -102,8 +102,8 @@ public class CredentialedUserRoster {
    */
   public void addUser(CredentialedUser user) {
     synchronized (this) {
-      myAllUsers.put(user.getEmail(), user);
-      setActiveUser(user.getEmail());
+      myAllUsers.put(user.email, user);
+      setActiveUser(user.email);
     }
   }
 
@@ -122,7 +122,7 @@ public class CredentialedUserRoster {
         return false;
       }
 
-      if (myActiveUser.getEmail().equals(userEmail)) {
+      if (myActiveUser.email.equals(userEmail)) {
         myActiveUser = null;
         GoogleLoginPrefsKt.getInstance().removeActiveUser();
       }
