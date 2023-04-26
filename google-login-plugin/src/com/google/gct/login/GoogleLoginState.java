@@ -18,7 +18,6 @@ package com.google.gct.login;
 import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.auth.oauth2.TokenResponseException;
-import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest;
@@ -44,7 +43,6 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.GregorianCalendar;
 import java.util.SortedSet;
-import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -71,7 +69,7 @@ public class GoogleLoginState {
   private final SortedSet<String> oAuthScopes;
   private final OAuthDataStore authDataStore;
   private final UiFacade uiFacade;
-  private final UserInfoRetriever userInfoRetriever;
+  private final OAuthServer oAuthServer;
 
   private Credential oAuth2Credential;
   private String accessToken;
@@ -80,7 +78,6 @@ public class GoogleLoginState {
   private boolean isLoggedIn;
   private String email;
   private boolean connected; // whether we connected to the internet
-  private final Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory;
 
   private final Collection<LoginListener> listeners;
 
@@ -112,43 +109,28 @@ public class GoogleLoginState {
   public static GoogleLoginState create(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade) {
-    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory =
-      (verificationCodeHolder) -> new GoogleAuthorizationCodeTokenRequest(
-        transport,
-        jsonFactory,
-        clientSecrets.getDetails().getClientId(),
-        clientSecrets.getDetails().getClientSecret(),
-        verificationCodeHolder.getVerificationCode(),
-        verificationCodeHolder.getRedirectUrl()
-      );
-    UserInfoRetriever userInfoRetriever = UserInfoRetriever.Companion.create();
-    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, userInfoRetriever, authCodeTokenRequestFactory);
+    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, GoogleOAuthServer.INSTANCE);
   }
 
   @VisibleForTesting
   static GoogleLoginState create(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, UserInfoRetriever userInfoRetriever,
-    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
-  ) {
+    OAuthDataStore authDataStore, UiFacade uiFacade, OAuthServer oAuthServer) {
     return new GoogleLoginState(clientSecrets, oAuthScopes, authDataStore, uiFacade,
-                                                  userInfoRetriever, authCodeTokenRequestFactory);
+                                                  oAuthServer);
   }
 
   private GoogleLoginState(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, UserInfoRetriever userInfoRetriever,
-    Function<VerificationCodeHolder, GoogleAuthorizationCodeTokenRequest> authCodeTokenRequestFactory
-  ) {
+    OAuthDataStore authDataStore, UiFacade uiFacade, OAuthServer oAuthServer) {
     this.clientSecrets = clientSecrets;
     this.oAuthScopes = oAuthScopes;
     this.authDataStore = authDataStore;
     this.uiFacade = uiFacade;
+    this.oAuthServer = oAuthServer;
 
-    this.isLoggedIn = false;
-    this.email = "";
-    this.userInfoRetriever = userInfoRetriever;
-    this.authCodeTokenRequestFactory = authCodeTokenRequestFactory;
+    isLoggedIn = false;
+    email = "";
     connected = true; // assume we're connected until checkCredentials is called
 
     listeners = Lists.newLinkedList();
@@ -353,10 +335,9 @@ public class GoogleLoginState {
       return false;
     }
 
-    GoogleAuthorizationCodeTokenRequest authRequest = authCodeTokenRequestFactory.apply(verificationCodeHolder);
     GoogleTokenResponse authResponse;
     try {
-      authResponse = authRequest.execute();
+      authResponse = oAuthServer.getToken(transport, jsonFactory, clientSecrets, verificationCodeHolder);
     }
     catch (IOException e) {
       uiFacade.showErrorDialog(
@@ -422,7 +403,7 @@ public class GoogleLoginState {
     oAuth2Credential = makeCredential();
     accessTokenExpiryTime = System.currentTimeMillis() / 1000
                             + tokenResponse.getExpiresInSeconds();
-    email = userInfoRetriever.retrieveEmail(transport, jsonFactory, oAuth2Credential);
+    email = oAuthServer.retrieveUserInfo(transport, jsonFactory, oAuth2Credential).getEmail();
     saveCredentials();
     uiFacade.notifyStatusIndicator();
     notifyLoginStatusChange(true);
