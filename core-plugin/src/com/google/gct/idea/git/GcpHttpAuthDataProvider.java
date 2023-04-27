@@ -91,8 +91,8 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
 
       if (targetUser != null) {
         try {
-          return new AuthData(targetUser.getEmail(),
-                              targetUser.getGoogleLoginState().fetchAccessToken());
+          return new AuthData(targetUser.email,
+                              targetUser.googleLoginState.fetchAccessToken());
         } catch (IOException ex) {
           LOG.error("IOException creating authdata:" + ex.toString());
         }
@@ -127,7 +127,7 @@ public class GcpHttpAuthDataProvider implements GitHttpAuthDataProvider {
     }
 
     for (CredentialedUser user : GoogleLogin.getInstance().getAllUsers().values()) {
-      if (email != null && email.equalsIgnoreCase(user.getEmail())) {
+      if (email != null && email.equalsIgnoreCase(user.email)) {
         return user;
       }
     }

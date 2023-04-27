@@ -13,17 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login;
+package com.google.gct.login.common
 
-public class LoginContext {
-  public LoginContext() {
-  }
+import java.util.SortedSet
 
-  public static String getId() {
-    return "73723532827-bbn1q3u70e1711t3a6ngm0pkgt9ictjq.apps.googleusercontent.com";
-  }
+/**
+ * Authentication data, consisting of an access token, a refresh token, an access-token expiration
+ * time, and a user email address.
+ */
+data class OAuthData(
+  val accessToken: String?,
+  val refreshToken: String?,
+  val storedEmail: String?,
+  val storedScopes: SortedSet<String>,
+  val accessTokenExpiryTime: Long
+)
 
-  public static String getInfo() {
-    return "ejfLik02xkOoWwOOt13UN4oC";
-  }
-}
+val nullOAuthData = OAuthData(null, null, null, sortedSetOf(), 0)

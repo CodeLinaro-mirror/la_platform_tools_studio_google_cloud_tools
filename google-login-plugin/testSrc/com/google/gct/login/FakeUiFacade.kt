@@ -18,10 +18,13 @@ package com.google.gct.login
 import com.google.gct.login.common.UiFacade
 import com.google.gct.login.common.VerificationCodeHolder
 
-class FakeUiFacade: UiFacade {
-
+class FakeUiFacade : UiFacade {
   private val verificationCodeHolder = VerificationCodeHolder("code", "url")
-  override fun obtainVerificationCodeFromExternalUserInteraction(title: String?): VerificationCodeHolder {
+
+  override fun obtainVerificationCodeFromExternalUserInteraction(
+    title: String?,
+    scopes: MutableCollection<String>
+  ): VerificationCodeHolder {
     return verificationCodeHolder
   }
 

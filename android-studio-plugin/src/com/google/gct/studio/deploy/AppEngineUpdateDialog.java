@@ -82,7 +82,7 @@ public class AppEngineUpdateDialog extends DialogWrapper {
       @Override
       public void selectionChanged(ProjectSelector.ProjectSelectionChangedEvent event) {
         applicationInfoPanel.refresh(event.getSelectedProject().getProjectId(),
-                                     event.getUser().getCredential());
+                                     event.getUser().credential);
       }
     });
 
@@ -113,7 +113,7 @@ public class AppEngineUpdateDialog extends DialogWrapper {
   private void refreshApplicationInfoPanel() {
     if (myElysiumProjectId.getProject() != null && myElysiumProjectId.getSelectedUser() != null) {
       applicationInfoPanel.refresh(myElysiumProjectId.getProject().getProjectId(),
-                                   myElysiumProjectId.getSelectedUser().getCredential());
+                                   myElysiumProjectId.getSelectedUser().credential);
     }
   }
 
@@ -241,7 +241,7 @@ public class AppEngineUpdateDialog extends DialogWrapper {
         if (selectedUser != null) {
           if (Messages.showYesNoDialog(this.getPeer().getOwner(),
                                        "The Project ID you entered could not be found.  Do you want to deploy anyway using "
-                                       + GoogleLogin.getInstance().getActiveUser().getEmail()
+                                       + GoogleLogin.getInstance().getActiveUser().email
                                        + " for credentials?", "Deploy", Messages.getQuestionIcon()) != Messages.YES) {
             return;
           }
@@ -254,9 +254,9 @@ public class AppEngineUpdateDialog extends DialogWrapper {
       }
 
       if (selectedUser != null) {
-        client_secret = selectedUser.getGoogleLoginState().fetchOAuth2ClientSecret();
-        client_id = selectedUser.getGoogleLoginState().fetchOAuth2ClientId();
-        refresh_token = selectedUser.getGoogleLoginState().fetchOAuth2RefreshToken();
+        client_secret = selectedUser.googleLoginState.fetchOAuth2ClientSecret();
+        client_id = selectedUser.googleLoginState.fetchOAuth2ClientId();
+        refresh_token = selectedUser.googleLoginState.fetchOAuth2RefreshToken();
       }
 
       if (Strings.isNullOrEmpty(client_secret) ||

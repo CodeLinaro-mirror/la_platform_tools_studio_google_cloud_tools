@@ -19,7 +19,6 @@ import com.google.common.collect.Lists;
 import com.intellij.openapi.application.ApplicationManager;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,17 +40,6 @@ public class CredentialedUserRoster {
   public LinkedHashMap<String, CredentialedUser> getAllUsers() {
     synchronized (this) {
       return new LinkedHashMap<>(myAllUsers);
-    }
-  }
-
-  /**
-   * Completely overrides current map of logged in users with <code>users</code>.
-   * @param users Map of users to set.
-   */
-  public void setAllUsers(Map<String, CredentialedUser> users) {
-    synchronized (this) {
-      myAllUsers.clear();
-      myAllUsers.putAll(users);
     }
   }
 
@@ -80,14 +68,14 @@ public class CredentialedUserRoster {
       }
 
       if (myActiveUser != null) {
-        myActiveUser.setActive(false);
+        myActiveUser.isActive = false;
       }
 
       myActiveUser = myAllUsers.get(userEmail);
-      myActiveUser.setActive(true);
-      GoogleLoginPrefs.saveActiveUser(userEmail);
+      myActiveUser.isActive = true;
+      GoogleLoginPrefsKt.getInstance().saveActiveUser(userEmail);
 
-      if (myActiveUser.getGoogleLoginState() != null) {
+      if (myActiveUser.googleLoginState != null) {
         notifyLoginStatusChange();
       }
     }
@@ -99,31 +87,11 @@ public class CredentialedUserRoster {
   public void removeActiveUser() {
     synchronized (this) {
       if (myActiveUser != null) {
-        myActiveUser.setActive(false);
+        myActiveUser.isActive = false;
         myActiveUser = null;
-        GoogleLoginPrefs.removeActiveUser();
+        GoogleLoginPrefsKt.getInstance().removeActiveUser();
         notifyLoginStatusChange();
       }
-    }
-  }
-
-  /**
-   * Returns the number of logged in users.
-   * @return Number of logged in users.
-   */
-  public int numberOfUsers() {
-    synchronized (this) {
-      return myAllUsers.size();
-    }
-  }
-
-  /**
-   * Returns true if there is an active user and false otherwise.
-   * @return True if there is an active user and false otherwise.
-   */
-  public boolean isActiveUserAvailable() {
-    synchronized (this) {
-      return myActiveUser != null;
     }
   }
 
@@ -134,8 +102,8 @@ public class CredentialedUserRoster {
    */
   public void addUser(CredentialedUser user) {
     synchronized (this) {
-      myAllUsers.put(user.getEmail(), user);
-      setActiveUser(user.getEmail());
+      myAllUsers.put(user.email, user);
+      setActiveUser(user.email);
     }
   }
 
@@ -154,9 +122,9 @@ public class CredentialedUserRoster {
         return false;
       }
 
-      if (myActiveUser.getEmail().equals(userEmail)) {
+      if (myActiveUser.email.equals(userEmail)) {
         myActiveUser = null;
-        GoogleLoginPrefs.removeActiveUser();
+        GoogleLoginPrefsKt.getInstance().removeActiveUser();
       }
 
       myAllUsers.remove(userEmail);
@@ -172,7 +140,7 @@ public class CredentialedUserRoster {
     synchronized (this) {
       myAllUsers.clear();
       myActiveUser = null;
-      GoogleLoginPrefs.removeAllUsers();
+      GoogleLoginPrefsKt.getInstance().removeAllUsers();
       notifyLoginStatusChange();
     }
   }

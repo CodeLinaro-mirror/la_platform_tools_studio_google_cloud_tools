@@ -243,7 +243,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
     int activeUserIndex = allUsers.size();
     for(CredentialedUser aUser : allUsers.values()) {
       myListModel.addElement(new UsersListItem(aUser));
-      if(aUser.isActive()) {
+      if(aUser.isActive) {
         activeUserIndex = myListModel.getSize() - 1;
       }
     }

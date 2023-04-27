@@ -30,11 +30,11 @@ public class UsersListItem {
   }
 
   public String getUserEmail() {
-    return myUser.getEmail();
+    return myUser.email;
   }
 
   public boolean isActiveUser() {
-    return myUser.isActive();
+    return myUser.isActive;
   }
 
   public String getUserName() {

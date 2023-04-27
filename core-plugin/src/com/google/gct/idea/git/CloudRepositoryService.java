@@ -48,7 +48,7 @@ public class CloudRepositoryService {
   public ListReposResponse list(CredentialedUser user, String cloudProject)
     throws CloudRepositoryServiceException {
     try {
-      Credential credential = user.getCredential();
+      Credential credential = user.credential;
       HttpRequestInitializer initializer = httpRequest -> {
         HttpHeaders headers = new HttpHeaders();
         httpRequest.setConnectTimeout(LIST_TIMEOUT_MS);
