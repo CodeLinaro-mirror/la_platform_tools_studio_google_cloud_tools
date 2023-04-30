@@ -17,6 +17,7 @@ package com.google.gct.login;
 
 import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.auth.oauth2.Credential;
+import com.google.api.client.auth.oauth2.TokenErrorResponse;
 import com.google.api.client.auth.oauth2.TokenResponseException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential;
@@ -237,11 +238,14 @@ public class GoogleLoginState {
       authResponse = request.execute();
     }
     catch (TokenResponseException e) {
-      if (e.getDetails().getErrorDescription().equals(EXPIRED_OR_REVOKED_MESSAGE)) {
+      TokenErrorResponse details = e.getDetails();
+      if (details != null && details.getErrorDescription().equals(EXPIRED_OR_REVOKED_MESSAGE)) {
         getLogger().warn(EXPIRED_OR_REVOKED_MESSAGE, e);
-        GoogleLogin.getInstance().logOut(false, true);
-        showSessionExpiredNotification();
+      } else {
+        getLogger().warn("Could not refresh token", e);
       }
+      GoogleLogin.getInstance().logOut(false, true);
+      showSessionExpiredNotification();
       throw e;
     }
     catch (IOException e) {
