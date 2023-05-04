@@ -45,7 +45,6 @@ import java.util.Map;
 public class UsersListCellRenderer extends JComponent implements ListCellRenderer {
   private final static String CLOUD_LABEL_TEXT = "Open Google Developers Console";
   private final static String PLAY_LABEL_TEXT = "Open Google Play Console";
-  private final static String DEFAULT_AVATAR = "/icons/loginAvatar@2x.png";
   private final static String SIGN_IN_TEXT = "<HTML> Sign in with your Google account to start <br> adding "
     + "Cloud functionality to your <br> Android applications from Android Studio. </HTML>";
   private static final String LEARN_MORE_TEXT = "Learn more";
@@ -117,15 +116,32 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     mainPanel.setBackground(bg);
     mainPanel.setForeground(fg);
 
-    Image image = usersListItem.getUserPicture();
-    if (image == null){
-      // Use default profile image.
-      image = Toolkit.getDefaultToolkit().getImage(UsersListCellRenderer.class.getResource(DEFAULT_AVATAR));
+    Icon scaledIcon;
+    Image profilePicture = usersListItem.getUserPicture();
+    if (profilePicture != null) {
+      scaledIcon = getScaledIcon(usersListItem, isActiveUserSelected, profilePicture);
+    } else {
+      scaledIcon = GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR;
     }
 
+    final JComponent textPanel;
+    if (isActiveUserSelected) {
+      textPanel = createActiveTextDisplay(usersListItem);
+    } else {
+      textPanel = createTextDisplay(false, usersListItem);
+    }
+
+    mainPanel.add(new JLabel(scaledIcon));
+    mainPanel.add(textPanel);
+    mainPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, JBColor.border()));
+
+    return mainPanel;
+  }
+
+  private Icon getScaledIcon(UsersListItem user, boolean isActiveUser, Image profileImage) {
     final int imageWidth, imageHeight;
     final Map<String, Image> userImageCache;
-    if (isActiveUserSelected) {
+    if (isActiveUser) {
       imageWidth = ACTIVE_USER_IMAGE_WIDTH;
       imageHeight = ACTIVE_USER_IMAGE_HEIGHT;
       userImageCache = myUserLargeImageCache;
@@ -136,25 +152,14 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     }
 
     final Image scaledImage;
-    if (!userImageCache.containsKey(usersListItem.getUserEmail())) {
-      scaledImage = image.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
-      userImageCache.put(usersListItem.getUserEmail(), scaledImage);
+    if (!userImageCache.containsKey(user.getUserEmail())) {
+      scaledImage = profileImage.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
+      userImageCache.put(user.getUserEmail(), scaledImage);
     } else {
-      scaledImage = userImageCache.get(usersListItem.getUserEmail());
+      scaledImage = userImageCache.get(user.getUserEmail());
     }
 
-    final JComponent textPanel;
-    if (isActiveUserSelected) {
-      textPanel = createActiveTextDisplay(usersListItem);
-    } else {
-      textPanel = createTextDisplay(false, usersListItem);
-    }
-
-    mainPanel.add(new JLabel(new ImageIcon(scaledImage)));
-    mainPanel.add(textPanel);
-    mainPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, JBColor.border()));
-
-    return mainPanel;
+    return new ImageIcon(scaledImage);
   }
 
   public boolean inPlayConsoleUrl(Point point, int activeIndex) {

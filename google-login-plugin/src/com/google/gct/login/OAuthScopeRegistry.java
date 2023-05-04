@@ -38,6 +38,10 @@ class OAuthScopeRegistry {
     if (StudioFlags.PLAY_VITALS_ENABLED.get()) {
       scopes.add("https://www.googleapis.com/auth/playdeveloperreporting");
     }
+    if (StudioFlags.STUDIOBOT_ENABLED.get()) {
+      // TODO(b/279338486): Only request this permission if its actually needed.
+      scopes.add("https://www.googleapis.com/auth/aida");
+    }
     SCOPES = Collections.unmodifiableSortedSet(scopes);
   }
 

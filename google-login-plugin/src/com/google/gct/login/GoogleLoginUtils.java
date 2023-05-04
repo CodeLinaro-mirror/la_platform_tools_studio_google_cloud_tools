@@ -110,9 +110,13 @@ public class GoogleLoginUtils {
         .build();
 
     ApplicationManager.getApplication().executeOnPooledThread(() -> {
-      Userinfoplus userInfo = null;
       try {
-        userInfo = userInfoService.userinfo().get().execute();
+        Userinfoplus userInfo = userInfoService.userinfo().get().execute();
+        if (userInfo != null && userInfo.getId() != null) {
+          callback.setProperty(userInfo);
+        } else {
+          callback.setProperty(null);
+        }
       } catch (IOException e) {
         //The core IDE functionality still works, so this does
         //not affect anything right now. The user will receive
@@ -127,12 +131,6 @@ public class GoogleLoginUtils {
         //     ....
         // See http://b.android.com/149270 for more.
         LOG.warn("Error retrieving user information.", e);
-      }
-
-      if (userInfo != null && userInfo.getId() != null) {
-        callback.setProperty(userInfo);
-      } else {
-        callback.setProperty(null);
       }
     });
   }
