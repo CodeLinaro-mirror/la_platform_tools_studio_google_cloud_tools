@@ -26,7 +26,7 @@ import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.PsiInvalidElementAccessException;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiType;
-
+import com.intellij.psi.PsiTypes;
 import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -77,7 +77,7 @@ public class MethodReturnTypeInspection extends EndpointInspectionBase{
           return;
         }
 
-        if(returnType.isAssignableFrom(PsiType.VOID)) {
+        if(returnType.isAssignableFrom(PsiTypes.voidType())) {
           return;
         }
 

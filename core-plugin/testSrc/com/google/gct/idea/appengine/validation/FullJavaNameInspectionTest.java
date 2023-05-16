@@ -20,7 +20,7 @@ import com.intellij.codeInspection.ProblemHighlightType;
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper;
 import com.intellij.psi.JavaPsiFacade;
 import com.intellij.psi.PsiMethod;
-import com.intellij.psi.PsiType;
+import com.intellij.psi.PsiTypes;
 import com.intellij.testFramework.MockProblemDescriptor;
 
 import junit.framework.Assert;
@@ -39,7 +39,7 @@ public class FullJavaNameInspectionTest extends EndpointTestBase {
 
   public void testQuickFix() {
     PsiMethod someFunction =
-      JavaPsiFacade.getInstance(myFixture.getProject()).getElementFactory().createMethod("someFunction", PsiType.VOID);
+      JavaPsiFacade.getInstance(myFixture.getProject()).getElementFactory().createMethod("someFunction", PsiTypes.voidType());
     MockProblemDescriptor problemDescriptor = new MockProblemDescriptor(someFunction, "", ProblemHighlightType.ERROR, null);
 
     FullJavaNameInspection.MyQuickFix myQuickFix = new FullJavaNameInspection().new MyQuickFix();

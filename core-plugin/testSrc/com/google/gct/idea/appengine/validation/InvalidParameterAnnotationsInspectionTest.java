@@ -22,7 +22,7 @@ import com.intellij.codeInspection.ex.LocalInspectionToolWrapper;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.JavaPsiFacade;
 import com.intellij.psi.PsiParameter;
-import com.intellij.psi.PsiType;
+import com.intellij.psi.PsiTypes;
 import com.intellij.testFramework.MockProblemDescriptor;
 import junit.framework.Assert;
 
@@ -72,7 +72,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_noAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     runQuickFixTest(parameter, "boolean param");
   }
 
@@ -82,7 +82,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_withNamedAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     parameter.getModifierList().addAnnotation(GctConstants.APP_ENGINE_ANNOTATION_NAMED);
     runQuickFixTest(parameter, "@" + GctConstants.APP_ENGINE_ANNOTATION_NAMED + " boolean param");
   }
@@ -94,7 +94,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_withGaeNullableAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     parameter.getModifierList().addAnnotation(GctConstants.APP_ENGINE_ANNOTATION_NULLABLE);
     runQuickFixTest(parameter, " boolean param");
   }
@@ -106,7 +106,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_withJavaxNullableAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     parameter.getModifierList().addAnnotation("javax.annotation.Nullable");
     runQuickFixTest(parameter, " boolean param");
   }
@@ -118,7 +118,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_withDefaultAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     parameter.getModifierList().addAnnotation(GctConstants.APP_ENGINE_ANNOTATION_DEFAULT_VALUE);
     runQuickFixTest(parameter, " boolean param");
   }
@@ -130,7 +130,7 @@ public class InvalidParameterAnnotationsInspectionTest extends EndpointTestBase 
   public void testQuickFix_withJavaxNullableAndDefaultAnnotation() {
     Project myProject = myFixture.getProject();
     PsiParameter parameter = JavaPsiFacade.getInstance(myProject).getElementFactory()
-      .createParameter("param", PsiType.BOOLEAN);
+      .createParameter("param", PsiTypes.booleanType());
     parameter.getModifierList().addAnnotation("javax.annotation.Nullable");
     parameter.getModifierList().addAnnotation(GctConstants.APP_ENGINE_ANNOTATION_DEFAULT_VALUE);
     runQuickFixTest(parameter, " boolean param");

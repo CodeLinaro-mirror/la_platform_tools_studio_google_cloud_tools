@@ -472,7 +472,7 @@ public class RestSignatureInspection extends EndpointInspectionBase {
   @Nullable
   private String guessResourceName(PsiMethod method) {
     // Check if return type is void
-    if(method.getReturnType() == PsiType.VOID) {
+    if(method.getReturnType().equals(PsiTypes.voidType())) {
       return null;
     }
 
