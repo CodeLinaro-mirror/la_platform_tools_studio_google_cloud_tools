@@ -15,8 +15,8 @@
  */
 package com.google.gct.idea.resources;
 
-import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.api.services.cloudresourcemanager.model.Project;
+import com.google.common.base.Strings;
+import com.google.api.services.cloudresourcemanager.v3.model.Project;
 import com.google.gct.idea.ui.CustomizableComboBox;
 import com.google.gct.idea.ui.CustomizableComboBoxPopup;
 import com.google.gct.login.CredentialedUser;
@@ -196,18 +196,6 @@ public class ProjectSelector extends CustomizableComboBox implements Customizabl
   public String getProjectDescription() {
     ResourceProjectModelItem modelItem = getCurrentModelItem();
     return modelItem != null ? modelItem.getDescription() : null;
-  }
-
-  /**
-   * Returns the selected project's numeric code.
-   *
-   * This has the same limitations as {@link #getSelectedUser()}  in that it may be null even if getText represents a valid
-   * ID if queryOnExpand is true.
-   */
-  @Nullable
-  public Long getProjectNumber() {
-    ResourceProjectModelItem modelItem = getCurrentModelItem();
-    return modelItem != null ? modelItem.getNumber() : null;
   }
 
   /**

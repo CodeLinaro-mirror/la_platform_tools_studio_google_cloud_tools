@@ -139,19 +139,20 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   }
 
   private Icon getScaledIcon(UsersListItem user, boolean isActiveUser, Image profileImage) {
-    final int imageWidth, imageHeight;
-    final Map<String, Image> userImageCache;
+      final int imageWidth, imageHeight;
+      final Map<String, Image> userImageCache;
     if (isActiveUser) {
-      imageWidth = ACTIVE_USER_IMAGE_WIDTH;
-      imageHeight = ACTIVE_USER_IMAGE_HEIGHT;
-      userImageCache = myUserLargeImageCache;
-    } else {
-      imageWidth = PLAIN_USER_IMAGE_WIDTH;
-      imageHeight = PLAIN_USER_IMAGE_HEIGHT;
-      userImageCache = myUserSmallImageCache;
-    }
+        imageWidth = ACTIVE_USER_IMAGE_WIDTH;
+        imageHeight = ACTIVE_USER_IMAGE_HEIGHT;
+        userImageCache = myUserLargeImageCache;
+      }
+      else {
+        imageWidth = PLAIN_USER_IMAGE_WIDTH;
+        imageHeight = PLAIN_USER_IMAGE_HEIGHT;
+        userImageCache = myUserSmallImageCache;
+      }
 
-    final Image scaledImage;
+      final Image scaledImage;
     if (!userImageCache.containsKey(user.getUserEmail())) {
       scaledImage = profileImage.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
       userImageCache.put(user.getUserEmail(), scaledImage);

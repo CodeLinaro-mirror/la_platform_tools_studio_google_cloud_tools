@@ -27,7 +27,7 @@ import com.google.api.client.http.HttpRequestFactory;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.common.collect.Lists;
 import com.google.gct.login.common.LoginListener;
 import com.google.gct.login.common.OAuthData;
@@ -63,7 +63,7 @@ public class GoogleLoginState {
     NotificationGroup.findRegisteredGroup("Google Login");
   private static boolean isNotificationShowing = false;
 
-  private static final JsonFactory jsonFactory = new JacksonFactory();
+  private static final JsonFactory jsonFactory = new GsonFactory();
   private static final HttpTransport transport = new NetHttpTransport();
 
   private final GoogleClientSecrets clientSecrets;

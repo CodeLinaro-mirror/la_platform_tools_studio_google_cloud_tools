@@ -20,25 +20,15 @@ import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.appengine.v1.Appengine;
-import com.google.api.services.cloudresourcemanager.CloudResourceManager;
 import org.jetbrains.annotations.Nullable;
 
 public class DefaultGoogleApiClientFactory extends GoogleApiClientFactory {
 
   private static final String APPLICATION_NAME = "Android Studio";
   private static final HttpTransport httpTransport = new NetHttpTransport();
-  private static final JsonFactory jsonFactory = new JacksonFactory();
-
-  @Override
-  public CloudResourceManager getCloudResourceManagerClient(@Nullable HttpRequestInitializer
-                                                              httpRequestInitializer) {
-    return new CloudResourceManager.Builder(
-      httpTransport, jsonFactory, httpRequestInitializer)
-      .setApplicationName(APPLICATION_NAME)
-      .build();
-  }
+  private static final JsonFactory jsonFactory = new GsonFactory();
 
   @Override
   public Appengine getAppEngineApiClient(@Nullable HttpRequestInitializer

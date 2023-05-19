@@ -16,11 +16,11 @@
 package com.google.gct.idea.resources;
 
 import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
-import com.google.api.client.repackaged.com.google.common.base.Strings;
-import com.google.api.services.cloudresourcemanager.CloudResourceManager;
-import com.google.api.services.cloudresourcemanager.model.ListProjectsResponse;
-import com.google.api.services.cloudresourcemanager.model.Project;
+import com.google.api.client.json.gson.GsonFactory;
+import com.google.api.services.cloudresourcemanager.v3.CloudResourceManager;
+import com.google.common.base.Strings;
+import com.google.api.services.cloudresourcemanager.v3.model.ListProjectsResponse;
+import com.google.api.services.cloudresourcemanager.v3.model.Project;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
@@ -123,8 +123,8 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
     final List<DefaultMutableTreeNode> result = new ArrayList<DefaultMutableTreeNode>();
 
     CloudResourceManager cloudResourceManagerClient =
-      new CloudResourceManager.Builder(new NetHttpTransport(), new JacksonFactory(),
-                                       user.credential).setApplicationName("Android Studio")
+      new CloudResourceManager.Builder(new NetHttpTransport(), new GsonFactory(),
+                                    user.credential).setApplicationName("Android Studio")
         .build();
 
     try {
@@ -133,7 +133,7 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
         for (Project pantheonProject : response.getProjects()) {
           if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())
               // Ignore any projects scheduled for deletion.
-              && !PROJECT_DELETE_REQUESTED.equals(pantheonProject.getLifecycleState())) {
+              && Strings.isNullOrEmpty(pantheonProject.getDeleteTime())) {
             result.add(new ResourceProjectModelItem(pantheonProject));
           }
         }

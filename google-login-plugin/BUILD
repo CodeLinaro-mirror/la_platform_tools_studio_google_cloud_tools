@@ -15,16 +15,16 @@ iml_module(
     # do not sort: must match IML order
     exports = [
         "//prebuilts/tools/common/m2:javax-servlet",
-        "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
+        "//prebuilts/tools/common/m2:oauth2",
     ],
     # do not sort: must match IML order
     deps = [
         "//prebuilts/studio/intellij-sdk:studio-sdk",
         "//tools/adt/idea/.idea/libraries:mockito[test]",
         "//prebuilts/tools/common/m2:javax-servlet",
-        "//prebuilts/tools/common/google-api-java-client/1.20.0:google-api-java-client",
         "//prebuilts/tools/common/m2:jsr305-2.0.1",
-        "//tools/adt/idea/.idea/libraries:oauth2",
+        "//prebuilts/tools/common/m2:oauth2",
+        "//tools/adt/idea/.idea/libraries:jetty",
         "//tools/base/flags:studio.android.sdktools.flags[module]",
         "//tools/adt/idea/android-common:intellij.android.common[module]",
         "//tools/adt/idea/.idea/libraries:studio-grpc",
@@ -33,5 +33,6 @@ iml_module(
         "//tools/analytics-library/testing:android.sdktools.analytics-testing[module, test]",
         "//tools/base/testutils:studio.android.sdktools.testutils[module, test]",
         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
+        "//tools/adt/idea/.idea/libraries:google-api-client",
     ],
 )

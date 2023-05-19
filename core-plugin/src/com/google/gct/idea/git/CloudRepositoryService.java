@@ -21,7 +21,7 @@ import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.HttpHeaders;
 import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.client.http.HttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.Key;
 import com.google.api.client.util.Preconditions;
 import com.google.api.services.source.Source;
@@ -59,7 +59,7 @@ public class CloudRepositoryService {
 
       HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
 
-      Source source = new Source.Builder(httpTransport, JacksonFactory.getDefaultInstance(),
+      Source source = new Source.Builder(httpTransport, GsonFactory.getDefaultInstance(),
                                          initializer)
         .setRootUrl(CLOUD_SOURCE_API_ROOT_URL)
         .setServicePath("")

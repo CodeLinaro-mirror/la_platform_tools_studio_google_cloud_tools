@@ -16,12 +16,8 @@
 package com.google.gct.login;
 
 import com.google.api.client.extensions.java6.auth.oauth2.VerificationCodeReceiver;
-import com.google.api.client.repackaged.com.google.common.base.Throwables;
-import com.google.api.client.repackaged.org.mortbay.jetty.Connector;
-import com.google.api.client.repackaged.org.mortbay.jetty.Request;
-import com.google.api.client.repackaged.org.mortbay.jetty.Server;
-import com.google.api.client.repackaged.org.mortbay.jetty.handler.AbstractHandler;
 
+import com.google.api.client.util.Throwables;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -29,6 +25,10 @@ import java.net.Socket;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import org.mortbay.jetty.Connector;
+import org.mortbay.jetty.Request;
+import org.mortbay.jetty.Server;
+import org.mortbay.jetty.handler.AbstractHandler;
 
 /**
  * A cancellable Server Receiver.
