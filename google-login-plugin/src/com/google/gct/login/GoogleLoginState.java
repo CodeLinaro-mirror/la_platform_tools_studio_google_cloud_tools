@@ -149,6 +149,12 @@ public class GoogleLoginState {
     }
   }
 
+  public void removeLoginListener(LoginListener listener) {
+    synchronized (listeners) {
+      listeners.remove(listener);
+    }
+  }
+
   /**
    * Returns an HttpRequestFactory object that has been signed with the users's
    * authentication headers to use to make http requests. If the user has not
