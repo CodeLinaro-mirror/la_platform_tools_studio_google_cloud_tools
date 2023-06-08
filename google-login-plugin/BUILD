@@ -34,5 +34,7 @@ iml_module(
         "//tools/base/testutils:studio.android.sdktools.testutils[module, test]",
         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
         "//tools/adt/idea/.idea/libraries:google-api-client",
+        "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
+        "//tools/base/studio-grpc-testutils:studio.studio-grpc-testutils[module, test]",
     ],
 )
