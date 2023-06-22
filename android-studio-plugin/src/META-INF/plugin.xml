@@ -51,7 +51,9 @@
             class="com.google.gct.studio.samples.SampleImportAction"
             text="Import an Android Code Sample"
             icon="/icons/welcome/importAndroidCodeSample.png">
-      <add-to-group group-id="WelcomeScreen.QuickStart" relative-to-action="WelcomeScreen.ImportProject" anchor="after"/>
+      <add-to-group group-id="WelcomeScreen.QuickStart"
+                    relative-to-action="Vcs.VcsClone"
+                    anchor="after"/>
     </action>
   </actions>
 
