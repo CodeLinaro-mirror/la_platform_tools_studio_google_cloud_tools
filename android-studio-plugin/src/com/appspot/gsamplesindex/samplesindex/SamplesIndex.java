@@ -31,12 +31,12 @@ import com.google.api.client.util.Preconditions;
 import java.io.IOException;
 
 public class SamplesIndex extends AbstractGoogleJsonClient {
-  public static final String DEFAULT_ROOT_URL = "https://gsamplesindex.appspot.com/_ah/api/";
-  public static final String DEFAULT_SERVICE_PATH = "samplesindex/v1/";
-  public static final String DEFAULT_BASE_URL = "https://gsamplesindex.appspot.com/_ah/api/samplesindex/v1/";
-
-  public SamplesIndex(HttpTransport transport, JsonFactory jsonFactory, HttpRequestInitializer httpRequestInitializer) {
-    this(new Builder(transport, jsonFactory, httpRequestInitializer));
+  public SamplesIndex(HttpTransport transport,
+                      JsonFactory jsonFactory,
+                      String rootUrl,
+                      String servicePath,
+                      HttpRequestInitializer httpRequestInitializer) {
+    this(new Builder(transport, jsonFactory, rootUrl, servicePath, httpRequestInitializer));
   }
 
   SamplesIndex(Builder builder) {
@@ -62,8 +62,12 @@ public class SamplesIndex extends AbstractGoogleJsonClient {
   }
 
   public static final class Builder extends AbstractGoogleJsonClient.Builder {
-    public Builder(HttpTransport transport, JsonFactory jsonFactory, HttpRequestInitializer httpRequestInitializer) {
-      super(transport, jsonFactory, "https://gsamplesindex.appspot.com/_ah/api/", "samplesindex/v1/", httpRequestInitializer, false);
+    public Builder(HttpTransport transport,
+                   JsonFactory jsonFactory,
+                   String rootUrl,
+                   String servicePath,
+                   HttpRequestInitializer httpRequestInitializer) {
+      super(transport, jsonFactory, rootUrl, servicePath, httpRequestInitializer, false);
     }
 
     public SamplesIndex build() {

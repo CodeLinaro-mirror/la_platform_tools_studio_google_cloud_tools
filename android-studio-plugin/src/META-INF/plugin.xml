@@ -36,6 +36,7 @@
     <dom.fileDescription implementation="com.google.gct.studio.appengine.dom.WebAppFileDescription"/>
 
     <xml.schemaProvider implementation="com.google.gct.studio.appengine.sdk.AppEngineWebXmlSchemaProvider"/>
+    <applicationService serviceImplementation="com.google.gct.studio.samples.SamplesService"/>
   </extensions>
 
 
