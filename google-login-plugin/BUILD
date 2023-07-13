@@ -10,6 +10,7 @@ iml_module(
     ],
     iml_files = ["google-login-as.iml"],
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
+    test_class = "com.android.tools.idea.AndroidCommonTestSuite",
     test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
@@ -36,5 +37,6 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:google-api-client",
         "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
         "//tools/base/studio-grpc-testutils:studio.studio-grpc-testutils[module, test]",
+        "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module, test]",
     ],
 )

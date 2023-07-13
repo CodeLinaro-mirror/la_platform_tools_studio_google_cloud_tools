@@ -17,23 +17,29 @@ package com.google.gct.login.ui;
 
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction;
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.openapi.wm.IdeFrame;
 import com.intellij.ui.ExperimentalUI;
 import com.intellij.ui.RoundedIcon;
+import com.intellij.ui.awt.RelativePoint;
 import com.intellij.ui.scale.JBUIScale;
 import com.intellij.util.ui.ImageUtil;
 import com.intellij.util.ui.JBImageIcon;
 import icons.GoogleLoginIcons;
 import java.awt.Image;
+import java.awt.event.InputEvent;
 import java.util.Objects;
 import javax.swing.Icon;
 import javax.swing.JComponent;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Action to open the Google Login panel.
@@ -43,13 +49,39 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
   private static final String SIGN_IN_MESSAGE = "Sign in to Google...";
 
   @Override
-  public void actionPerformed(AnActionEvent e) {
-    showPopup(e);
+  public void actionPerformed(@NotNull AnActionEvent event) {
+    GoogleLoginUsersPanel usersPanel = new GoogleLoginUsersPanel();
+    ComponentPopupBuilder popupBuilder
+      = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
+    JBPopup popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup();
+    InputEvent inputEvent = event.getInputEvent();
+    if (inputEvent != null) {
+      JComponent source = (JComponent)inputEvent.getSource();
+      popup.showUnderneathOf(source);
+    }
+    else {
+      IdeFrame frame = event.getDataContext().getData(IdeFrame.KEY);
+      if (frame != null) {
+        popup.show(RelativePoint.getCenterOf(frame.getComponent()));
+      }
+      else {
+        // shouldn't happen, since we'll be disabled if the IdeFrame is null.
+        Logger.getInstance(GoogleLoginAction.class).warn("Failed to get login popup location");
+      }
+    }
+  }
+
+  @Override
+  public @NotNull ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
   }
 
   @Override
   public void update(AnActionEvent e) {
     Presentation presentation = e.getPresentation();
+    // Disable the action if the frame is null, since we don't have a good place to put the popup then.
+    presentation.setEnabled(e.getDataContext().getData(IdeFrame.KEY) != null);
+
     CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
     if (activeUser == null) {
       presentation.setText(SIGN_IN_MESSAGE);
@@ -75,17 +107,5 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     var scaledImage = ImageUtil.scaleImage(image, scaledSize, scaledSize);
     var icon = new JBImageIcon(scaledImage);
     return isNewUi ? new RoundedIcon(icon, 1.0) : icon;
-  }
-
-  /**
-   * Opens up the Google Login panel as a popup.
-   */
-  private static void showPopup(AnActionEvent event) {
-    GoogleLoginUsersPanel usersPanel = new GoogleLoginUsersPanel();
-    ComponentPopupBuilder popupBuilder
-      = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
-    JBPopup popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup();
-    JComponent source = (JComponent)event.getInputEvent().getSource();
-    popup.showUnderneathOf(source);
   }
 }
