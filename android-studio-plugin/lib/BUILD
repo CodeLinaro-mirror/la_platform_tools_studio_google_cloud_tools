@@ -7,13 +7,6 @@ jvm_import(
     visibility = ["//visibility:public"],
 )
 
-# managed by go/iml_to_build
-jvm_import(
-    name = "google-api-services-source",
-    jars = ["google-api-services-source.jar"],
-    visibility = ["//visibility:public"],
-)
-
 filegroup(
     name = "licenses",
     srcs = glob(["licenses/**"]),
