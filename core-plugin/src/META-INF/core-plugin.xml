@@ -1,21 +1,4 @@
 <idea-plugin>
-  <name>Google Cloud Tools Core</name>
-  <description>Cloud Tools Core</description>
-  <version>0.2.8</version>
-  <vendor>Google</vendor>
-  <id>com.google.gct.core</id>
-
-  <!-- please see http://confluence.jetbrains.net/display/IDEADEV/Build+Number+Ranges for description -->
-  <idea-version since-build="107.105"/>
-
-  <depends>com.intellij.modules.platform</depends>
-  <depends>com.intellij.modules.lang</depends>
-  <depends>com.intellij.modules.vcs</depends>
-  <depends>com.intellij.modules.xml</depends>
-  <depends>org.jetbrains.plugins.gradle</depends>
-  <depends>org.jetbrains.android</depends>
-  <depends>Git4Idea</depends>
-
   <extensions defaultExtensionNs="com.intellij">
     <implicitUsageProvider implementation="com.google.gct.idea.appengine.validation.EndpointImplicitUsageProvider"/>
 

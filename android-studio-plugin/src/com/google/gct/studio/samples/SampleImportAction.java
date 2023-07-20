@@ -31,6 +31,7 @@ import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.wm.impl.welcomeScreen.NewWelcomeScreen;
 import icons.GoogleCloudToolsIcons;
+import icons.SampleImportIcons;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jetbrains.android.sdk.AndroidSdkUtils;
@@ -47,7 +48,7 @@ public class SampleImportAction extends AnAction {
   @Override
   public void update(@NotNull AnActionEvent e) {
     if (NewWelcomeScreen.isNewWelcomeScreen(e)) {
-      e.getPresentation().setIcon(GoogleCloudToolsIcons.Welcome.IMPORT_CODE_SAMPLE);
+      e.getPresentation().setIcon(SampleImportIcons.Welcome.IMPORT_CODE_SAMPLE);
     }
   }
 

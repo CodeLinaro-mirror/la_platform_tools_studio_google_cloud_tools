@@ -1,4 +1,4 @@
-<idea-plugin>
+<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
   <name>Google Cloud Tools For Android Studio</name>
   <description>Cloud Tools for Android Studio</description>
   <version>0.2.8</version>
@@ -8,13 +8,18 @@
   <!-- please see http://confluence.jetbrains.net/display/IDEADEV/Build+Number+Ranges for description -->
   <idea-version since-build="107.105"/>
 
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.lang</depends>
+  <depends>com.intellij.modules.vcs</depends>
+  <depends>com.intellij.modules.xml</depends>
   <depends>org.jetbrains.android</depends>
   <depends>org.jetbrains.plugins.gradle</depends>
   <depends>org.intellij.groovy</depends>
   <depends>com.intellij.gradle</depends>
   <depends>org.jetbrains.kotlin</depends>
-  <depends>com.google.gct.core</depends>
   <depends>Git4Idea</depends>
+
+  <xi:include href="/META-INF/core-plugin.xml" xpointer="xpointer(/idea-plugin/*)"/>
 
   <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
     <projectResolve implementation="com.google.gct.studio.appengine.gradle.project.AppEngineGradleProjectResolver"/>
