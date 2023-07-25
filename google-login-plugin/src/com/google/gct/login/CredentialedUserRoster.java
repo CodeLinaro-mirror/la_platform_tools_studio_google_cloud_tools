@@ -15,9 +15,6 @@
  */
 package com.google.gct.login;
 
-import com.google.common.collect.Lists;
-import com.intellij.openapi.application.ApplicationManager;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public class CredentialedUserRoster {
   private final LinkedHashMap<String, CredentialedUser> myAllUsers = new LinkedHashMap<>();
-  private final Collection<GoogleLoginListener> myListeners = Lists.newLinkedList();
   private CredentialedUser myActiveUser;
 
   /**
@@ -74,10 +70,6 @@ public class CredentialedUserRoster {
       myActiveUser = myAllUsers.get(userEmail);
       myActiveUser.isActive = true;
       GoogleLoginPrefsKt.getInstance().saveActiveUser(userEmail);
-
-      if (myActiveUser.googleLoginState != null) {
-        notifyLoginStatusChange();
-      }
     }
   }
 
@@ -90,7 +82,6 @@ public class CredentialedUserRoster {
         myActiveUser.isActive = false;
         myActiveUser = null;
         GoogleLoginPrefsKt.getInstance().removeActiveUser();
-        notifyLoginStatusChange();
       }
     }
   }
@@ -128,7 +119,6 @@ public class CredentialedUserRoster {
       }
 
       myAllUsers.remove(userEmail);
-      notifyLoginStatusChange();
       return true;
     }
   }
@@ -141,27 +131,6 @@ public class CredentialedUserRoster {
       myAllUsers.clear();
       myActiveUser = null;
       GoogleLoginPrefsKt.getInstance().removeAllUsers();
-      notifyLoginStatusChange();
-    }
-  }
-
-  /**
-   * Register a specified {@link GoogleLoginListener} to be notified of changes to the
-   * logged-in state.
-   *
-   * @param listener the specified {@code GoogleLoginListener}
-   */
-  void addLoginListener(GoogleLoginListener listener) {
-    synchronized(myListeners) {
-      myListeners.add(listener);
-    }
-  }
-
-  private void notifyLoginStatusChange() {
-    synchronized(myListeners) {
-      for (GoogleLoginListener listener : myListeners) {
-        ApplicationManager.getApplication().executeOnPooledThread(listener::statusChanged);
-      }
     }
   }
 }

@@ -66,4 +66,9 @@ public interface UiFacade {
    * to refresh itself accordingly.
    */
   void notifyStatusIndicator();
+
+  /**
+   * Stops the current login or logout process.
+   */
+  void stop();
 }

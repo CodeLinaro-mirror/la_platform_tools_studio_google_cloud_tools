@@ -17,12 +17,15 @@ package com.google.gct.login
 
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.common.OAuthData
-import java.util.prefs.AbstractPreferences
+import org.junit.Rule
 import org.junit.Test
 
 class GoogleLoginPrefsTest {
-  private val store = InMemoryPreferenceStore()
-  private val prefs = GoogleLoginPrefs(store)
+
+  @get:Rule val prefsRule = GoogleLoginPrefsRule()
+
+  private val prefs: GoogleLoginPrefs
+    get() = prefsRule.prefs
 
   @Test
   fun saveOAuthData_savesCredentials() {
@@ -67,43 +70,5 @@ class GoogleLoginPrefsTest {
     prefs.saveActiveUser("u1")
     prefs.saveActiveUser("u2")
     assertThat(prefs.getActiveUser()).isEqualTo("u2")
-  }
-}
-
-private class InMemoryPreferenceStore : AbstractPreferences(null, "") {
-  private val store = mutableMapOf<String, String>()
-
-  override fun putSpi(key: String, value: String) {
-    store[key] = value
-  }
-
-  override fun getSpi(key: String): String? {
-    return store[key]
-  }
-
-  override fun removeSpi(key: String) {
-    store.remove(key)
-  }
-
-  override fun flushSpi() {}
-
-  override fun removeNodeSpi() {
-    TODO("Not yet implemented")
-  }
-
-  override fun keysSpi(): Array<String> {
-    TODO("Not yet implemented")
-  }
-
-  override fun childrenNamesSpi(): Array<String> {
-    TODO("Not yet implemented")
-  }
-
-  override fun childSpi(name: String): AbstractPreferences {
-    TODO("Not yet implemented")
-  }
-
-  override fun syncSpi() {
-    TODO("Not yet implemented")
   }
 }

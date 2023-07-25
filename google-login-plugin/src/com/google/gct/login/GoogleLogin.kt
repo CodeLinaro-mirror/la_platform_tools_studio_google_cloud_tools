@@ -19,6 +19,7 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
+import com.google.gct.login.common.UiFacade
 import com.google.gct.login.common.nullOAuthData
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
@@ -36,10 +37,12 @@ import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
 import com.intellij.serviceContainer.NonInjectable
 import java.io.IOException
+import java.util.SortedSet
 import kotlin.coroutines.resume
-import kotlinx.coroutines.future.asCompletableFuture
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.jetbrains.annotations.VisibleForTesting
 
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 
@@ -111,29 +114,41 @@ interface GoogleLogin {
 }
 
 /** Class that handles logging in to Google services. */
-class GoogleLoginImpl @NonInjectable constructor(private val accountClient: GoogleAccountClient) :
-  GoogleLogin, Disposable {
-  @Suppress("unused") constructor() : this(GoogleAccountClientImpl())
+class GoogleLoginImpl
+@NonInjectable
+constructor(
+  private val accountClient: GoogleAccountClient,
+  private val uiFacade: UiFacade,
+  private val oAuthServer: OAuthServer,
+  private val loginPrefs: GoogleLoginPrefs,
+  private val oAuthScopes: SortedSet<String>
+) : GoogleLogin, Disposable {
+
+  @Suppress("unused")
+  constructor() :
+    this(
+      GoogleAccountClientImpl(),
+      AndroidUiFacade(studioClientInfo.details.clientId),
+      GoogleOAuthServer,
+      GoogleLoginPrefs.INSTANCE,
+      OAuthScopeRegistry.getScopes()
+    )
 
   private val logger: Logger = thisLogger()
 
-  private val uiFacade = AndroidUiFacade(studioClientInfo.details.clientId)
-  private val users = CredentialedUserRoster()
+  @VisibleForTesting internal val users = CredentialedUserRoster()
 
   private val scope = AndroidCoroutineScope(this)
 
   init {
     // Offload the loading of user credentials from disk to background thread.
-    // This also avoids infinite recursive call to initialize this service because
-    // the listeners are no longer triggered before the service is done initializing.
-    scope.launch {
-      addLoginListenersFromExtensionPoints()
-
+    scope.launch(Dispatchers.IO) {
       // For use in integration test to bypass Google Login.
       val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
       if (testModeUser != null) {
         logger.info("Added fake Google user: $testModeUser")
         users.addUser(CredentialedUser(testModeUser))
+        LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(testModeUser))
       } else {
         initializeUsers()
         if (isLoggedIn) {
@@ -163,6 +178,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
 
   override fun setActiveUser(userEmail: String) {
     users.setActiveUser(userEmail)
+    LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(userEmail))
   }
 
   override suspend fun logIn(message: String?) =
@@ -172,9 +188,10 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
       val state =
         GoogleLoginState.create(
           studioClientInfo,
-          OAuthScopeRegistry.getScopes(),
+          oAuthScopes,
           AndroidPreferencesOAuthDataStore(),
-          uiFacade
+          uiFacade,
+          oAuthServer
         )
 
       @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
@@ -196,7 +213,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
                 }
               }
             )
-            loggedIn = state != null && state.logIn(message)
+            loggedIn = state.logIn(message)
           }
 
           override fun onCancel() {
@@ -210,8 +227,9 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
           private fun notifyOnComplete() {
             // TODO: add user preference to chose to use pop-up copy and paste dialog
             if (loggedIn) {
-              scope.launch {
+              scope.launch(Dispatchers.IO) {
                 users.addUser(state.createCredentialedUser())
+                LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(state.email))
                 cont.resume(Unit)
               }
             } else {
@@ -223,7 +241,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
 
           private fun restoreLastActiveUser() {
             if (lastActiveUser != null) {
-              setActiveUser(lastActiveUser.email)
+              users.setActiveUser(lastActiveUser.email)
             }
           }
         }
@@ -234,8 +252,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
   override fun logIn(message: String?, loginCompletedCallback: IGoogleLoginCompletedCallback?) {
     scope
       .launch { logIn(message) }
-      .asCompletableFuture()
-      .thenAccept { loginCompletedCallback?.onLoginCompleted() }
+      .invokeOnCompletion { loginCompletedCallback?.onLoginCompleted() }
   }
 
   override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
@@ -243,6 +260,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
     val loggedOut = activeUser.googleLoginState?.logOut(showPrompt, isForced) ?: true
     if (loggedOut) {
       logOutAllUsers(isForced)
+      LoginState.getInstance().updateStatus(LoginStatus.LoggedOut)
     }
     return loggedOut
   }
@@ -251,13 +269,6 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
   private fun logOutAllUsers(forceLogout: Boolean) {
     users.allUsers.values.forEach { user -> user.googleLoginState?.logOut(false, forceLogout) }
     users.removeAllUsers()
-  }
-
-  /** Gets all the implementations of [GoogleLoginListener] and registers them to `state`. */
-  private fun addLoginListenersFromExtensionPoints() {
-    GoogleLoginListener.EP_NAME.extensionList.forEach { listener ->
-      users.addLoginListener(listener)
-    }
   }
 
   private val currentProject: Project?
@@ -269,7 +280,7 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
   /** An implementation of the [OAuthDataStore] interface using java preferences. */
   private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {
     override fun saveOAuthData(credentials: OAuthData) {
-      GoogleLoginPrefs.INSTANCE.saveOAuthData(credentials)
+      loginPrefs.saveOAuthData(credentials)
     }
 
     override fun loadOAuthData(): OAuthData {
@@ -277,18 +288,18 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
       return if (user == null) {
         nullOAuthData
       } else {
-        GoogleLoginPrefs.INSTANCE.loadOAuthData(user.email)
+        loginPrefs.loadOAuthData(user.email)
       }
     }
 
     override fun clearStoredOAuthData() {
-      activeUser?.let { GoogleLoginPrefs.INSTANCE.clearStoredOAuthData(it.email) }
+      activeUser?.let { loginPrefs.clearStoredOAuthData(it.email) }
     }
   }
 
   private fun initializeUsers() {
-    var activeUserString = GoogleLoginPrefs.INSTANCE.getActiveUser()
-    val allUsers = GoogleLoginPrefs.INSTANCE.getStoredUsers()
+    var activeUserString = loginPrefs.getActiveUser()
+    val allUsers = loginPrefs.getStoredUsers()
     var removedUsers = ""
     allUsers.forEach { user ->
       // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
@@ -301,9 +312,10 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
       val state =
         GoogleLoginState.create(
           studioClientInfo,
-          OAuthScopeRegistry.getScopes(),
+          oAuthScopes,
           AndroidPreferencesOAuthDataStore(),
-          uiFacade
+          uiFacade,
+          oAuthServer
         )
       val delegate = if (!state.isLoggedIn) null else state
 
@@ -322,18 +334,21 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
 
     if (activeUserString == null) {
       users.removeActiveUser()
+      notifyNoActiveUser()
     } else {
       try {
         users.setActiveUser(activeUserString!!)
+        LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(activeUserString))
       } catch (ex: IllegalArgumentException) {
         logger.warn("Error while initiating users", ex)
         // Set no active user
         users.removeActiveUser()
+        notifyNoActiveUser()
       }
     }
 
     // Log removed users
-    if (!removedUsers.isEmpty()) {
+    if (removedUsers.isNotEmpty()) {
       logger.info(
         "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
       )
@@ -348,4 +363,10 @@ class GoogleLoginImpl @NonInjectable constructor(private val accountClient: Goog
     val image = userInfo?.let { accountClient.getUserPicture(it) }
     return CredentialedUser(this, credential, userInfo?.name, image)
   }
+
+  private fun notifyNoActiveUser() =
+    LoginState.getInstance()
+      .updateStatus(
+        if (users.allUsers.isEmpty()) LoginStatus.LoggedOut else LoginStatus.LoggedIn(null)
+      )
 }

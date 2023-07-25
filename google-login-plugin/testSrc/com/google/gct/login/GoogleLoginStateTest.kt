@@ -19,14 +19,8 @@ import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
-import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
-import com.google.api.client.http.HttpRequestInitializer
-import com.google.api.client.http.HttpTransport
-import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.common.OAuthData
-import com.google.gct.login.common.VerificationCodeHolder
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import org.junit.Before
@@ -38,29 +32,6 @@ class GoogleLoginStateTest {
   private val fakeSecrets =
     GoogleClientSecrets()
       .setInstalled(GoogleClientSecrets.Details().setClientSecret("secret").setClientId("foo"))
-  private val googleTokenResponse =
-    GoogleTokenResponse().apply {
-      refreshToken = "refreshToken"
-      accessToken = "accessToken"
-      expiresInSeconds = 100
-    }
-  private val fakeOAuthServer =
-    object : OAuthServer {
-      override fun getToken(
-        transport: HttpTransport,
-        jsonFactory: JsonFactory,
-        clientSecrets: GoogleClientSecrets,
-        verificationCodeHolder: VerificationCodeHolder
-      ) = googleTokenResponse
-
-      override fun retrieveUserInfo(
-        transport: HttpTransport,
-        jsonFactory: JsonFactory,
-        credential: HttpRequestInitializer
-      ): Userinfo {
-        return Userinfo().setEmail("test_user@gmail.com")
-      }
-    }
 
   @Before
   fun setUp() {
@@ -75,7 +46,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        fakeOAuthServer
+        FakeOAuthServer()
       )
     assertThat(googleLoginState.isLoggedIn).isTrue()
 
@@ -90,7 +61,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore(),
         fakeUiFacade,
-        fakeOAuthServer
+        FakeOAuthServer()
       )
     assertThat(googleLoginState.isLoggedIn).isFalse()
 
@@ -120,7 +91,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        fakeOAuthServer
+        FakeOAuthServer()
       )
     assertThat(googleLoginState.isLoggedIn).isTrue()
 

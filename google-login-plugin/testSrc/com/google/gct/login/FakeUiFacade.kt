@@ -28,13 +28,8 @@ class FakeUiFacade : UiFacade {
     return verificationCodeHolder
   }
 
-  override fun showErrorDialog(title: String?, message: String?) {
-    TODO("Not yet implemented")
-  }
-
-  override fun askYesOrNo(title: String?, message: String?): Boolean {
-    TODO("Not yet implemented")
-  }
-
+  override fun showErrorDialog(title: String?, message: String?) = Unit
+  override fun askYesOrNo(title: String?, message: String?) = true
   override fun notifyStatusIndicator() = Unit
+  override fun stop() = Unit
 }

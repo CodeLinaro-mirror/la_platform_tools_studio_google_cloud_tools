@@ -32,13 +32,4 @@
 
     <notificationGroup id="Google Login" displayType="BALLOON" />
   </extensions>
-
-  <extensionPoints>
-    <extensionPoint qualifiedName="com.google.gct.login.googleLoginListener" interface="com.google.gct.login.GoogleLoginListener"/>
-  </extensionPoints>
-
-  <extensions defaultExtensionNs="com.google.gct.login">
-    <googleLoginListener implementation="com.google.gct.login.LoginState$Listener" />
-  </extensions>
-
 </idea-plugin>

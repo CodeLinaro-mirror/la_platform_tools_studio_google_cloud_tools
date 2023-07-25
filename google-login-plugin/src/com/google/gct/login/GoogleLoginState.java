@@ -28,8 +28,6 @@ import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
-import com.google.common.collect.Lists;
-import com.google.gct.login.common.LoginListener;
 import com.google.gct.login.common.OAuthData;
 import com.google.gct.login.common.OAuthDataStore;
 import com.google.gct.login.common.UiFacade;
@@ -41,7 +39,6 @@ import com.intellij.notification.NotificationGroup;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.diagnostic.Logger;
 import java.io.IOException;
-import java.util.Collection;
 import java.util.GregorianCalendar;
 import java.util.SortedSet;
 import org.jetbrains.annotations.NotNull;
@@ -80,8 +77,6 @@ public class GoogleLoginState {
   private String email;
   private boolean connected; // whether we connected to the internet
 
-  private final Collection<LoginListener> listeners;
-
   /**
    * Logs the login state change event
    *
@@ -97,7 +92,6 @@ public class GoogleLoginState {
     );
   }
 
-
   /**
    * Construct a new platform-specific {@code GoogleLoginState} for a specified client application
    * and specified authorization scopes.
@@ -106,14 +100,9 @@ public class GoogleLoginState {
    * @param oAuthScopes   the specified authorization scopes
    * @param authDataStore a platform-specific implementation of the {@link OAuthDataStore} interface
    * @param uiFacade      a platform-specific implementation of the {@link UiFacade} interface
+   * @param oAuthServer   the server for obtaining oAuth credentials
    */
-  public static GoogleLoginState create(
-    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade) {
-    return create(clientSecrets, oAuthScopes, authDataStore, uiFacade, GoogleOAuthServer.INSTANCE);
-  }
-
-  @VisibleForTesting
+  @NotNull
   static GoogleLoginState create(
     GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
     OAuthDataStore authDataStore, UiFacade uiFacade, OAuthServer oAuthServer) {
@@ -134,25 +123,7 @@ public class GoogleLoginState {
     email = "";
     connected = true; // assume we're connected until checkCredentials is called
 
-    listeners = Lists.newLinkedList();
     retrieveSavedCredentials();
-  }
-
-  /**
-   * Register a specified {@link LoginListener} to be notified of changes to the logged-in state.
-   *
-   * @param listener the specified {@code LoginListener}
-   */
-  public void addLoginListener(LoginListener listener) {
-    synchronized (listeners) {
-      listeners.add(listener);
-    }
-  }
-
-  public void removeLoginListener(LoginListener listener) {
-    synchronized (listeners) {
-      listeners.remove(listener);
-    }
   }
 
   /**
@@ -390,7 +361,6 @@ public class GoogleLoginState {
     }
     authDataStore.clearStoredOAuthData();
 
-    notifyLoginStatusChange(false);
     uiFacade.notifyStatusIndicator();
     return true;
   }
@@ -416,7 +386,6 @@ public class GoogleLoginState {
     email = oAuthServer.retrieveUserInfo(transport, jsonFactory, oAuth2Credential).getEmail();
     saveCredentials();
     uiFacade.notifyStatusIndicator();
-    notifyLoginStatusChange(true);
   }
 
   private void retrieveSavedCredentials() {
@@ -455,19 +424,6 @@ public class GoogleLoginState {
       uiFacade.notifyStatusIndicator();
     }
     return true;
-  }
-
-  private void notifyLoginStatusChange(boolean login) {
-    synchronized (listeners) {
-      for (LoginListener listener : listeners) {
-        try {
-          listener.statusChanged(login);
-        }
-        catch (Throwable t) {
-          getLogger().error("Exception in LoginListener", t);
-        }
-      }
-    }
   }
 
   @NotNull
