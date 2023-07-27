@@ -22,8 +22,8 @@ import com.google.gct.idea.git.CloudRepositoryService;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.testFramework.PlatformTestCase;
+import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.ui.awt.RelativePoint;
-import org.picocontainer.MutablePicoContainer;
 
 import javax.swing.*;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -52,15 +52,9 @@ public class RepositorySelectorTest extends PlatformTestCase {
   @Override
   public void setUp() throws Exception {
     super.setUp();
-
-    MutablePicoContainer applicationContainer = (MutablePicoContainer)
-      ApplicationManager.getApplication().getPicoContainer();
-
     repositoryService = mock(CloudRepositoryService.class);
-
-    applicationContainer.unregisterComponent(CloudRepositoryService.class.getName());
-    applicationContainer.registerComponentInstance(
-      CloudRepositoryService.class.getName(), repositoryService);
+    ServiceContainerUtil.registerOrReplaceServiceInstance(
+      ApplicationManager.getApplication(), CloudRepositoryService.class, repositoryService, getTestRootDisposable());
   }
 
   public void testShowsMissingProjectPanel_WhenProjectIsMissing() {
