@@ -10,8 +10,12 @@ iml_module(
     ],
     iml_files = ["google-cloud-tools-as.iml"],
     lint_baseline = "lint_baseline.xml",
+    test_class = "com.google.gct.studio.samples.SamplesTestSuite",
+    # keep sorted
+    test_data = [
+        "//prebuilts/studio/sdk:platforms/latest",
+    ],
     test_srcs = ["testSrc"],
-    test_tags = ["manual"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
     deps = [
@@ -36,5 +40,7 @@ iml_module(
         "//tools/adt/idea/project-system-gradle:intellij.android.projectSystem.gradle[module]",
         "//tools/adt/idea/.idea/libraries:google-api-client",
         "//tools/adt/idea/.idea/libraries:cloudresourcemanager",
+        "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils[module, test]",
+        "//tools/base/testutils:studio.android.sdktools.testutils[module, test]",
     ],
 )

@@ -20,8 +20,6 @@ import com.android.tools.idea.wizard.model.ModelWizardDialog;
 import com.android.tools.idea.wizard.ui.StudioWizardDialogBuilder;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.gson.GsonFactory;
 import com.google.gct.studio.util.GctStudioBundle;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
@@ -54,19 +52,14 @@ public class SampleImportAction extends AnAction {
 
   @Override
   public void actionPerformed(AnActionEvent e) {
-
-    // TODO: perhaps this should go somewhere else
-    final SamplesIndex samplesService;
-    SamplesIndex.Builder myBuilder = new SamplesIndex.Builder(new NetHttpTransport(), new GsonFactory(), null);
-    samplesService = myBuilder.build();
-
     final AtomicReference<SampleCollection> sampleList = new AtomicReference<SampleCollection>(null);
+    SamplesIndex samplesIndex = SamplesService.getInstance().getIndex();
     new Task.Modal(null, GctStudioBundle.message("sample.import.title"), false) {
       @Override
       public void run(@NotNull ProgressIndicator indicator) {
         indicator.setText(GctStudioBundle.message("sample.index.downloading"));
         try {
-          sampleList.set(samplesService.samples().listSamples().set("technology", "android").execute());
+          sampleList.set(samplesIndex.samples().listSamples().set("technology", "android").execute());
         }
         catch (IOException ex) {
           LOG.warn(GctStudioBundle.message("sample.index.download.failed"));
