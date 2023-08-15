@@ -16,7 +16,7 @@
 
 package com.google.gct.idea.resources;
 
-import com.google.api.services.source.model.Repo;
+import com.google.api.services.sourcerepo.v1.model.Repo;
 import com.google.gct.idea.git.CloudRepositoryService;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.login.CredentialedUser;
@@ -44,7 +44,7 @@ public class ProjectRepositoriesModelItem extends DefaultMutableTreeNode {
     setUserObject(cloudProject);
 
     cloudRepositoryService
-      .listAsync(user, cloudProject)
+      .listAsync(user, "projects/" + cloudProject)
       .thenAccept(response -> {
         removeAllChildren();
 

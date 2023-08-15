@@ -22,17 +22,13 @@ import com.google.api.client.http.HttpHeaders;
 import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.client.http.HttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
-import com.google.api.client.util.Key;
-import com.google.api.client.util.Preconditions;
-import com.google.api.services.source.Source;
-import com.google.api.services.source.SourceRequest;
-import com.google.api.services.source.model.ListReposResponse;
+import com.google.api.services.sourcerepo.v1.CloudSourceRepositories;
+import com.google.api.services.sourcerepo.v1.model.ListReposResponse;
 import com.google.gct.login.CredentialedUser;
-import org.jetbrains.annotations.NotNull;
-
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Service for interacting with Google Cloud Source Repositories.
@@ -40,7 +36,6 @@ import java.util.concurrent.CompletableFuture;
 public class CloudRepositoryService {
 
   private static final String CLOUD_SOURCE_API_ROOT_URL = "https://sourcerepo.googleapis.com/";
-  private static final String CLOUD_SOURCE_API_LIST_URL = "v1/projects/{projectId}/repos";
   private static int LIST_TIMEOUT_MS = 5000;
   private static final String USER_AGENT = "gcloud-intellij-cloud-tools-plugin";
 
@@ -59,7 +54,7 @@ public class CloudRepositoryService {
 
       HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
 
-      Source source = new Source.Builder(httpTransport, GsonFactory.getDefaultInstance(),
+      CloudSourceRepositories source = new CloudSourceRepositories.Builder(httpTransport, GsonFactory.getDefaultInstance(),
                                          initializer)
         .setRootUrl(CLOUD_SOURCE_API_ROOT_URL)
         .setServicePath("")
@@ -67,7 +62,7 @@ public class CloudRepositoryService {
         .setApplicationName(USER_AGENT)
         .build();
 
-      return new CustomUrlSourceRequest(source, cloudProject).execute();
+      return source.projects().repos().list(cloudProject).execute();
     } catch (IOException | GeneralSecurityException ex) {
       throw new CloudRepositoryServiceException();
     }
@@ -76,24 +71,6 @@ public class CloudRepositoryService {
   public CompletableFuture<ListReposResponse> listAsync(CredentialedUser user,
                                                         String cloudProject) {
     return CompletableFuture.supplyAsync(() -> list(user, cloudProject));
-  }
-
-  /**
-   * The currently used version of the Source API in
-   * {@link com.google.api.services.source.Source.Repos.List} uses an outdated endpoint for listing
-   * repos. This extends the base class {@link SourceRequest} to set the correct url.
-   */
-  public static class CustomUrlSourceRequest extends SourceRequest<ListReposResponse> {
-
-    @Key
-    private String projectId;
-
-    CustomUrlSourceRequest(Source client, String projectId) {
-      super(client, "GET", CLOUD_SOURCE_API_LIST_URL, null, ListReposResponse.class);
-
-      this.projectId = Preconditions
-        .checkNotNull(projectId, "Required parameter projectId must be specified.");
-    }
   }
 
   public static class CloudRepositoryServiceException extends RuntimeException {
