@@ -21,8 +21,10 @@ import com.google.gct.idea.util.GctBundle;
 import com.google.gct.idea.util.GctTracking;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.notification.NotificationListener.UrlOpeningListener;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProgressIndicator;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
@@ -157,8 +159,10 @@ public class GcpCheckoutProvider implements CheckoutProvider {
         ProjectManager.getInstance().addProjectManagerListener(configWriter);
         try {
           if (listener != null) {
-            listener.directoryCheckedOut(new File(parentDirectory, directoryName), GitVcs.getKey());
-            listener.checkoutCompleted();
+            ProgressManager.getInstance().runProcessWithProgressSynchronously(() -> {
+              listener.directoryCheckedOut(new File(parentDirectory, directoryName), GitVcs.getKey());
+              listener.checkoutCompleted();
+            }, "Finishing Import...", false, project);
           }
         } finally {
           ProjectManager.getInstance().removeProjectManagerListener(configWriter);

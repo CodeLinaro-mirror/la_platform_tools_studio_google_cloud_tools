@@ -18,8 +18,8 @@ package com.google.gct.idea.resources;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.cloudresourcemanager.v3.CloudResourceManager;
+import com.google.api.services.cloudresourcemanager.v3.model.SearchProjectsResponse;
 import com.google.common.base.Strings;
-import com.google.api.services.cloudresourcemanager.v3.model.ListProjectsResponse;
 import com.google.api.services.cloudresourcemanager.v3.model.Project;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;
@@ -128,16 +128,23 @@ class GoogleUserModelItem extends DefaultMutableTreeNode {
         .build();
 
     try {
-      ListProjectsResponse response = cloudResourceManagerClient.projects().list().setPageSize(300).execute();
-      if (response != null && response.getProjects() != null) {
-        for (Project pantheonProject : response.getProjects()) {
-          if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())
-              // Ignore any projects scheduled for deletion.
-              && Strings.isNullOrEmpty(pantheonProject.getDeleteTime())) {
-            result.add(new ResourceProjectModelItem(pantheonProject));
+      String pageToken = null;
+      do {
+        SearchProjectsResponse response = cloudResourceManagerClient.projects().search()
+          .setPageSize(2000)
+          .setPageToken(pageToken)
+          .execute();
+        if (response != null && response.getProjects() != null) {
+          pageToken = response.getNextPageToken();
+          for (Project pantheonProject : response.getProjects()) {
+            if (!Strings.isNullOrEmpty(pantheonProject.getProjectId())
+                // Ignore any projects scheduled for deletion.
+                && Strings.isNullOrEmpty(pantheonProject.getDeleteTime())) {
+              result.add(new ResourceProjectModelItem(pantheonProject));
+            }
           }
         }
-      }
+      } while (pageToken != null);
     }
     catch (Exception e) {
       LOG.error("Exception loading projects for " + myUser.getName(), e);

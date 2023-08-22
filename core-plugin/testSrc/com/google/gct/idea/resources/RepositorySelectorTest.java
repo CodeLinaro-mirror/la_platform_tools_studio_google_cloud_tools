@@ -16,8 +16,8 @@
 
 package com.google.gct.idea.resources;
 
-import com.google.api.services.source.model.ListReposResponse;
-import com.google.api.services.source.model.Repo;
+import com.google.api.services.sourcerepo.v1.model.ListReposResponse;
+import com.google.api.services.sourcerepo.v1.model.Repo;
 import com.google.gct.idea.git.CloudRepositoryService;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;

@@ -201,9 +201,10 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
         || StringUtil.isEmpty(repositorySelector.getText())) {
       return null;
     }
+    String repositoryId = StringUtil.substringAfter(repositorySelector.getText(), "/repos/");
 
     return GcpHttpAuthDataProvider.getGcpUrl(projectSelector.getText(),
-                                             repositorySelector.getText());
+                                             repositoryId);
   }
 
   private void createUIComponents() {

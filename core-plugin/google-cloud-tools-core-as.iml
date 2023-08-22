@@ -31,18 +31,10 @@
         <SOURCES />
       </library>
     </orderEntry>
-    <orderEntry type="module-library" exported="">
-      <library>
-        <CLASSES>
-          <root url="jar://$MODULE_DIR$/lib/google-api-services-source.jar!/" />
-        </CLASSES>
-        <JAVADOC />
-        <SOURCES />
-      </library>
-    </orderEntry>
     <orderEntry type="module" module-name="google-login-as" />
     <orderEntry type="library" scope="TEST" name="intellij-test-framework" level="project" />
     <orderEntry type="library" name="google-api-client" level="project" />
     <orderEntry type="library" name="cloudresourcemanager" level="project" />
+    <orderEntry type="library" name="google-api-services-sourcerepo" level="project" />
   </component>
 </module>
