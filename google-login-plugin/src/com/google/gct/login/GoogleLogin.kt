@@ -15,12 +15,14 @@
  */
 package com.google.gct.login
 
+import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.gct.login.common.OAuthData
 import com.google.gct.login.common.OAuthDataStore
 import com.google.gct.login.common.nullOAuthData
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.components.service
@@ -32,8 +34,12 @@ import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
-import com.intellij.util.concurrency.AppExecutorUtil
+import com.intellij.serviceContainer.NonInjectable
 import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.future.asCompletableFuture
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 
@@ -47,16 +53,20 @@ interface GoogleLogin {
 
   /**
    * Opens an external browser to allow the user to sign in. If the user is already signed in, this
-   * updates the user's credentials. If the logging process fails, a message dialog will pop up to
-   * notify the user. If the logging process succeeds, a logging event will be fired.
+   * updates the user's credentials. If the login process fails, a message dialog will pop up to
+   * notify the user. If the login process succeeds, the user's account credentials are set in the
+   * roster.
    *
    * If not null, then [message] is displayed above the login dialog. This is for when the user is
    * presented the login dialog from doing something other than logging in, such as accessing Google
    * API services. It should say something like "Importing a project from Google Project Hosting
    * requires signing in."
    *
-   * If not null, [loginCompletedCallback] called when the login either succeeds or fails.
+   * Returns once the login process completes.
    */
+  suspend fun logIn(message: String? = null)
+
+  /** The non-coroutine async callback version of [logIn]. */
   fun logIn(message: String? = null, loginCompletedCallback: IGoogleLoginCompletedCallback? = null)
 
   /**
@@ -72,9 +82,10 @@ interface GoogleLogin {
   fun logOut(showPrompt: Boolean = true, isForced: Boolean = false): Boolean
 
   // For java callers who were implemented before the conversion of this file to Kotlin.
+  @Deprecated("Use alternate logIn()", replaceWith = ReplaceWith("logIn(null, null)"))
   fun logIn() = logIn(null, null)
+  @Deprecated("Use alternate logOut()", replaceWith = ReplaceWith("logOut(true)"))
   fun logOut() = logOut(true)
-  fun logOut(showPrompt: Boolean) = logOut(showPrompt, false) // used in ConnectToOnlineProjectPanel
   fun getCredential() = activeUser?.credential
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true
   fun getEmail() = activeUser?.googleLoginState?.email
@@ -100,17 +111,22 @@ interface GoogleLogin {
 }
 
 /** Class that handles logging in to Google services. */
-class GoogleLoginImpl : GoogleLogin {
+class GoogleLoginImpl @NonInjectable constructor(private val accountClient: GoogleAccountClient) :
+  GoogleLogin, Disposable {
+  @Suppress("unused") constructor() : this(GoogleAccountClientImpl())
+
   private val logger: Logger = thisLogger()
 
   private val uiFacade = AndroidUiFacade(studioClientInfo.details.clientId)
   private val users = CredentialedUserRoster()
 
+  private val scope = AndroidCoroutineScope(this)
+
   init {
     // Offload the loading of user credentials from disk to background thread.
     // This also avoids infinite recursive call to initialize this service because
     // the listeners are no longer triggered before the service is done initializing.
-    AppExecutorUtil.getAppExecutorService().submit {
+    scope.launch {
       addLoginListenersFromExtensionPoints()
 
       // For use in integration test to bypass Google Login.
@@ -149,65 +165,77 @@ class GoogleLoginImpl : GoogleLogin {
     users.setActiveUser(userEmail)
   }
 
-  override fun logIn(message: String?, loginCompletedCallback: IGoogleLoginCompletedCallback?) {
-    val lastActiveUser = users.activeUser
-    users.removeActiveUser()
-    val state =
-      GoogleLoginState.create(
-        studioClientInfo,
-        OAuthScopeRegistry.getScopes(),
-        AndroidPreferencesOAuthDataStore(),
-        uiFacade
-      )
+  override suspend fun logIn(message: String?) =
+    suspendCancellableCoroutine<Unit> { cont ->
+      val lastActiveUser = users.activeUser
+      users.removeActiveUser()
+      val state =
+        GoogleLoginState.create(
+          studioClientInfo,
+          OAuthScopeRegistry.getScopes(),
+          AndroidPreferencesOAuthDataStore(),
+          uiFacade
+        )
 
-    @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
-    // We pass in the current project, which causes intelliJ to properly figure out the parent
-    // window.
-    // This keeps the cancel dialog on top and visible.
-    object : Task.Modal(project, "Please sign in via the opened browser...", true) {
-        private var loggedIn = false
-        override fun run(indicator: ProgressIndicator) {
-          indicator.isIndeterminate = true
-          if (indicator !is ProgressIndicatorEx) {
-            return
-          }
-          indicator.addStateDelegate(
-            object : AbstractProgressIndicatorExBase() {
-              override fun cancel() {
-                uiFacade.stop()
-                super.cancel()
-              }
+      @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
+      // We pass in the current project, which causes intelliJ to properly figure out the parent
+      // window.
+      // This keeps the cancel dialog on top and visible.
+      object : Task.Modal(project, "Please sign in via the opened browser...", true) {
+          private var loggedIn = false
+          override fun run(indicator: ProgressIndicator) {
+            indicator.isIndeterminate = true
+            if (indicator !is ProgressIndicatorEx) {
+              return
             }
-          )
-          loggedIn = state != null && state.logIn(message)
-        }
+            indicator.addStateDelegate(
+              object : AbstractProgressIndicatorExBase() {
+                override fun cancel() {
+                  uiFacade.stop()
+                  super.cancel()
+                }
+              }
+            )
+            loggedIn = state != null && state.logIn(message)
+          }
 
-        override fun onCancel() {
-          notifyOnComplete()
-        }
+          override fun onCancel() {
+            notifyOnComplete()
+          }
 
-        override fun onSuccess() {
-          notifyOnComplete()
-        }
+          override fun onSuccess() {
+            notifyOnComplete()
+          }
 
-        private fun notifyOnComplete() {
-          // TODO: add user preference to chose to use pop-up copy and paste dialog
-          if (loggedIn) {
-            users.addUser(CredentialedUser(state) { loginCompletedCallback?.onLoginCompleted() })
-          } else {
-            // Login failed (or aborted), so restore the last active user, if any
-            restoreLastActiveUser()
-            loginCompletedCallback?.onLoginCompleted()
+          private fun notifyOnComplete() {
+            // TODO: add user preference to chose to use pop-up copy and paste dialog
+            if (loggedIn) {
+              scope.launch {
+                users.addUser(state.createCredentialedUser())
+                cont.resume(Unit)
+              }
+            } else {
+              // Login failed (or aborted), so restore the last active user, if any
+              restoreLastActiveUser()
+              cont.resume(Unit)
+            }
+          }
+
+          private fun restoreLastActiveUser() {
+            if (lastActiveUser != null) {
+              setActiveUser(lastActiveUser.email)
+            }
           }
         }
+        .queue()
+      cont.invokeOnCancellation { uiFacade.stop() }
+    }
 
-        private fun restoreLastActiveUser() {
-          if (lastActiveUser != null) {
-            setActiveUser(lastActiveUser.email)
-          }
-        }
-      }
-      .queue()
+  override fun logIn(message: String?, loginCompletedCallback: IGoogleLoginCompletedCallback?) {
+    scope
+      .launch { logIn(message) }
+      .asCompletableFuture()
+      .thenAccept { loginCompletedCallback?.onLoginCompleted() }
   }
 
   override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
@@ -289,7 +317,7 @@ class GoogleLoginImpl : GoogleLogin {
         users.removeUser(user)
         return@forEach
       }
-      users.addUser(CredentialedUser(delegate, null /*loginCompletedCallback*/))
+      users.addUser(delegate.createCredentialedUser())
     }
 
     if (activeUserString == null) {
@@ -310,5 +338,14 @@ class GoogleLoginImpl : GoogleLogin {
         "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
       )
     }
+  }
+
+  override fun dispose() = Unit
+
+  private fun GoogleLoginState.createCredentialedUser(): CredentialedUser {
+    val credential = makeCredential()
+    val userInfo = accountClient.getUserInfo(credential)
+    val image = userInfo?.let { accountClient.getUserPicture(it) }
+    return CredentialedUser(this, credential, userInfo?.name, image)
   }
 }
