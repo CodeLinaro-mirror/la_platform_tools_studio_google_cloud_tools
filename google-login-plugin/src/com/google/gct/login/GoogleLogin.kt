@@ -148,7 +148,7 @@ constructor(
       if (testModeUser != null) {
         logger.info("Added fake Google user: $testModeUser")
         users.addUser(CredentialedUser(testModeUser))
-        LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(testModeUser))
+        service<LoginState>().updateStatus(LoginStatus.LoggedIn(testModeUser))
       } else {
         initializeUsers()
         if (isLoggedIn) {
@@ -178,7 +178,7 @@ constructor(
 
   override fun setActiveUser(userEmail: String) {
     users.setActiveUser(userEmail)
-    LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(userEmail))
+    service<LoginState>().updateStatus(LoginStatus.LoggedIn(userEmail))
   }
 
   override suspend fun logIn(message: String?) =
@@ -229,7 +229,7 @@ constructor(
             if (loggedIn) {
               scope.launch(Dispatchers.IO) {
                 users.addUser(state.createCredentialedUser())
-                LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(state.email))
+                service<LoginState>().updateStatus(LoginStatus.LoggedIn(state.email))
                 cont.resume(Unit)
               }
             } else {
@@ -260,7 +260,7 @@ constructor(
     val loggedOut = activeUser.googleLoginState?.logOut(showPrompt, isForced) ?: true
     if (loggedOut) {
       logOutAllUsers(isForced)
-      LoginState.getInstance().updateStatus(LoginStatus.LoggedOut)
+      service<LoginState>().updateStatus(LoginStatus.LoggedOut)
     }
     return loggedOut
   }
@@ -338,7 +338,7 @@ constructor(
     } else {
       try {
         users.setActiveUser(activeUserString!!)
-        LoginState.getInstance().updateStatus(LoginStatus.LoggedIn(activeUserString))
+        service<LoginState>().updateStatus(LoginStatus.LoggedIn(activeUserString))
       } catch (ex: IllegalArgumentException) {
         logger.warn("Error while initiating users", ex)
         // Set no active user
@@ -365,7 +365,7 @@ constructor(
   }
 
   private fun notifyNoActiveUser() =
-    LoginState.getInstance()
+    service<LoginState>()
       .updateStatus(
         if (users.allUsers.isEmpty()) LoginStatus.LoggedOut else LoginStatus.LoggedIn(null)
       )

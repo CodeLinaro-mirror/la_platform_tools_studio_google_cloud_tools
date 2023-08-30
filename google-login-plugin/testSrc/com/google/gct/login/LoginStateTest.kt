@@ -21,6 +21,7 @@ import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login.common.OAuthData
+import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.ProjectRule
@@ -55,7 +56,7 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    LoginState.getInstance().loginStatus.first { it is LoginStatus.LoggedOut }
+    service<LoginState>().loginStatus.first { it is LoginStatus.LoggedOut }
   }
 
   @Test
@@ -75,7 +76,7 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    LoginState.getInstance().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
   }
 
   @Test
@@ -92,7 +93,7 @@ class LoginStateTest {
 
     login.logIn(null)
 
-    LoginState.getInstance().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
   }
 
   @Test
@@ -109,11 +110,11 @@ class LoginStateTest {
 
     login.logIn(null)
 
-    LoginState.getInstance().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
 
     login.logOut(true)
 
-    LoginState.getInstance().loginStatus.first { it is LoginStatus.LoggedOut }
+    service<LoginState>().loginStatus.first { it is LoginStatus.LoggedOut }
   }
 
   @Test
@@ -136,10 +137,10 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    LoginState.getInstance().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
 
     googleLogin.setActiveUser("user2@bar.com")
 
-    LoginState.getInstance().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
   }
 }

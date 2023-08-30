@@ -16,7 +16,6 @@
 package com.google.gct.login
 
 import com.intellij.openapi.components.Service
-import com.intellij.openapi.components.service
 import com.intellij.serviceContainer.NonInjectable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,8 +41,4 @@ class LoginState @NonInjectable constructor(private val isLoggedIn: MutableState
     get() = isLoggedIn
 
   internal fun updateStatus(status: LoginStatus) = isLoggedIn.tryEmit(status)
-
-  companion object {
-    @JvmStatic fun getInstance() = service<LoginState>()
-  }
 }
