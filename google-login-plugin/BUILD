@@ -38,5 +38,6 @@ iml_module(
         "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
         "//tools/base/studio-grpc-testutils:studio.studio-grpc-testutils[module, test]",
         "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module, test]",
+        "//tools/adt/idea/.idea/libraries:jetbrains.kotlinx.coroutines.test[test]",
     ],
 )

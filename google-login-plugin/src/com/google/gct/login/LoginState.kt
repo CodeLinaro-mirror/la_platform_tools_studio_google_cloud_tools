@@ -15,22 +15,30 @@
  */
 package com.google.gct.login
 
+import com.intellij.openapi.components.Service
+import com.intellij.serviceContainer.NonInjectable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Exposes a flow of Google login state for ease of use. */
-object LoginState {
-  // this member is lazy on purpose, to avoid initializing GoogleLogin upon LoginState class load.
-  private val isLoggedIn: MutableStateFlow<Boolean> by
-    lazy(LazyThreadSafetyMode.PUBLICATION) { MutableStateFlow(GoogleLogin.instance.isLoggedIn) }
+/** Maintains whether the current user is logged in or not. */
+sealed interface LoginStatus {
+  /**
+   * A new account has been logged into, or the user switched to a different account.
+   *
+   * In rare instances, Studio could have no active account but still be logged into one or more
+   * accounts, in which case the [email] is set to null.
+   */
+  data class LoggedIn(val email: String?) : LoginStatus
+  /** The user is not logged into any accounts. */
+  object LoggedOut : LoginStatus
+}
 
-  /**  */
-  val loggedIn: Flow<Boolean>
+/** Exposes a flow of Google login state for ease of use. */
+@Service(Service.Level.APP)
+class LoginState @NonInjectable constructor(private val isLoggedIn: MutableStateFlow<LoginStatus>) {
+  constructor() : this(MutableStateFlow(LoginStatus.LoggedOut))
+  val loginStatus: Flow<LoginStatus>
     get() = isLoggedIn
 
-  class Listener : GoogleLoginListener {
-    override fun statusChanged() {
-      isLoggedIn.value = GoogleLogin.instance.isLoggedIn
-    }
-  }
+  internal fun updateStatus(status: LoginStatus) = isLoggedIn.tryEmit(status)
 }

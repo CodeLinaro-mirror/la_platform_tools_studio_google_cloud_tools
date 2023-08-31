@@ -15,24 +15,14 @@
  */
 package com.google.gct.login;
 
-import com.google.api.client.auth.oauth2.Credential;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.gson.GsonFactory;
-import com.google.api.services.oauth2.Oauth2;
-import com.google.api.services.oauth2.model.Userinfo;
-import com.google.common.annotations.VisibleForTesting;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.ui.Messages;
-import java.awt.Image;
-import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
-import javax.imageio.ImageIO;
 import org.apache.http.client.utils.URIBuilder;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,31 +36,12 @@ public class GoogleLoginUtils {
   private static final Pattern FIFE_AVATAR_URL = Pattern.compile("lh.*(googleusercontent|google)\\.com");
 
   /**
-   * Gets the profile picture that corresponds to the {@code userInfo} and sets it on the provided
-   * {@code pictureCallback}.
-   *
-   * @param userInfo  the class to be parsed
-   * @param pictureCallback the user image will be set on this callback
-   */
-  public static void provideUserPicture(@NotNull Userinfo userInfo, @NotNull Consumer<Image> pictureCallback) {
-    final URL newUrl = appendSizeParameter(userInfo.getPicture());
-
-    ApplicationManager.getApplication().executeOnPooledThread(() -> {
-      try {
-        pictureCallback.accept(ImageIO.read(newUrl));
-      } catch (IOException exception) {
-        pictureCallback.accept(null);
-      }
-    });
-  }
-
-  /**
    * Sets the size of the image depending on URL type
+   *
    * @param url profile picture URL with no existing parameters
    */
-  @VisibleForTesting
   @NotNull
-  static URL appendSizeParameter(@NotNull String url) {
+  public static URL appendSizeParameter(@NotNull String url) {
     try {
       URIBuilder uriBuilder = new URIBuilder(url);
       if (FIFE_AVATAR_URL.matcher(url).find() && (url.contains("/a/") || url.contains("/a-"))) {
@@ -99,40 +70,6 @@ public class GoogleLoginUtils {
     catch (URISyntaxException | MalformedURLException exception) {
       throw new IllegalArgumentException(exception);
     }
-  }
-
-  /** Sets the user info on the callback. */
-  public static void getUserInfo(@NotNull final Credential credential,
-                                 @NotNull final IUserPropertyCallback<? super Userinfo> callback) {
-    final Oauth2 userInfoService =
-      new Oauth2.Builder(new NetHttpTransport(), new GsonFactory(), credential)
-        .setApplicationName("Android Studio")
-        .build();
-
-    ApplicationManager.getApplication().executeOnPooledThread(() -> {
-      try {
-        Userinfo userInfo = userInfoService.userinfo().get().execute();
-        if (userInfo != null && userInfo.getId() != null) {
-          callback.setProperty(userInfo);
-        } else {
-          callback.setProperty(null);
-        }
-      } catch (IOException e) {
-        //The core IDE functionality still works, so this does
-        //not affect anything right now. The user will receive
-        //error messages when they attempt to do something that
-        //requires a logged in state.
-        LOG.warn("Error retrieving user information.", e);
-      }
-      catch (Throwable e) {
-        // Some other unexpected error related to JRE setup, e.g.
-        // java.lang.NoClassDefFoundError: Could not initialize class javax.crypto.SunJCE_b
-        //     at javax.crypto.KeyGenerator.a(DashoA13*..)
-        //     ....
-        // See http://b.android.com/149270 for more.
-        LOG.warn("Error retrieving user information.", e);
-      }
-    });
   }
 
   /**

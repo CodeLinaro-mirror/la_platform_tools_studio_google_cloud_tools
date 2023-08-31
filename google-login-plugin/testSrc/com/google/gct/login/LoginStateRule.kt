@@ -15,40 +15,28 @@
  */
 package com.google.gct.login
 
-import com.android.testutils.MockitoKt.mock
+import com.android.tools.idea.testing.NamedExternalResource
+import com.android.tools.idea.testing.disposable
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.replaceService
-import com.studiogrpc.testutils.ForwardingInterceptor
-import org.junit.rules.ExternalResource
-import org.mockito.Mockito.`when`
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.runner.Description
 
-/**
- * Rule for faking the login state of Studio.
- *
- * Note this rule overrides [GoogleLogin] service with a faked version, so it's incompatible with
- * any tests/rules requiring the real [GoogleLogin].
- */
-class LoginStateRule : ExternalResource() {
+class LoginStateRule(initialState: LoginStatus = LoginStatus.LoggedOut) : NamedExternalResource() {
+
+  val state = MutableStateFlow(initialState)
+
   private lateinit var disposable: Disposable
-  private lateinit var mockGoogleLogin: GoogleLogin
 
-  fun setLoginStatus(status: Boolean) {
-    `when`(mockGoogleLogin.isLoggedIn).thenReturn(status)
-    GoogleLoginListener.EP_NAME.extensionList.forEach { it.statusChanged() }
-  }
-
-  override fun before() {
+  override fun before(description: Description) {
     disposable = Disposer.newDisposable()
-    mockGoogleLogin = mock<GoogleLogin>()
-    `when`(mockGoogleLogin.isLoggedIn).thenReturn(true)
-    `when`(mockGoogleLogin.getActiveUserAuthInterceptor()).thenReturn(ForwardingInterceptor)
     ApplicationManager.getApplication()
-      .replaceService(GoogleLogin::class.java, mockGoogleLogin, disposable)
+      .replaceService(LoginState::class.java, LoginState(state), disposable)
   }
 
-  override fun after() {
+  override fun after(description: Description) {
     Disposer.dispose(disposable)
   }
 }

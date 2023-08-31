@@ -29,7 +29,7 @@ import java.io.IOException
 internal class AndroidUiFacade(private val clientId: String) : UiFacade {
   @Volatile private var receiver: CancellableServerReceiver? = null
 
-  fun stop() {
+  override fun stop() {
     try {
       receiver?.stop()
     } catch (e: IOException) {
