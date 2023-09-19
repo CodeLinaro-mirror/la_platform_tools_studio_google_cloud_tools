@@ -21,6 +21,7 @@ import com.android.tools.idea.wizard.ui.StudioWizardDialogBuilder;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.appspot.gsamplesindex.samplesindex.model.SampleCollection;
 import com.google.gct.studio.util.GctStudioBundle;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.diagnostic.Logger;
@@ -42,6 +43,12 @@ import org.jetbrains.annotations.NotNull;
 public class SampleImportAction extends AnAction {
 
   private static final Logger LOG = Logger.getInstance(SampleImportAction.class);
+
+  @NotNull
+  @Override
+  public ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
+  }
 
   @Override
   public void update(@NotNull AnActionEvent e) {
