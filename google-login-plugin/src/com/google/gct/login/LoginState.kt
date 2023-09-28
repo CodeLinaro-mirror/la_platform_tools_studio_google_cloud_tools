@@ -17,8 +17,8 @@ package com.google.gct.login
 
 import com.intellij.openapi.components.Service
 import com.intellij.serviceContainer.NonInjectable
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** Maintains whether the current user is logged in or not. */
 sealed interface LoginStatus {
@@ -37,7 +37,8 @@ sealed interface LoginStatus {
 @Service(Service.Level.APP)
 class LoginState @NonInjectable constructor(private val isLoggedIn: MutableStateFlow<LoginStatus>) {
   constructor() : this(MutableStateFlow(LoginStatus.LoggedOut))
-  val loginStatus: Flow<LoginStatus>
+
+  val loginStatus: StateFlow<LoginStatus>
     get() = isLoggedIn
 
   internal fun updateStatus(status: LoginStatus) = isLoggedIn.tryEmit(status)

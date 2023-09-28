@@ -18,6 +18,7 @@ package com.google.gct.studio.samples;
 import com.appspot.gsamplesindex.samplesindex.SamplesIndex;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.openapi.application.ApplicationManager;
 import org.jetbrains.annotations.NotNull;
 
@@ -27,6 +28,11 @@ public class SamplesService {
 
   @NotNull
   SamplesIndex getIndex() {
+    String localTestingPort = PropertiesComponent.getInstance().getValue("samples.service.use.local.port.for.test");
+    if (localTestingPort != null) {
+      String address = "http://127.0.0.1:" + localTestingPort;
+      return getIndex(address, "test");
+    }
     return getIndex(DEFAULT_ROOT_URL, DEFAULT_SERVICE_PATH);
   }
 
