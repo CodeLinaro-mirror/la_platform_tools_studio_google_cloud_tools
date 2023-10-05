@@ -25,6 +25,7 @@ import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
@@ -87,10 +88,14 @@ interface GoogleLogin {
   // For java callers who were implemented before the conversion of this file to Kotlin.
   @Deprecated("Use alternate logIn()", replaceWith = ReplaceWith("logIn(null, null)"))
   fun logIn() = logIn(null, null)
+
   @Deprecated("Use alternate logOut()", replaceWith = ReplaceWith("logOut(true)"))
   fun logOut() = logOut(true)
+
   fun getCredential() = activeUser?.credential
+
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true
+
   fun getEmail() = activeUser?.googleLoginState?.email
 
   /**
@@ -194,12 +199,15 @@ constructor(
           oAuthServer
         )
 
-      @Suppress("UnstableApiUsage") val project = invokeAndWaitIfNeeded { currentProject }
+      // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
+      @Suppress("UnstableApiUsage")
+      val project = invokeAndWaitIfNeeded(ModalityState.any()) { currentProject }
       // We pass in the current project, which causes intelliJ to properly figure out the parent
       // window.
       // This keeps the cancel dialog on top and visible.
       object : Task.Modal(project, "Please sign in via the opened browser...", true) {
           private var loggedIn = false
+
           override fun run(indicator: ProgressIndicator) {
             indicator.isIndeterminate = true
             if (indicator !is ProgressIndicatorEx) {
