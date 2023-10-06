@@ -12,15 +12,4 @@
             column="5"/>
     </issue>
 
-    <issue
-        id="SwingWorker"
-        message="Do not use `javax.swing.SwingWorker`, use `com.intellij.util.concurrency.SwingWorker` instead. See `go/do-not-freeze`."
-        errorLine1="    myBackgroundTask = new SwingWorker&lt;List&lt;BufferedImage>, Void>() {"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/com/google/gct/studio/samples/SamplePreviewPanel.java"
-            line="93"
-            column="28"/>
-    </issue>
-
 </issues>

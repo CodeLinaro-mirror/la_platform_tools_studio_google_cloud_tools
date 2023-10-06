@@ -4,10 +4,7 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-cloud-tools-as",
     # do not sort: must match IML order
-    srcs = [
-        "src",
-        "resources",
-    ],
+    srcs = ["src"],
     iml_files = ["google-cloud-tools-as.iml"],
     lint_baseline = "lint_baseline.xml",
     test_class = "com.google.gct.studio.samples.SamplesTestSuite",
@@ -15,7 +12,6 @@ iml_module(
     test_data = [
         "//prebuilts/studio/sdk:platforms/latest",
     ],
-    test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
     deps = [
