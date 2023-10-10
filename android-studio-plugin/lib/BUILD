@@ -12,3 +12,10 @@ filegroup(
     srcs = glob(["licenses/**"]),
     visibility = ["//visibility:public"],
 )
+
+# managed by go/iml_to_build
+jvm_import(
+    name = "google-api-services-appengine",
+    jars = ["google-api-services-appengine-v1-rev9-1.22.0.jar"],
+    visibility = ["//visibility:public"],
+)
