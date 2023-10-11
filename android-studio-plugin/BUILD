@@ -42,5 +42,7 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:cloudresourcemanager",
         "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils[module, test]",
         "//tools/base/testutils:studio.android.sdktools.testutils[module, test]",
+        "//tools/analytics-library/testing:android.sdktools.analytics-testing[module, test]",
+        "//tools/adt/idea/.idea/libraries:truth[test]",
     ],
 )
