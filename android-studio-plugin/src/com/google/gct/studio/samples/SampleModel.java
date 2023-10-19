@@ -36,6 +36,7 @@ import com.intellij.openapi.util.io.FileUtilRt;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Consumer;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -45,6 +46,16 @@ public final class SampleModel extends WizardModel {
   private final OptionalProperty<Sample> mySample = new OptionalValueProperty<>();
   private final OptionalProperty<String> myProjectName = new OptionalValueProperty<>();
   private final OptionalProperty<File> myDir = new OptionalValueProperty<>();
+
+  private final Consumer<String> openProjectRunnable;
+
+  public SampleModel(Consumer<String> openProjectRunnable) {
+    this.openProjectRunnable = openProjectRunnable;
+  }
+
+  public SampleModel() {
+    this((basePath) -> { ProjectUtil.openOrImport(basePath, null, true); });
+  }
 
   /**
    * Trim trailing and leading forward slashes from a string
@@ -108,7 +119,7 @@ public final class SampleModel extends WizardModel {
                        .setImportSampleEvent(ImportSampleEvent.newBuilder()
                                                .setImportSampleId(sample.getId())));
 
-    ProjectUtil.openOrImport(basePath, null, true);
+    openProjectRunnable.accept(basePath);
   }
 
   /**
