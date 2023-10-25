@@ -16,7 +16,7 @@
 package com.google.gct.studio.appengine.gradle.notification;
 
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
-import com.android.tools.idea.gradle.util.GradleUtil;
+import com.android.tools.idea.gradle.util.GradleProjectSystemUtil;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineConfigurationProperties;
 import com.google.gct.studio.appengine.gradle.facet.AppEngineGradleFacet;
 import com.google.gct.studio.util.GctStudioBundle;
@@ -52,7 +52,7 @@ public class AppEngineStatusNotificationProvider implements EditorNotificationPr
     if (facet != null) {
       AppEngineConfigurationProperties state = facet.getConfiguration().getState();
       if (state != null && !(new File(state.APPENGINE_SDKROOT).exists())) {
-        final VirtualFile buildFile = GradleUtil.getGradleBuildFile(module);
+        final VirtualFile buildFile = GradleProjectSystemUtil.getGradleBuildFile(module);
         return (editor) -> new DownloadSdkNotification(project, buildFile, module.getName());
       }
     }
