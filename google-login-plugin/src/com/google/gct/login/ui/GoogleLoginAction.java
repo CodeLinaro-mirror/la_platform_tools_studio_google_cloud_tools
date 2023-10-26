@@ -27,7 +27,7 @@ import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.openapi.wm.IdeFrame;
-import com.intellij.ui.ExperimentalUI;
+import com.intellij.ui.NewUI;
 import com.intellij.ui.RoundedIcon;
 import com.intellij.ui.awt.RelativePoint;
 import com.intellij.ui.scale.JBUIScale;
@@ -90,8 +90,8 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     else {
       presentation.setText(activeUser.email);
 
-      // TODO: Checking for ExperimentalUI.isNewUI() should be removed when the new UI becomes stable.
-      var isNewUi = ExperimentalUI.isNewUI();
+      // TODO: Checking for NewUI.isEnabled() should be removed when the new UI becomes stable.
+      var isNewUi = NewUI.isEnabled();
       var iconSize = JBUIScale.scale(isNewUi ? 20 : 16);
       var icon = getPictureIcon(activeUser.getPicture(), iconSize, isNewUi);
       var safeIcon = Objects.requireNonNullElse(icon, GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR);
