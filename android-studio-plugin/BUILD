@@ -4,13 +4,12 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-cloud-tools-as",
     # do not sort: must match IML order
-    srcs = [
-        "src",
-        "resources",
-    ],
+    srcs = ["src"],
     iml_files = ["google-cloud-tools-as.iml"],
     lint_baseline = "lint_baseline.xml",
-    test_class = "com.google.gct.studio.samples.SamplesTestSuite",
+    resources = ["resources"],
+    tags = ["manual"],
+    test_class = "com.google.gct.idea.GctTestSuite",
     # keep sorted
     test_data = [
         "//prebuilts/studio/sdk:platforms/latest",
@@ -26,7 +25,6 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:mockito[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
-        "//tools/studio/google/cloud/tools/core-plugin:google-cloud-tools-core-as[module]",
         "//tools/adt/idea/observable:intellij.android.observable[module]",
         "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module]",
         "//tools/adt/idea/wizard:intellij.android.wizard[module]",
@@ -44,5 +42,7 @@ iml_module(
         "//tools/base/testutils:studio.android.sdktools.testutils[module, test]",
         "//tools/analytics-library/testing:android.sdktools.analytics-testing[module, test]",
         "//tools/adt/idea/.idea/libraries:truth[test]",
+        "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-appengine",
+        "//prebuilts/tools/common/m2:google-api-services-sourcerepo",
     ],
 )
