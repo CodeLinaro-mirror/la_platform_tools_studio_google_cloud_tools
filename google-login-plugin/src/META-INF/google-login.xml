@@ -32,4 +32,8 @@
 
     <notificationGroup id="Google Login" displayType="BALLOON" />
   </extensions>
+
+  <extensionPoints>
+    <extensionPoint qualifiedName="com.google.gct.login.googleLoginFeature" interface="com.google.gct.login.LoginFeature"/>
+  </extensionPoints>
 </idea-plugin>

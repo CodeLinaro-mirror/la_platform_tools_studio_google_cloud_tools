@@ -1,0 +1,38 @@
+/*
+ * Copyright (C) 2023 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.google.gct.login
+
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.extensions.ExtensionPointName
+import java.net.URL
+
+/**
+ * Extension representing a feature that requires google login with certain [oAuthScopes]. The
+ * feature will show up on the login settings page, where it can be individually enabled.
+ */
+interface LoginFeature {
+  companion object {
+    val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
+  }
+
+  val name: String
+  val description: String
+  val infoUrl: URL?
+  val infoUrlDisplayText: String?
+  val settingsAction: AnAction?
+  val settingsActionDisplayText: String?
+  val oAuthScopes: Collection<String>
+}
