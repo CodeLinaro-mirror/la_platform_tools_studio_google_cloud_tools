@@ -20,10 +20,15 @@ import com.google.gct.login.GoogleLogin
 import com.google.gct.login.LoginFeature
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.options.ConfigurableUi
+import com.intellij.openapi.ui.VerticalFlowLayout
+import com.intellij.ui.SimpleColoredComponent
+import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
+import com.intellij.util.ui.JBUI
 import java.awt.BorderLayout
 import javax.swing.DefaultListModel
+import javax.swing.ImageIcon
 import javax.swing.JComponent
 import javax.swing.JPanel
 import org.jetbrains.annotations.VisibleForTesting
@@ -48,8 +53,49 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   @VisibleForTesting
   fun createUserListPanel(): JComponent {
     val list = JBList<CredentialedUser>(DefaultListModel())
+    list.apply { installCellRenderer { createCellRenderer(it) } }
     refreshUserListModel(list)
     return list
+  }
+
+  private fun createCellRenderer(user: CredentialedUser): JComponent {
+    return JPanel(BorderLayout()).apply {
+      add(JBLabel(ImageIcon(user.picture)), BorderLayout.WEST)
+      add(
+        JPanel(VerticalFlowLayout(VerticalFlowLayout.MIDDLE, 5, 0, true, false)).apply {
+          add(
+            SimpleColoredComponent().apply {
+              append(user.name ?: user.email, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+              isOpaque = false
+            }
+          )
+          add(
+            SimpleColoredComponent().apply {
+              append(user.email, SimpleTextAttributes.GRAY_ATTRIBUTES)
+              isOpaque = false
+            }
+          )
+          if (GoogleLogin.instance.activeUser == user) {
+            add(
+              JPanel(BorderLayout()).apply {
+                add(
+                  SimpleColoredComponent().apply {
+                    append("Currently active")
+                    isOpaque = true
+                  },
+                  BorderLayout.WEST
+                )
+                border = JBUI.Borders.empty(3)
+                isOpaque = false
+              }
+            )
+          }
+          isOpaque = false
+        },
+        BorderLayout.CENTER
+      )
+      border = JBUI.Borders.empty(2, 3, 2, 0)
+    }
   }
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
