@@ -15,12 +15,19 @@
  */
 package com.google.gct.login.settings
 
+import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login.CredentialedUser
 import com.google.gct.login.GoogleLogin
 import com.google.gct.login.LoginFeature
+import com.google.gct.login.LoginState
+import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.PlatformDataKeys
+import com.intellij.openapi.application.invokeLater
+import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
+import com.intellij.openapi.util.Disposer
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
@@ -39,6 +46,7 @@ import javax.swing.Icon
 import javax.swing.ImageIcon
 import javax.swing.JComponent
 import javax.swing.JPanel
+import kotlinx.coroutines.launch
 import org.jetbrains.annotations.VisibleForTesting
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
@@ -54,11 +62,22 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   override fun apply(settings: Unit) {}
 
   override fun getComponent(): JComponent {
-    return JPanel(BorderLayout()).apply {
-      add(createUserListPanel(), BorderLayout.WEST)
-      add(createFeatureListPanel(), BorderLayout.CENTER)
+    val component =
+      JPanel(BorderLayout()).apply {
+        add(createUserListPanel(), BorderLayout.WEST)
+        add(createFeatureListPanel(), BorderLayout.CENTER)
+      }
+    invokeLater {
+      val parent =
+        PlatformDataKeys.UI_DISPOSABLE.getData(DataManager.getInstance().getDataContext(component))
+      if (parent != null) {
+        Disposer.register(parent, this)
+      }
     }
+    return component
   }
+
+  override fun dispose() {}
 
   @VisibleForTesting
   fun createUserListPanel(): JComponent {
@@ -66,6 +85,10 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     list.apply {
       installCellRenderer { createCellRenderer(it, list) }
       background = JBColor.WHITE
+    }
+
+    AndroidCoroutineScope(this).launch {
+      service<LoginState>().loginStatus.collect { refreshUserListModel(list) }
     }
 
     refreshUserListModel(list)
@@ -150,6 +173,4 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     }
     return list
   }
-
-  override fun dispose() {}
 }

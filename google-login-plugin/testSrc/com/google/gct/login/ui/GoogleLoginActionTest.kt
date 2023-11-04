@@ -27,7 +27,9 @@ import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ApplicationServiceRule
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.settings.GoogleLoginApplicationSettingsConfigurableProvider
+import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurableGroup
@@ -38,10 +40,12 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.wm.IdeFrame
 import com.intellij.testFramework.ApplicationRule
+import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.ui.ComponentUtil
 import com.intellij.ui.awt.RelativePoint
 import com.intellij.ui.navigation.History
+import com.intellij.util.ui.UIUtil
 import java.awt.Dimension
 import java.awt.Point
 import java.awt.event.HierarchyEvent
@@ -128,12 +132,14 @@ class GoogleLoginActionTestNewUi {
     }
   }
 
-  @get:Rule val flagRule = FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true)
+  private val disposableRule = DisposableRule()
 
   private val settingsFactory = TestSettingsDialogFactory()
   @get:Rule
   val chain: RuleChain =
-    RuleChain.outerRule(ApplicationRule())
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(disposableRule)
+      .around(ApplicationRule())
       .around(ApplicationServiceRule(SettingsDialogFactory::class.java, settingsFactory))
       .around(HeadlessDialogRule())
 
@@ -147,6 +153,12 @@ class GoogleLoginActionTestNewUi {
     // Wait for the dialog to show
     waitForCondition(10, TimeUnit.SECONDS) { settingsFactory.dialog != null }
     val dialog = settingsFactory.dialog as SettingsDialog
+
+    // In headless mode the data context system is mocked out, so set what's necessary here.
+    (HeadlessDataManager.getInstance() as HeadlessDataManager).setTestDataProvider { dataId ->
+      if (PlatformDataKeys.UI_DISPOSABLE.`is`(dataId)) disposableRule.disposable else null
+    }
+
     var path: String? = null
     val isHeadless = System.getProperty("java.awt.headless")
     try {
@@ -181,7 +193,10 @@ class GoogleLoginActionTestNewUi {
     }
     // Check that the right configurable is selected
     assertThat(path).isEqualTo(GoogleLoginApplicationSettingsConfigurableProvider::class.java.name)
-    invokeLater { dialog.doOKAction() }
+    invokeLater {
+      UIUtil.dispatchAllInvocationEvents()
+      dialog.close(0)
+    }
     waitForCondition(10, TimeUnit.SECONDS) { dialog.isDisposed }
   }
 }
