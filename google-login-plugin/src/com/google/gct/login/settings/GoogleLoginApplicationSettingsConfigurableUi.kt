@@ -15,11 +15,18 @@
  */
 package com.google.gct.login.settings
 
+import com.google.gct.login.CredentialedUser
+import com.google.gct.login.GoogleLogin
+import com.google.gct.login.LoginFeature
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.options.ConfigurableUi
+import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBList
 import java.awt.BorderLayout
+import javax.swing.DefaultListModel
 import javax.swing.JComponent
 import javax.swing.JPanel
+import org.jetbrains.annotations.VisibleForTesting
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
@@ -38,12 +45,33 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     }
   }
 
-  private fun createUserListPanel(): JComponent {
-    return JPanel()
+  @VisibleForTesting
+  fun createUserListPanel(): JComponent {
+    val list = JBList<CredentialedUser>(DefaultListModel())
+    refreshUserListModel(list)
+    return list
   }
 
-  private fun createFeatureListPanel(): JComponent {
-    return JPanel()
+  private fun refreshUserListModel(list: JBList<CredentialedUser>) {
+    val model = list.model as DefaultListModel<CredentialedUser>
+    synchronized(model) {
+      model.clear()
+      model.addAll(GoogleLogin.instance.allUsers.values)
+    }
+  }
+
+  @VisibleForTesting
+  fun createFeatureListPanel(): JComponent {
+    val list = JBList<LoginFeature>()
+    list.model =
+      DefaultListModel<LoginFeature>().apply { addAll(LoginFeature.EP_NAME.extensionList) }
+    list.installCellRenderer {
+      JPanel(BorderLayout()).apply {
+        add(JBLabel(it.name), BorderLayout.NORTH)
+        add(JBLabel(it.description), BorderLayout.CENTER)
+      }
+    }
+    return list
   }
 
   override fun dispose() {}
