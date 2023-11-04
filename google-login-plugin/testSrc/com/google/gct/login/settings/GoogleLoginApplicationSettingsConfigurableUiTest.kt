@@ -15,8 +15,10 @@
  */
 package com.google.gct.login.settings
 
+import com.android.testutils.ImageDiffUtil
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
+import com.android.testutils.TestUtils
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.CredentialedUser
 import com.google.gct.login.GoogleLogin
@@ -26,6 +28,11 @@ import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.replaceService
 import com.intellij.ui.components.JBList
 import com.intellij.util.application
+import icons.GoogleLoginIcons
+import java.awt.Color
+import java.awt.GradientPaint
+import java.awt.Graphics2D
+import java.awt.image.BufferedImage
 import javax.swing.DefaultListModel
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +41,9 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @get:Rule val applicationRule = ApplicationRule()
 
   @get:Rule val disposableRule = DisposableRule()
+
+  private val TEST_DATA_ROOT =
+    TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
   @Test
   fun testUserModel() {
@@ -57,5 +67,25 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     val list = GoogleLoginApplicationSettingsConfigurableUi().createFeatureListPanel()
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(feature1, feature2)
+  }
+
+  @Test
+  fun testUserIcons() {
+    val userImage = BufferedImage(220, 220, BufferedImage.TYPE_INT_ARGB)
+    (userImage.graphics as Graphics2D).run {
+      paint = GradientPaint(0f, 0f, Color.RED, 220f, 220f, Color.BLUE)
+      fillRect(0, 0, 220, 220)
+    }
+    val configurable = GoogleLoginApplicationSettingsConfigurableUi()
+    val icon = configurable.getOrCreateAvatar(userImage, mock())
+    val image = BufferedImage(icon.iconWidth, icon.iconHeight, BufferedImage.TYPE_INT_ARGB)
+    icon.paintIcon(mock(), image.createGraphics(), 0, 0)
+    ImageDiffUtil.assertImageSimilar(TEST_DATA_ROOT.resolve("user.png"), image, 0.1)
+
+    val icon2 = configurable.getOrCreateAvatar(userImage, mock())
+    assertThat(icon2).isSameAs(icon)
+
+    assertThat(configurable.getOrCreateAvatar(null, mock()))
+      .isSameAs(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR)
   }
 }

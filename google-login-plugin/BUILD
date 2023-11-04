@@ -11,6 +11,7 @@ iml_module(
     iml_files = ["google-login-as.iml"],
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
     test_class = "com.android.tools.idea.AndroidCommonTestSuite",
+    test_data = glob(["testData/**"]),
     test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
