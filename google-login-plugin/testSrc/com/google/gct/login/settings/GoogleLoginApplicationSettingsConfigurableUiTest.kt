@@ -21,6 +21,7 @@ import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
+import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.CredentialedUser
@@ -28,10 +29,16 @@ import com.google.gct.login.GoogleLogin
 import com.google.gct.login.LoginFeature
 import com.google.gct.login.LoginStateRule
 import com.google.gct.login.LoginStatus
+import com.intellij.ide.DataManager
+import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
+import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.replaceService
+import com.intellij.ui.ToolbarDecorator
 import com.intellij.ui.components.JBList
 import com.intellij.util.application
 import icons.GoogleLoginIcons
@@ -44,6 +51,7 @@ import javax.swing.DefaultListModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.mockito.Mockito.verify
 
 class GoogleLoginApplicationSettingsConfigurableUiTest {
   private val disposableRule = DisposableRule()
@@ -52,6 +60,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @get:Rule
   val chain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(EdtRule())
       .around(disposableRule)
       .around(ApplicationRule())
       .around(loginStateRule)!!
@@ -61,8 +70,9 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
 
   @Test
   fun testUserModel() {
-    val user1: CredentialedUser = mock()
-    val user2: CredentialedUser = mock()
+    val user1 = CredentialedUser("user1")
+    val user2 = CredentialedUser("user2")
+    val user3 = CredentialedUser("user3")
     val fakeService: GoogleLogin = mock()
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
     application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
@@ -70,15 +80,17 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-    val model = ((list as JBList<*>).model as DefaultListModel)
-    synchronized(model) { assertThat(model.elements().toList()).containsExactly(user1, user2) }
+        .findDescendant<JBList<CredentialedUser>> { true }!!
+    val model = list.model as DefaultListModel
+    assertThat(model.elements().toList()).containsExactly(user1, user2)
 
-    val user3: CredentialedUser = mock()
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user3" to user3))
     loginStateRule.state.value = LoginStatus.LoggedIn("user3")
 
-    waitForCondition(10, TimeUnit.SECONDS) { model.elements().toList().contains(user3) }
-    assertThat(model.elements().toList()).containsExactly(user1, user3)
+    waitForCondition(1, TimeUnit.SECONDS) {
+      (list.model as DefaultListModel).elements().toList().contains(user3)
+    }
+    assertThat((list.model as DefaultListModel).elements().toList()).containsExactly(user1, user3)
   }
 
   @Test
@@ -92,6 +104,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createFeatureListPanel()
+        .findDescendant<JBList<CredentialedUser>> { true }!!
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(feature1, feature2)
   }
@@ -117,5 +130,110 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
 
     assertThat(configurable.getOrCreateAvatar(null, mock()))
       .isSameAs(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR)
+  }
+
+  @RunsInEdt
+  @Test
+  fun testSwitchUser() {
+    HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
+    val user1 = CredentialedUser("user1")
+    val user2 = CredentialedUser("user2").apply { isActive = true }
+    val fakeService: GoogleLogin = mock()
+    whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
+    whenever(fakeService.activeUser).thenReturn(CredentialedUser("user2"))
+    loginStateRule.state.value = LoginStatus.LoggedIn("user2")
+    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    val list: JBList<CredentialedUser> =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .createUserListPanel()
+        .findDescendant<JBList<CredentialedUser>> { true }!!
+
+    list.selectedIndex = 0
+    waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user1" }
+    val createEvent = {
+      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
+    }
+
+    // Verify that the action is enabled if the inactive user is selected
+    createEvent().also { event ->
+      event.presentation.isEnabled = false
+      SwitchUserAction.update(event)
+      assertThat(event.presentation.isEnabled).isTrue()
+    }
+
+    // Verify that the action is disabled if the active user is selected
+    list.selectedIndex = 1
+    createEvent().also { event ->
+      SwitchUserAction.update(event)
+      assertThat(event.presentation.isEnabled).isFalse()
+    }
+
+    // Check that the action switches the active user
+    list.selectedIndex = 0
+    createEvent().also { event ->
+      SwitchUserAction.actionPerformed(event)
+      verify(fakeService).setActiveUser("user1")
+    }
+  }
+
+  @RunsInEdt
+  @Test
+  fun testLogin() {
+    HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
+    val fakeService: GoogleLogin = mock()
+    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    val panel =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .createUserListPanel()
+    val addButton = ToolbarDecorator.findAddButton(panel)!!
+    addButton.actionPerformed(
+      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
+    )
+    verify(fakeService).logIn(null, null)
+  }
+
+  @RunsInEdt
+  @Test
+  fun testLogout() {
+    HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
+    val fakeService: GoogleLogin = mock()
+    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    val list: JBList<CredentialedUser> =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .createUserListPanel()
+        .findDescendant<JBList<CredentialedUser>> { true }!!
+
+    val createEvent = {
+      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
+    }
+
+    // Verify that the action is disabled if there are no users logged in
+    createEvent().also { event ->
+      event.presentation.isEnabled = true
+      LogoutAction.update(event)
+      assertThat(event.presentation.isEnabled).isFalse()
+    }
+
+    val user1 = CredentialedUser("user1")
+    val user2 = CredentialedUser("user2").apply { isActive = true }
+    synchronized(list) {
+      whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
+      whenever(fakeService.activeUser).thenReturn(CredentialedUser("user2"))
+    }
+
+    // Verify that the action is enabled if there are users logged in
+    createEvent().also { event ->
+      LogoutAction.update(event)
+      assertThat(event.presentation.isEnabled).isTrue()
+    }
+
+    // Check that the action calls logout
+    createEvent().also { event ->
+      LogoutAction.actionPerformed(event)
+      verify(fakeService).logOut(showPrompt = true, isForced = false)
+    }
   }
 }

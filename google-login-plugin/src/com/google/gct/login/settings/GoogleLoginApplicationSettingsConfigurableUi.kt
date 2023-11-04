@@ -20,8 +20,14 @@ import com.google.gct.login.CredentialedUser
 import com.google.gct.login.GoogleLogin
 import com.google.gct.login.LoginFeature
 import com.google.gct.login.LoginState
+import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.components.service
@@ -31,6 +37,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.ToolbarDecorator
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.util.IconUtil
@@ -38,6 +45,7 @@ import com.intellij.util.ui.JBUI
 import icons.GoogleLoginIcons
 import java.awt.AlphaComposite
 import java.awt.BorderLayout
+import java.awt.Dimension
 import java.awt.Image
 import java.awt.image.BufferedImage
 import java.awt.image.BufferedImage.TYPE_INT_ARGB
@@ -48,6 +56,8 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.annotations.VisibleForTesting
+
+internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.settings.selected.user")
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
@@ -82,17 +92,40 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   @VisibleForTesting
   fun createUserListPanel(): JComponent {
     val list = JBList<CredentialedUser>(DefaultListModel())
+    DataManager.registerDataProvider(list) { key ->
+      if (SELECTED_USER_KEY.`is`(key)) list.selectedValue else null
+    }
     list.apply {
       installCellRenderer { createCellRenderer(it, list) }
       background = JBColor.WHITE
     }
 
-    AndroidCoroutineScope(this).launch {
-      service<LoginState>().loginStatus.collect { refreshUserListModel(list) }
-    }
-
     refreshUserListModel(list)
-    return list
+
+    val result =
+      ToolbarDecorator.createDecorator(list)
+        .apply {
+          disableUpAction()
+          disableDownAction()
+          disableRemoveAction()
+          setAddAction { GoogleLogin.instance.logIn(null, null) }
+          addExtraActions(SwitchUserAction, LogoutAction)
+        }
+        .createPanel()
+        .apply {
+          preferredSize = Dimension(list.preferredSize.width + 4, 0)
+          background = JBColor.white
+          (this.getClientProperty(ActionToolbar.ACTION_TOOLBAR_PROPERTY_KEY) as JComponent)
+            .background = JBColor.white
+        }
+    AndroidCoroutineScope(this).launch {
+      service<LoginState>().loginStatus.collect {
+        refreshUserListModel(list)
+        result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
+        result.revalidate()
+      }
+    }
+    return result
   }
 
   private fun createCellRenderer(user: CredentialedUser, list: JComponent): JComponent {
@@ -153,10 +186,17 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   }
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
-    val model = list.model as DefaultListModel<CredentialedUser>
-    synchronized(model) {
-      model.clear()
-      model.addAll(GoogleLogin.instance.allUsers.values)
+    val newModel = DefaultListModel<CredentialedUser>()
+    val values = GoogleLogin.instance.allUsers.values
+    newModel.addAll(values)
+    // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
+    // (it turns out this happens in tests).
+    synchronized(list) {
+      if ((list.model as DefaultListModel).elements().toList() != values.asIterable().toList()) {
+        val selected = list.selectedValue?.email
+        list.model = newModel
+        list.setSelectedValue(newModel.elements().toList().find { it.email == selected }, true)
+      }
     }
   }
 
@@ -172,5 +212,33 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       }
     }
     return list
+  }
+}
+
+internal object SwitchUserAction :
+  AnAction(null, "Switch active user", AllIcons.Diff.ArrowLeftRight) {
+  override fun getActionUpdateThread() = ActionUpdateThread.BGT
+
+  override fun update(e: AnActionEvent) {
+    val selected = e.getData(SELECTED_USER_KEY)
+    e.presentation.isEnabled = selected?.isActive == false
+  }
+
+  override fun actionPerformed(e: AnActionEvent) {
+    val selected = e.getData(SELECTED_USER_KEY)
+    selected?.email?.let { GoogleLogin.instance.setActiveUser(it) }
+  }
+}
+
+internal object LogoutAction : AnAction(AllIcons.Actions.Exit) {
+  override fun getActionUpdateThread() = ActionUpdateThread.BGT
+
+  override fun update(e: AnActionEvent) {
+    e.presentation.isEnabled = GoogleLogin.instance.allUsers.isNotEmpty()
+  }
+
+  override fun actionPerformed(e: AnActionEvent) {
+    // TODO: only log out the selected user
+    GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
   }
 }
