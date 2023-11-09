@@ -205,7 +205,8 @@ constructor(
       // We pass in the current project, which causes intelliJ to properly figure out the parent
       // window.
       // This keeps the cancel dialog on top and visible.
-      object : Task.Modal(project, "Please sign in via the opened browser...", true) {
+      val task =
+        object : Task.Modal(project, "Please sign in via the opened browser...", true) {
           private var loggedIn = false
 
           override fun run(indicator: ProgressIndicator) {
@@ -253,7 +254,7 @@ constructor(
             }
           }
         }
-        .queue()
+      @Suppress("UnstableApiUsage") invokeAndWaitIfNeeded(ModalityState.any()) { task.queue() }
       cont.invokeOnCancellation { uiFacade.stop() }
     }
 
