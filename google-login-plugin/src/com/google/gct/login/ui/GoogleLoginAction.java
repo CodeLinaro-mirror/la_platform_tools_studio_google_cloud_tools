@@ -15,14 +15,17 @@
  */
 package com.google.gct.login.ui;
 
+import com.android.tools.idea.flags.StudioFlags;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
+import com.google.gct.login.settings.GoogleLoginApplicationSettingsConfigurableProvider;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.options.ShowSettingsUtil;
 import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
@@ -50,6 +53,11 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
 
   @Override
   public void actionPerformed(@NotNull AnActionEvent event) {
+    if (StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
+      ShowSettingsUtil.getInstance()
+        .showSettingsDialog(event.getProject(), GoogleLoginApplicationSettingsConfigurableProvider.GoogleLoginConfigurable.class);
+      return;
+    }
     GoogleLoginUsersPanel usersPanel = new GoogleLoginUsersPanel();
     ComponentPopupBuilder popupBuilder
       = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
