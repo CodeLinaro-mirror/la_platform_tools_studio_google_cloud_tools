@@ -17,16 +17,15 @@
 package com.google.gct.idea.git;
 
 import com.google.api.client.auth.oauth2.Credential;
-import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.HttpHeaders;
 import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.client.http.HttpTransport;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.sourcerepo.v1.CloudSourceRepositories;
 import com.google.api.services.sourcerepo.v1.model.ListReposResponse;
 import com.google.gct.login.CredentialedUser;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,7 +51,7 @@ public class CloudRepositoryService {
         credential.initialize(httpRequest);
       };
 
-      HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
+      HttpTransport httpTransport = new NetHttpTransport();
 
       CloudSourceRepositories source = new CloudSourceRepositories.Builder(httpTransport, GsonFactory.getDefaultInstance(),
                                          initializer)
@@ -63,7 +62,7 @@ public class CloudRepositoryService {
         .build();
 
       return source.projects().repos().list(cloudProject).execute();
-    } catch (IOException | GeneralSecurityException ex) {
+    } catch (IOException ex) {
       throw new CloudRepositoryServiceException();
     }
   }
