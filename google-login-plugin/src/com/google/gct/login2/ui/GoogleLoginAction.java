@@ -67,13 +67,13 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     // Disable the action if the frame is null, since we don't have a good place to put the popup then.
     presentation.setEnabled(e.getDataContext().getData(IdeFrame.KEY) != null);
 
-    CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUser();
+    CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUserFlow().getValue();
     if (activeUser == null) {
       presentation.setText(SIGN_IN_MESSAGE);
       presentation.setIcon(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR);
     }
     else {
-      presentation.setText(activeUser.email);
+      presentation.setText(activeUser.getEmail());
 
       // TODO: Checking for NewUI.isEnabled() should be removed when the new UI becomes stable.
       var isNewUi = NewUI.isEnabled();

@@ -45,7 +45,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   private final static String CLOUD_LABEL_TEXT = "Open Google Developers Console";
   private final static String PLAY_LABEL_TEXT = "Open Google Play Console";
   private final static String SIGN_IN_TEXT = "<HTML> Sign in with your Google account to start <br> adding "
-    + "Cloud functionality to your <br> Android applications from Android Studio. </HTML>";
+                                             + "Cloud functionality to your <br> Android applications from Android Studio. </HTML>";
   private static final String LEARN_MORE_TEXT = "Learn more";
   private static final int PLAIN_USER_IMAGE_WIDTH = 48;
   private static final int PLAIN_USER_IMAGE_HEIGHT = 48;
@@ -102,8 +102,8 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     }
 
     final com.google.gct.login2.ui.UsersListItem usersListItem = (com.google.gct.login2.ui.UsersListItem)value;
-    final CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUser();
-    final boolean isActiveUserSelected = activeUser != null && usersListItem.getUserEmail().equals(activeUser.email);
+    final CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUserFlow().getValue();
+    final boolean isActiveUserSelected = activeUser != null && usersListItem.getUserEmail().equals(activeUser.getEmail());
 
     JPanel mainPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, HGAP, VGAP));
     mainPanel.setMinimumSize(isActiveUserSelected ? myActiveMainPanelDimension : myMainPanelDimension);
@@ -138,20 +138,20 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   }
 
   private Icon getScaledIcon(com.google.gct.login2.ui.UsersListItem user, boolean isActiveUser, Image profileImage) {
-      final int imageWidth, imageHeight;
-      final Map<String, Image> userImageCache;
+    final int imageWidth, imageHeight;
+    final Map<String, Image> userImageCache;
     if (isActiveUser) {
-        imageWidth = ACTIVE_USER_IMAGE_WIDTH;
-        imageHeight = ACTIVE_USER_IMAGE_HEIGHT;
-        userImageCache = myUserLargeImageCache;
-      }
-      else {
-        imageWidth = PLAIN_USER_IMAGE_WIDTH;
-        imageHeight = PLAIN_USER_IMAGE_HEIGHT;
-        userImageCache = myUserSmallImageCache;
-      }
+      imageWidth = ACTIVE_USER_IMAGE_WIDTH;
+      imageHeight = ACTIVE_USER_IMAGE_HEIGHT;
+      userImageCache = myUserLargeImageCache;
+    }
+    else {
+      imageWidth = PLAIN_USER_IMAGE_WIDTH;
+      imageHeight = PLAIN_USER_IMAGE_HEIGHT;
+      userImageCache = myUserSmallImageCache;
+    }
 
-      final Image scaledImage;
+    final Image scaledImage;
     if (!userImageCache.containsKey(user.getUserEmail())) {
       scaledImage = profileImage.getScaledInstance(imageWidth, imageHeight, Image.SCALE_SMOOTH);
       userImageCache.put(user.getUserEmail(), scaledImage);
@@ -165,8 +165,8 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   public boolean inPlayConsoleUrl(Point point, int activeIndex) {
     // 2 is for the number of labels before this one
     double playYStart = VGAP + ACTIVE_USER_IMAGE_HEIGHT - myPlayLabelDimension.getHeight()
-      - myCloudLabelDimension.getHeight() - 2 + (myMainPanelDimension.getHeight() * activeIndex)
-      + USER_LABEL_VERTICAL_STRUT;
+                        - myCloudLabelDimension.getHeight() - 2 + (myMainPanelDimension.getHeight() * activeIndex)
+                        + USER_LABEL_VERTICAL_STRUT;
     double playYEnd = playYStart + myPlayLabelDimension.getHeight();
     double playXStart = ACTIVE_USER_IMAGE_WIDTH + HGAP + VGAP;
     double playXEnd = playXStart + myPlayLabelDimension.getWidth();
@@ -176,7 +176,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   public boolean inCloudConsoleUrl(Point point, int activeIndex) {
     // 3 is for the number of labels before this one
     double playYStart = VGAP + ACTIVE_USER_IMAGE_HEIGHT - myCloudLabelDimension.getHeight()
-      - 3 + (myMainPanelDimension.getHeight() * activeIndex) + (USER_LABEL_VERTICAL_STRUT * 2);
+                        - 3 + (myMainPanelDimension.getHeight() * activeIndex) + (USER_LABEL_VERTICAL_STRUT * 2);
     double playYEnd = playYStart + myCloudLabelDimension.getHeight();
     double playXStart = ACTIVE_USER_IMAGE_WIDTH + HGAP + VGAP;
     double playXEnd = playXStart + myCloudLabelDimension.getWidth();
@@ -186,7 +186,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
   public boolean inLearnMoreUrl(Point point) {
     // 3 is for the number of labels and row of texts
     double urlYStart = GOOGLE_IMAGE_NORTH + myGoogleImageLabel.getIcon().getIconHeight() + WELCOME_LABEL_NORTH
-      + (myGeneralFontHeight * 3) + 3;
+                       + (myGeneralFontHeight * 3) + 3;
     double urlYEnd = urlYStart + myLearnMoreLabelDimension.getHeight();
     double urlXStart = GOOGLE_IMAGE_WEST;
     double urlXEnd = urlXStart + myLearnMoreLabelDimension.getWidth();

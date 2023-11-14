@@ -15,10 +15,10 @@
  */
 package com.google.gct.login2.ui;
 
-import com.google.gct.login2.IGoogleLoginCompletedCallback;
 import com.google.gct.login2.GoogleLoginService;
 import com.intellij.ui.components.JBScrollPane;
 import java.awt.BorderLayout;
+import java.util.Collections;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -58,11 +58,11 @@ public class GoogleLoginEmptyPanel extends JPanel {
   }
 
   private static boolean needsToSignIn() {
-    return GoogleLoginService.getInstance().getAllUsers().isEmpty();
+    return GoogleLoginService.getInstance().getAllUsersFlow().getValue().isEmpty();
   }
 
   protected void doLogin() {
-    GoogleLoginService.getInstance().logIn(null, (IGoogleLoginCompletedCallback)null);
+    GoogleLoginService.getInstance().logInAsync(null, Collections.emptySet(), null);
   }
 
   protected JBScrollPane getContentPane() {

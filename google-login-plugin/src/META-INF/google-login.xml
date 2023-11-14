@@ -52,4 +52,8 @@
   <extensionPoints>
     <extensionPoint qualifiedName="com.google.gct.login.googleLoginFeature" interface="com.google.gct.login2.LoginFeature"/>
   </extensionPoints>
+
+  <extensions defaultExtensionNs="com.google.gct.login">
+    <googleLoginFeature implementation="com.google.gct.login2.UserInfoEnforcedFeature"/>
+  </extensions>
 </idea-plugin>

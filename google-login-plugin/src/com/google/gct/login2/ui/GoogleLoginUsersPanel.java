@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2.ui;
 
-import com.google.gct.login2.IGoogleLoginCompletedCallback;
 import com.google.gct.login2.CredentialedUser;
 import com.google.gct.login2.GoogleLoginService;
 import com.intellij.ide.BrowserUtil;
@@ -27,6 +26,7 @@ import java.awt.Dimension;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
+import java.util.Collections;
 import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -73,7 +73,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
           return superPreferredSize;
         }
 
-        if(GoogleLoginService.getInstance().getActiveUser() == null){
+        if(GoogleLoginService.getInstance().getActiveUserFlow().getValue() == null){
           return superPreferredSize;
         } else if(!isActiveUserInVisibleArea()) {
           return superPreferredSize;
@@ -81,7 +81,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
           // if there is an active user in the visible area
           int usersToShow = Math.min(numUsers, MAX_VISIBLE_ROW_COUNT);
           int scrollHeight = ((usersToShow - 1) *  usersListCellRenderer.getMainPanelHeight())
-            + usersListCellRenderer.getActivePanelHeight();
+                             + usersListCellRenderer.getActivePanelHeight();
           return new Dimension((int)superPreferredSize.getWidth(), scrollHeight);
         }
       }
@@ -169,10 +169,10 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
 
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof com.google.gct.login2.ui.NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logIn(null, (IGoogleLoginCompletedCallback)null));
+    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(null, Collections.emptySet(), null));
 
     mySignOutButton = new JButton(SIGN_OUT);
-    mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOut(true, false));
+    mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOutAllUsersAsync(null));
 
     if (myList.isSelectionEmpty()) {
       mySignOutButton.setEnabled(false);
@@ -213,7 +213,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
 
         // Make newly selected value the active value
         com.google.gct.login2.ui.UsersListItem selectedUser = (com.google.gct.login2.ui.UsersListItem)myListModel.get(myList.getSelectedIndex());
-        if(!selectedUser.isActiveUser()) {
+        if (!selectedUser.isActiveUser()) {
           GoogleLoginService.getInstance().setActiveUser(selectedUser.getUserEmail());
         }
 
@@ -238,13 +238,16 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
   }
 
   private int initializeUsers() {
-    Map<String, CredentialedUser> allUsers = GoogleLoginService.getInstance().getAllUsers();
+    GoogleLoginService loginService = GoogleLoginService.getInstance();
+    Map<String, CredentialedUser> allUsers = loginService.getAllUsersFlow().getValue();
+    CredentialedUser currentUser = loginService.getActiveUserFlow().getValue();
+
     myListModel = new DefaultListModel();
 
     int activeUserIndex = allUsers.size();
     for(CredentialedUser aUser : allUsers.values()) {
       myListModel.addElement(new com.google.gct.login2.ui.UsersListItem(aUser));
-      if(aUser.isActive) {
+      if(aUser.equals(currentUser)) {
         activeUserIndex = myListModel.getSize() - 1;
       }
     }

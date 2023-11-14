@@ -17,26 +17,41 @@ package com.google.gct.login2
 
 import com.android.tools.idea.testing.NamedExternalResource
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.util.Disposer
-import com.intellij.testFramework.replaceService
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.intellij.testFramework.ExtensionTestUtil
+import java.net.URL
 import org.junit.runner.Description
 
-class LoginStatusRule(initialStatus: LoginStatus = LoginStatus.LoggedOut) :
-  NamedExternalResource() {
-
-  val status = MutableStateFlow(initialStatus)
+class LoginFeatureRule : NamedExternalResource() {
+  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf("test.scope.1"))
+  val FEATURE2 = FakeLoginFeature("test_feature_2", setOf("test.scope.2"))
+  val ENFORCED = UserInfoEnforcedFeature()
 
   private lateinit var disposable: Disposable
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
-    ApplicationManager.getApplication()
-      .replaceService(LoginStatusProvider::class.java, LoginStatusProvider(status), disposable)
+
+    ExtensionTestUtil.maskExtensions(
+      LoginFeature.EP_NAME,
+      listOf(FEATURE1, FEATURE2, ENFORCED),
+      disposable,
+      false
+    )
   }
 
   override fun after(description: Description) {
     Disposer.dispose(disposable)
   }
+}
+
+class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature {
+  override val name: String = featureName
+  override val description: String = "This is for testing"
+  override val infoUrl: URL? = null
+  override val infoUrlDisplayText: String? = null
+  override val settingsAction: AnAction? = null
+  override val settingsActionDisplayText: String? = null
+  override val oAuthScopes: Collection<String> = scopes
 }

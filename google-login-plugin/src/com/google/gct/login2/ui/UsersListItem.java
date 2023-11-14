@@ -17,6 +17,7 @@ package com.google.gct.login2.ui;
 
 import com.google.gct.login2.CredentialedUser;
 
+import com.google.gct.login2.GoogleLoginService;
 import java.awt.Image;
 
 /**
@@ -30,11 +31,12 @@ public class UsersListItem {
   }
 
   public String getUserEmail() {
-    return myUser.email;
+    return myUser.getEmail();
   }
 
   public boolean isActiveUser() {
-    return myUser.isActive;
+    GoogleLoginService loginService = GoogleLoginService.getInstance();
+    return myUser.equals(loginService.getActiveUserFlow().getValue());
   }
 
   public String getUserName() {

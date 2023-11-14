@@ -15,9 +15,12 @@
  */
 package com.google.gct.login2
 
+import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.io.grpc.ClientInterceptor
+import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.gct.login2.common.UiFacade
+import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -33,11 +36,11 @@ import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
-import com.intellij.serviceContainer.NonInjectable
+import com.intellij.platform.ide.progress.withBackgroundProgress
+import com.jetbrains.rd.util.firstOrNull
 import java.io.IOException
-import java.util.SortedSet
 import kotlin.coroutines.resume
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.annotations.VisibleForTesting
@@ -45,18 +48,21 @@ import org.jetbrains.annotations.VisibleForTesting
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 
 interface GoogleLoginService {
-  val isLoggedIn: Boolean
-  val allUsers: Map<String, CredentialedUser>
-  val activeUser: CredentialedUser?
+  val allUsersFlow: StateFlow<Map<String, CredentialedUser>>
+  val activeUserFlow: StateFlow<CredentialedUser?>
 
-  /** Sets the active user if it is a logged in user. */
+  fun getCredential(feature: LoginFeature) = activeUserFlow.value?.getCredential(feature)
+
+  fun getEmail() = activeUserFlow.value?.email
+
+  /** Sets the given user as an active user. Note the user must be a logged-in user. */
   fun setActiveUser(userEmail: String)
 
   /**
    * Opens an external browser to allow the user to sign in. If the user is already signed in, this
    * updates the user's credentials. If the login process fails, a message dialog will pop up to
-   * notify the user. If the login process succeeds, the user's account credentials are set in the
-   * roster.
+   * notify the user. If the login process succeeds, the user's account credentials are updated in
+   * the [CredentialedUsersManager].
    *
    * If not null, then [message] is displayed above the login dialog. This is for when the user is
    * presented the login dialog from doing something other than logging in, such as accessing Google
@@ -65,41 +71,42 @@ interface GoogleLoginService {
    *
    * Returns once the login process completes.
    */
-  suspend fun logIn(message: String? = null)
+  suspend fun logIn(message: String? = null, features: Set<LoginFeature> = emptySet())
 
   /** The non-coroutine async callback version of [logIn]. */
-  fun logIn(message: String? = null, loginCompletedCallback: IGoogleLoginCompletedCallback? = null)
+  fun logInAsync(
+    message: String? = null,
+    features: Set<LoginFeature> = emptySet(),
+    loginCompletedCallback: LoginLogoutCompletedCallback? = null
+  )
 
-  /**
-   * Logs out the active user and all other signed in users.
-   *
-   * [showPrompt] if true, opens a prompt asking if the user really wants to log out. If false, the
-   * user is logged out [isForced] used to log FORCE_LOGOUT metric if the logout is due to an issue
-   * with user authN/Z
-   *
-   * Returns true if the user was logged out or is already logged out, and false if the user chose
-   * not to log out
-   */
-  fun logOut(showPrompt: Boolean = true, isForced: Boolean = false): Boolean
+  /** Logs out the given [user]. */
+  suspend fun logOutSingleUser(user: CredentialedUser)
 
-  fun getCredential() = activeUser?.credential
+  /** The non-coroutine async callback version of [logOutSingleUser]. */
+  fun logOutSingleUserAsync(
+    user: CredentialedUser,
+    logoutCompletedCallback: LoginLogoutCompletedCallback? = null
+  )
 
-  fun isConnected() = activeUser?.googleLoginState?.isConnected == true
+  /** Logs out all the signed-in users. */
+  suspend fun logOutAllUsers()
 
-  fun getEmail() = activeUser?.googleLoginState?.email
+  /** The non-coroutine async callback version of [logOutAllUsers]. */
+  fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback? = null)
+
+  /** Checks if the active user is logged in to the given [feature]. */
+  fun isLoggedIn(feature: LoginFeature): Boolean
 
   /**
    * Returns the oAuth2 token associated with the active user.
    *
    * Fetches a new token if one does not exist or is expired.
    */
-  @Throws(IOException::class)
-  fun fetchOAuth2Token(): String? = activeUser?.googleLoginState?.fetchAccessToken()
-
-  fun createRequestFactory() = activeUser?.googleLoginState?.createRequestFactory(null)
+  fun fetchOAuth2Token(feature: LoginFeature): String?
 
   /** Gets a gRpc interceptor that will insert the active user's authorization header. */
-  fun getActiveUserAuthInterceptor(): ClientInterceptor = Interceptor { fetchOAuth2Token() }
+  fun getActiveUserAuthInterceptor(feature: LoginFeature): ClientInterceptor
 
   companion object {
     @JvmStatic
@@ -108,77 +115,97 @@ interface GoogleLoginService {
   }
 }
 
-/** Class that handles logging in to Google services. */
-class GoogleLoginServiceImpl
-@NonInjectable
-constructor(
-  private val accountClient: GoogleAccountClient,
-  private val uiFacade: UiFacade,
-  private val oAuthServer: OAuthServer,
-  private val oAuthScopes: SortedSet<String>
+/** An implementation of [GoogleLoginService]. */
+internal class GoogleLoginServiceImpl(
+  private val accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
+  private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
+  private val oAuthServer: OAuthServer = GoogleOAuthServer
 ) : GoogleLoginService, Disposable {
-
-  @Suppress("unused")
-  constructor() :
-    this(
-      GoogleAccountClientImpl(),
-      AndroidUiFacade(studioClientInfo.details.clientId),
-      GoogleOAuthServer,
-      OAuthScopeRegistry.getScopes()
-    )
 
   private val logger: Logger = thisLogger()
 
-  @VisibleForTesting internal val users = CredentialedUserRoster()
+  @VisibleForTesting internal val userManager = CredentialedUsersManager()
 
   private val scope = AndroidCoroutineScope(this)
 
   init {
-    // Offload the loading of user credentials from disk to background thread.
-    scope.launch(Dispatchers.IO) {
-      // For use in integration test to bypass Google Login.
-      val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
-      if (testModeUser != null) {
-        logger.info("Added fake Google user: $testModeUser")
-        users.addUser(CredentialedUser(testModeUser))
-        service<LoginStatusProvider>().updateStatus(LoginStatus.LoggedIn(testModeUser))
-      } else {
-        initializeUsers()
-        if (isLoggedIn) {
-          GoogleLoginState.trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
-        }
+    // For use in integration test to bypass Google Login.
+    val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
+    if (testModeUser != null) {
+      logger.info("Added fake Google user: $testModeUser")
+      userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
+    } else {
+      initializeUsers()
+
+      val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
+      checkNotNull(enforcedFeature)
+
+      if (isLoggedIn(enforcedFeature)) {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
       }
     }
   }
 
-  /**
-   * Returns true if there is an active user with login credentials.
-   *
-   * (TODO b/271283740) remove special handling for test users.
-   */
-  override val isLoggedIn: Boolean
-    get() =
-      users.activeUser?.googleLoginState?.isLoggedIn == true ||
-        System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(users.activeUser?.email) == true
+  override val allUsersFlow: StateFlow<Map<String, CredentialedUser>>
+    get() = userManager.getAllUsersFlow()
 
-  /** Returns a copy of the map of the current logged in users. */
-  override val allUsers: Map<String, CredentialedUser>
-    get() = users.allUsers
+  override val activeUserFlow: StateFlow<CredentialedUser?>
+    get() = userManager.getActiveUserFlow()
 
-  /** Returns the active user. */
-  override val activeUser: CredentialedUser?
-    get() = users.activeUser
-
-  override fun setActiveUser(userEmail: String) {
-    users.setActiveUser(userEmail)
-    service<LoginStatusProvider>().updateStatus(LoginStatus.LoggedIn(userEmail))
+  // (TODO b/271283740) remove special handling for test users.
+  override fun isLoggedIn(feature: LoginFeature): Boolean {
+    return activeUserFlow.value?.isLoggedIn(feature) == true ||
+      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
 
-  override suspend fun logIn(message: String?) =
+  override fun fetchOAuth2Token(feature: LoginFeature): String? {
+    val lastActiveUser = activeUserFlow.value ?: return null
+
+    return try {
+      lastActiveUser.fetchAccessToken(feature)
+    } catch (e: TokenResponseException) {
+      // The underlying login state gets invalidated on error, so we need to remove
+      // those invalidated mapping maintained in the [CredentialedUserManager].
+      userManager.removeInvalidatedLogins(lastActiveUser.email)
+      throw e
+    }
+  }
+
+  override fun getActiveUserAuthInterceptor(feature: LoginFeature): ClientInterceptor =
+    Interceptor {
+      fetchOAuth2Token(feature)
+    }
+
+  override fun setActiveUser(userEmail: String) {
+    userManager.setActiveUser(userEmail)
+  }
+
+  override fun logInAsync(
+    message: String?,
+    features: Set<LoginFeature>,
+    loginCompletedCallback: LoginLogoutCompletedCallback?
+  ) {
+    scope
+      .launch { logIn(message, features) }
+      .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
+  }
+
+  override fun logOutSingleUserAsync(
+    user: CredentialedUser,
+    logoutCompletedCallback: LoginLogoutCompletedCallback?
+  ) {
+    scope
+      .launch { logOutSingleUser(user) }
+      .invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
+  }
+
+  override fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback?) {
+    scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
+  }
+
+  override suspend fun logIn(message: String?, features: Set<LoginFeature>) {
     suspendCancellableCoroutine<Unit> { cont ->
-      val lastActiveUser = users.activeUser
-      users.removeActiveUser()
-      val state = GoogleLoginState.create(studioClientInfo, oAuthScopes, uiFacade, oAuthServer)
+      val state = GoogleLoginState(studioClientInfo, uiFacade, oAuthServer)
 
       // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
       @Suppress("UnstableApiUsage")
@@ -203,7 +230,7 @@ constructor(
                 }
               }
             )
-            loggedIn = state.logIn(message)
+            loggedIn = state.logIn(message, features)
           }
 
           override fun onCancel() {
@@ -215,50 +242,75 @@ constructor(
           }
 
           private fun notifyOnComplete() {
-            // TODO: add user preference to chose to use pop-up copy and paste dialog
             if (loggedIn) {
-              scope.launch(Dispatchers.IO) {
-                users.addUser(state.createCredentialedUser())
-                service<LoginStatusProvider>().updateStatus(LoginStatus.LoggedIn(state.email))
-                cont.resume(Unit)
-              }
-            } else {
-              // Login failed (or aborted), so restore the last active user, if any
-              restoreLastActiveUser()
+              trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+              userManager.addOrUpdateUser(state.createCredentialedUser())
               cont.resume(Unit)
-            }
-          }
-
-          private fun restoreLastActiveUser() {
-            if (lastActiveUser != null) {
-              users.setActiveUser(lastActiveUser.email)
+            } else {
+              trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
+              cont.resume(Unit)
             }
           }
         }
       @Suppress("UnstableApiUsage") invokeAndWaitIfNeeded(ModalityState.any()) { task.queue() }
       cont.invokeOnCancellation { uiFacade.stop() }
     }
-
-  override fun logIn(message: String?, loginCompletedCallback: IGoogleLoginCompletedCallback?) {
-    scope
-      .launch { logIn(message) }
-      .invokeOnCompletion { loginCompletedCallback?.onLoginCompleted() }
   }
 
-  override fun logOut(showPrompt: Boolean, isForced: Boolean): Boolean {
-    val activeUser = users.activeUser ?: return false
-    val loggedOut = activeUser.googleLoginState?.logOut(showPrompt, isForced) ?: true
-    if (loggedOut) {
-      logOutAllUsers(isForced)
-      service<LoginStatusProvider>().updateStatus(LoginStatus.LoggedOut)
+  /**
+   * Logs out the given [user].
+   *
+   * Since it could be multiple tokens granted by a user, the work under the hood could be we revoke
+   * all the associated credentials. It's hard to control and act when anything goes wrong. So we
+   * just swallow the [IOException]s and still clear the locally stored credentials in the end.
+   */
+  override suspend fun logOutSingleUser(user: CredentialedUser) {
+    userManager.removeUser(user.email)
+
+    runBackgroundTask(title = "Logging out ${user.email}...") {
+      val allStatus = user.getLoginStates().map { it.logOut() }
+
+      if (activeUserFlow.value == null) {
+        // We make another account as active if there is
+        allUsersFlow.value.firstOrNull()?.let { setActiveUser(it.key) }
+      }
+
+      if (allStatus.all { it }) {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+      } else {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
+      }
     }
-    return loggedOut
   }
 
-  /** Logs out all signed in users without popping up logout confirmation message. */
-  private fun logOutAllUsers(forceLogout: Boolean) {
-    users.allUsers.values.forEach { user -> user.googleLoginState?.logOut(false, forceLogout) }
-    users.removeAllUsers()
+  /**
+   * Logs out all users.
+   *
+   * Like [logOutSingleUser] it could be multiple credential revoking work under the hood. It's hard
+   * to control and act when anything goes wrong. So we just swallow the [IOException]s and still
+   * clear the locally stored credentials in the end.
+   */
+  override suspend fun logOutAllUsers() {
+    val lastAllUsers = allUsersFlow.value
+    userManager.removeAllUsers()
+
+    runBackgroundTask(title = "Logging out all users...") {
+      val allStatus = lastAllUsers.values.flatMap { it.getLoginStates() }.map { it.logOut() }
+
+      if (allStatus.all { it }) {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+      } else {
+        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
+      }
+    }
+  }
+
+  private suspend fun runBackgroundTask(title: String, task: Runnable) {
+    // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
+    @Suppress("UnstableApiUsage")
+    val project = invokeAndWaitIfNeeded(ModalityState.any()) { checkNotNull(currentProject) }
+
+    withBackgroundProgress(project, title, cancellable = false) { task.run() }
   }
 
   private val currentProject: Project?
@@ -268,7 +320,7 @@ constructor(
     }
 
   private fun initializeUsers() {
-    // TODO (b/310972687)
+    // TODO
   }
 
   override fun dispose() = Unit
@@ -277,6 +329,24 @@ constructor(
     val credential = makeCredential()
     val userInfo = accountClient.getUserInfo(credential)
     val image = userInfo?.let { accountClient.getUserPicture(it) }
-    return CredentialedUser(this, credential, userInfo?.name, image)
+    return CredentialedUser(
+      name = userInfo?.name,
+      picture = image,
+      email = this.email,
+      feature2LoginStateMap = getAllowedFeatures().associateWith { this }
+    )
+  }
+
+  /**
+   * Logs the login state change event
+   *
+   * @param eventKind - GoogleLoginPluginEvent.EventKind that is to be logged
+   */
+  private fun trackEvent(eventKind: GoogleLoginPluginEvent.EventKind?) {
+    UsageTracker.log(
+      AndroidStudioEvent.newBuilder()
+        .setKind(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
+        .setGoogleLoginEvent(GoogleLoginPluginEvent.newBuilder().setEvent(eventKind).build())
+    )
   }
 }

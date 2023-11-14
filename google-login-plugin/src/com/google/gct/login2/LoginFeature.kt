@@ -26,6 +26,10 @@ import java.net.URL
 interface LoginFeature {
   companion object {
     val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
+
+    fun getExtensionByName(name: String): LoginFeature? {
+      return EP_NAME.extensionList.firstOrNull { it.name == name }
+    }
   }
 
   val name: String
@@ -35,4 +39,31 @@ interface LoginFeature {
   val settingsAction: AnAction?
   val settingsActionDisplayText: String?
   val oAuthScopes: Collection<String>
+}
+
+class UserInfoEnforcedFeature : LoginFeature {
+  override val name: String
+    get() = NAME
+
+  override val description: String
+    get() = "This is for getting user info (email)."
+
+  override val infoUrl: URL?
+    get() = null
+
+  override val infoUrlDisplayText: String?
+    get() = null
+
+  override val settingsAction: AnAction?
+    get() = null
+
+  override val settingsActionDisplayText: String?
+    get() = null
+
+  override val oAuthScopes: Collection<String>
+    get() = setOf("https://www.googleapis.com/auth/userinfo.email")
+
+  companion object {
+    internal const val NAME = "User Info"
+  }
 }

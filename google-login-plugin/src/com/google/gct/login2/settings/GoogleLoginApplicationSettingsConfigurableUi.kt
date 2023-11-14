@@ -19,7 +19,6 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginStatusProvider
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -30,7 +29,6 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.application.invokeLater
-import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.openapi.util.Disposer
@@ -108,7 +106,13 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableUpAction()
           disableDownAction()
           disableRemoveAction()
-          setAddAction { GoogleLoginService.instance.logIn(null, null) }
+          setAddAction {
+            GoogleLoginService.instance.logInAsync(
+              message = null,
+              features = emptySet(),
+              loginCompletedCallback = null
+            )
+          }
           addExtraActions(SwitchUserAction, LogoutAction)
         }
         .createPanel()
@@ -119,7 +123,8 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             .background = JBColor.white
         }
     AndroidCoroutineScope(this).launch {
-      service<LoginStatusProvider>().loginStatus.collect {
+      GoogleLoginService.instance.allUsersFlow.collect {
+        // TODO: refresh when the active user is switched
         refreshUserListModel(list)
         result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
         result.revalidate()
@@ -145,7 +150,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               isOpaque = false
             }
           )
-          if (GoogleLoginService.instance.activeUser == user) {
+          if (GoogleLoginService.instance.activeUserFlow.value == user) {
             add(
               JPanel(BorderLayout()).apply {
                 add(
@@ -187,7 +192,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
     val newModel = DefaultListModel<CredentialedUser>()
-    val values = GoogleLoginService.instance.allUsers.values
+    val values = GoogleLoginService.instance.allUsersFlow.value.values
     newModel.addAll(values)
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
@@ -221,7 +226,7 @@ internal object SwitchUserAction :
 
   override fun update(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
-    e.presentation.isEnabled = selected?.isActive == false
+    e.presentation.isEnabled = selected != GoogleLoginService.instance.activeUserFlow.value
   }
 
   override fun actionPerformed(e: AnActionEvent) {
@@ -234,11 +239,11 @@ internal object LogoutAction : AnAction(AllIcons.Actions.Exit) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    e.presentation.isEnabled = GoogleLoginService.instance.allUsers.isNotEmpty()
+    e.presentation.isEnabled = GoogleLoginService.instance.allUsersFlow.value.isNotEmpty()
   }
 
   override fun actionPerformed(e: AnActionEvent) {
-    // TODO: only log out the selected user
-    GoogleLoginService.instance.logOut(showPrompt = true, isForced = false)
+    val selected = e.getData(SELECTED_USER_KEY) ?: return
+    GoogleLoginService.instance.logOutSingleUserAsync(selected)
   }
 }
