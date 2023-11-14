@@ -28,9 +28,6 @@ import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
-import com.google.gct.login2.GoogleLogin;
-import com.google.gct.login2.OAuthScopeRegistry;
-import com.google.gct.login2.OAuthServer;
 import com.google.gct.login2.common.OAuthData;
 import com.google.gct.login2.common.OAuthDataStore;
 import com.google.gct.login2.common.UiFacade;
@@ -46,7 +43,6 @@ import java.util.GregorianCalendar;
 import java.util.SortedSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.VisibleForTesting;
 
 /**
  * Provides methods for logging into and out of Google services via OAuth 2.0, and for fetching
@@ -224,7 +220,7 @@ public class GoogleLoginState {
       } else {
         getLogger().warn("Could not refresh token", e);
       }
-      GoogleLogin.getInstance().logOut(false, true);
+      GoogleLoginService.getInstance().logOut(false, true);
       showSessionExpiredNotification();
       throw e;
     }
@@ -253,7 +249,7 @@ public class GoogleLoginState {
     ).addAction(
       NotificationAction.createExpiring(
         "Login...",
-        (action, notification) -> GoogleLogin.getInstance().logIn()
+        (action, notification) -> GoogleLoginService.getInstance().logIn()
       )
     ).whenExpired(
       () -> isNotificationShowing = false

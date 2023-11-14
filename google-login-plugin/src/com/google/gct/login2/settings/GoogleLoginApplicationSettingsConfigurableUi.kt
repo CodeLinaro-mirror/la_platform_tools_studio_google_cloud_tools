@@ -17,7 +17,7 @@ package com.google.gct.login2.settings
 
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
-import com.google.gct.login2.GoogleLogin
+import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginState
 import com.intellij.icons.AllIcons
@@ -108,7 +108,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableUpAction()
           disableDownAction()
           disableRemoveAction()
-          setAddAction { GoogleLogin.instance.logIn(null, null) }
+          setAddAction { GoogleLoginService.instance.logIn(null, null) }
           addExtraActions(SwitchUserAction, LogoutAction)
         }
         .createPanel()
@@ -145,7 +145,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               isOpaque = false
             }
           )
-          if (GoogleLogin.instance.activeUser == user) {
+          if (GoogleLoginService.instance.activeUser == user) {
             add(
               JPanel(BorderLayout()).apply {
                 add(
@@ -187,7 +187,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
     val newModel = DefaultListModel<CredentialedUser>()
-    val values = GoogleLogin.instance.allUsers.values
+    val values = GoogleLoginService.instance.allUsers.values
     newModel.addAll(values)
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
@@ -226,7 +226,7 @@ internal object SwitchUserAction :
 
   override fun actionPerformed(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
-    selected?.email?.let { GoogleLogin.instance.setActiveUser(it) }
+    selected?.email?.let { GoogleLoginService.instance.setActiveUser(it) }
   }
 }
 
@@ -234,11 +234,11 @@ internal object LogoutAction : AnAction(AllIcons.Actions.Exit) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    e.presentation.isEnabled = GoogleLogin.instance.allUsers.isNotEmpty()
+    e.presentation.isEnabled = GoogleLoginService.instance.allUsers.isNotEmpty()
   }
 
   override fun actionPerformed(e: AnActionEvent) {
     // TODO: only log out the selected user
-    GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
+    GoogleLoginService.instance.logOut(showPrompt = true, isForced = false)
   }
 }

@@ -16,10 +16,7 @@
 package com.google.gct.login2.ui;
 
 import com.google.gct.login2.CredentialedUser;
-import com.google.gct.login2.GoogleLogin;
-import com.google.gct.login2.ui.NoUsersListItem;
-import com.google.gct.login2.ui.UsersListCellRenderer;
-import com.google.gct.login2.ui.UsersListItem;
+import com.google.gct.login2.GoogleLoginService;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
@@ -75,7 +72,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
           return superPreferredSize;
         }
 
-        if(GoogleLogin.getInstance().getActiveUser() == null){
+        if(GoogleLoginService.getInstance().getActiveUser() == null){
           return superPreferredSize;
         } else if(!isActiveUserInVisibleArea()) {
           return superPreferredSize;
@@ -171,10 +168,10 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
 
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof com.google.gct.login2.ui.NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(e -> GoogleLogin.getInstance().logIn());
+    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logIn());
 
     mySignOutButton = new JButton(SIGN_OUT);
-    mySignOutButton.addActionListener(e -> GoogleLogin.getInstance().logOut());
+    mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOut());
 
     if (myList.isSelectionEmpty()) {
       mySignOutButton.setEnabled(false);
@@ -216,7 +213,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
         // Make newly selected value the active value
         com.google.gct.login2.ui.UsersListItem selectedUser = (com.google.gct.login2.ui.UsersListItem)myListModel.get(myList.getSelectedIndex());
         if(!selectedUser.isActiveUser()) {
-          GoogleLogin.getInstance().setActiveUser(selectedUser.getUserEmail());
+          GoogleLoginService.getInstance().setActiveUser(selectedUser.getUserEmail());
         }
 
         // Change order of elements in the list so that the
@@ -240,7 +237,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
   }
 
   private int initializeUsers() {
-    Map<String, CredentialedUser> allUsers = GoogleLogin.getInstance().getAllUsers();
+    Map<String, CredentialedUser> allUsers = GoogleLoginService.getInstance().getAllUsers();
     myListModel = new DefaultListModel();
 
     int activeUserIndex = allUsers.size();

@@ -17,7 +17,7 @@ package com.google.gct.login2.ui;
 
 import com.android.tools.idea.flags.StudioFlags;
 import com.google.gct.login2.CredentialedUser;
-import com.google.gct.login2.GoogleLogin;
+import com.google.gct.login2.GoogleLoginService;
 import com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
@@ -67,7 +67,7 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
     // Disable the action if the frame is null, since we don't have a good place to put the popup then.
     presentation.setEnabled(e.getDataContext().getData(IdeFrame.KEY) != null);
 
-    CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
+    CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUser();
     if (activeUser == null) {
       presentation.setText(SIGN_IN_MESSAGE);
       presentation.setIcon(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR);

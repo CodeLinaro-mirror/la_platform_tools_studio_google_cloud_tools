@@ -25,7 +25,7 @@ import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
-import com.google.gct.login2.GoogleLogin
+import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginStateRule
 import com.google.gct.login2.LoginStatus
@@ -73,9 +73,13 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     val user1 = CredentialedUser("user1")
     val user2 = CredentialedUser("user2")
     val user3 = CredentialedUser("user3")
-    val fakeService: GoogleLogin = mock()
+    val fakeService: GoogleLoginService = mock()
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
-    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    application.replaceService(
+      GoogleLoginService::class.java,
+      fakeService,
+      disposableRule.disposable
+    )
     val list =
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
@@ -138,11 +142,15 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
     val user1 = CredentialedUser("user1")
     val user2 = CredentialedUser("user2").apply { isActive = true }
-    val fakeService: GoogleLogin = mock()
+    val fakeService: GoogleLoginService = mock()
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
     whenever(fakeService.activeUser).thenReturn(CredentialedUser("user2"))
     loginStateRule.state.value = LoginStatus.LoggedIn("user2")
-    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    application.replaceService(
+      GoogleLoginService::class.java,
+      fakeService,
+      disposableRule.disposable
+    )
     val list: JBList<CredentialedUser> =
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
@@ -181,8 +189,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @Test
   fun testLogin() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
-    val fakeService: GoogleLogin = mock()
-    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    val fakeService: GoogleLoginService = mock()
+    application.replaceService(
+      GoogleLoginService::class.java,
+      fakeService,
+      disposableRule.disposable
+    )
     val panel =
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
@@ -198,8 +210,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @Test
   fun testLogout() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
-    val fakeService: GoogleLogin = mock()
-    application.replaceService(GoogleLogin::class.java, fakeService, disposableRule.disposable)
+    val fakeService: GoogleLoginService = mock()
+    application.replaceService(
+      GoogleLoginService::class.java,
+      fakeService,
+      disposableRule.disposable
+    )
     val list: JBList<CredentialedUser> =
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }

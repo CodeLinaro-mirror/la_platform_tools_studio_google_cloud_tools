@@ -47,7 +47,7 @@ import org.jetbrains.annotations.VisibleForTesting
 
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 
-interface GoogleLogin {
+interface GoogleLoginService {
   val isLoggedIn: Boolean
   val allUsers: Map<String, CredentialedUser>
   val activeUser: CredentialedUser?
@@ -113,13 +113,13 @@ interface GoogleLogin {
 
   companion object {
     @JvmStatic
-    val instance: GoogleLogin
+    val instance: GoogleLoginService
       get() = service()
   }
 }
 
 /** Class that handles logging in to Google services. */
-class GoogleLoginImpl
+class GoogleLoginServiceImpl
 @NonInjectable
 constructor(
   private val accountClient: GoogleAccountClient,
@@ -127,7 +127,7 @@ constructor(
   private val oAuthServer: OAuthServer,
   private val loginPrefs: GoogleLoginPrefs,
   private val oAuthScopes: SortedSet<String>
-) : GoogleLogin, Disposable {
+) : GoogleLoginService, Disposable {
 
   @Suppress("unused")
   constructor() :

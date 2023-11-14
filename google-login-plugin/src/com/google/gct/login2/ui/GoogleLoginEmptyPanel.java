@@ -15,7 +15,7 @@
  */
 package com.google.gct.login2.ui;
 
-import com.google.gct.login2.GoogleLogin;
+import com.google.gct.login2.GoogleLoginService;
 import com.intellij.ui.components.JBScrollPane;
 import java.awt.BorderLayout;
 import javax.swing.BorderFactory;
@@ -57,11 +57,11 @@ public class GoogleLoginEmptyPanel extends JPanel {
   }
 
   private static boolean needsToSignIn() {
-    return GoogleLogin.getInstance().getAllUsers().isEmpty();
+    return GoogleLoginService.getInstance().getAllUsers().isEmpty();
   }
 
   protected void doLogin() {
-    GoogleLogin.getInstance().logIn();
+    GoogleLoginService.getInstance().logIn();
   }
 
   protected JBScrollPane getContentPane() {

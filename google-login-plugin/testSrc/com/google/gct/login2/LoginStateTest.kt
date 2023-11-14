@@ -48,7 +48,7 @@ class LoginStateTest {
   @Test
   fun `initialization with no saved users`() = runTest {
     val googleLogin =
-      GoogleLoginImpl(
+      GoogleLoginServiceImpl(
         googleAccountClient,
         FakeUiFacade(),
         FakeOAuthServer(),
@@ -68,7 +68,7 @@ class LoginStateTest {
     )
 
     val googleLogin =
-      GoogleLoginImpl(
+      GoogleLoginServiceImpl(
         googleAccountClient,
         FakeUiFacade(),
         FakeOAuthServer(),
@@ -83,7 +83,7 @@ class LoginStateTest {
   @Test
   fun `logIn updates status with new user`() = runTest {
     val login =
-      GoogleLoginImpl(
+      GoogleLoginServiceImpl(
         googleAccountClient,
         FakeUiFacade(),
         FakeOAuthServer(),
@@ -100,7 +100,7 @@ class LoginStateTest {
   @Test
   fun `logOut updates status if user is logged in`() = runTest {
     val login =
-      GoogleLoginImpl(
+      GoogleLoginServiceImpl(
         googleAccountClient,
         FakeUiFacade(),
         FakeOAuthServer(),
@@ -129,7 +129,7 @@ class LoginStateTest {
     prefsRule.prefs.saveActiveUser("foo@bar.com")
 
     val googleLogin =
-      GoogleLoginImpl(
+      GoogleLoginServiceImpl(
         googleAccountClient,
         FakeUiFacade(),
         FakeOAuthServer(),

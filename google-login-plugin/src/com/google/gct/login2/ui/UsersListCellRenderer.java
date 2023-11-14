@@ -17,10 +17,7 @@ package com.google.gct.login2.ui;
 
 import com.google.api.client.util.Maps;
 import com.google.gct.login2.CredentialedUser;
-import com.google.gct.login2.GoogleLogin;
-import com.google.gct.login2.ui.GoogleLoginUsersPanel;
-import com.google.gct.login2.ui.NoUsersListItem;
-import com.google.gct.login2.ui.UsersListItem;
+import com.google.gct.login2.GoogleLoginService;
 import com.intellij.ui.JBColor;
 import com.intellij.util.ui.UIUtil;
 import icons.GoogleLoginIcons;
@@ -38,7 +35,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Point;
-import java.awt.Toolkit;
 import java.util.Map;
 
 /**
@@ -106,7 +102,7 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     }
 
     final com.google.gct.login2.ui.UsersListItem usersListItem = (com.google.gct.login2.ui.UsersListItem)value;
-    final CredentialedUser activeUser = GoogleLogin.getInstance().getActiveUser();
+    final CredentialedUser activeUser = GoogleLoginService.getInstance().getActiveUser();
     final boolean isActiveUserSelected = activeUser != null && usersListItem.getUserEmail().equals(activeUser.email);
 
     JPanel mainPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, HGAP, VGAP));
