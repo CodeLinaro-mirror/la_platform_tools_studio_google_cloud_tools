@@ -19,30 +19,22 @@ import com.android.tools.idea.flags.StudioFlags;
 import com.google.gct.login2.CredentialedUser;
 import com.google.gct.login2.GoogleLogin;
 import com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider;
-import com.google.gct.login2.ui.GoogleLoginUsersPanel;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction;
-import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.options.ShowSettingsUtil;
-import com.intellij.openapi.ui.popup.ComponentPopupBuilder;
-import com.intellij.openapi.ui.popup.JBPopup;
-import com.intellij.openapi.ui.popup.JBPopupFactory;
 import com.intellij.openapi.wm.IdeFrame;
 import com.intellij.ui.NewUI;
 import com.intellij.ui.RoundedIcon;
-import com.intellij.ui.awt.RelativePoint;
 import com.intellij.ui.scale.JBUIScale;
 import com.intellij.util.ui.ImageUtil;
 import com.intellij.util.ui.JBImageIcon;
 import icons.GoogleLoginIcons;
 import java.awt.Image;
-import java.awt.event.InputEvent;
 import java.util.Objects;
 import javax.swing.Icon;
-import javax.swing.JComponent;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -54,30 +46,8 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
 
   @Override
   public void actionPerformed(@NotNull AnActionEvent event) {
-    if (StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
-      ShowSettingsUtil.getInstance()
-        .showSettingsDialog(event.getProject(), GoogleLoginApplicationSettingsConfigurableProvider.GoogleLoginConfigurable.class);
-      return;
-    }
-    GoogleLoginUsersPanel usersPanel = new GoogleLoginUsersPanel();
-    ComponentPopupBuilder popupBuilder
-      = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, usersPanel.getList());
-    JBPopup popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup();
-    InputEvent inputEvent = event.getInputEvent();
-    if (inputEvent != null) {
-      JComponent source = (JComponent)inputEvent.getSource();
-      popup.showUnderneathOf(source);
-    }
-    else {
-      IdeFrame frame = event.getDataContext().getData(IdeFrame.KEY);
-      if (frame != null) {
-        popup.show(RelativePoint.getCenterOf(frame.getComponent()));
-      }
-      else {
-        // shouldn't happen, since we'll be disabled if the IdeFrame is null.
-        Logger.getInstance(GoogleLoginAction.class).warn("Failed to get login popup location");
-      }
-    }
+    ShowSettingsUtil.getInstance()
+      .showSettingsDialog(event.getProject(), GoogleLoginApplicationSettingsConfigurableProvider.GoogleLoginConfigurable.class);
   }
 
   @Override
@@ -86,7 +56,13 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
   }
 
   @Override
-  public void update(AnActionEvent e) {
+  public void update(@NotNull AnActionEvent e) {
+    if (!StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
+      Presentation presentation = e.getPresentation();
+      presentation.setEnabledAndVisible(false);
+      return;
+    }
+
     Presentation presentation = e.getPresentation();
     // Disable the action if the frame is null, since we don't have a good place to put the popup then.
     presentation.setEnabled(e.getDataContext().getData(IdeFrame.KEY) != null);
