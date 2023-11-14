@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login.settings
+package com.google.gct.login2.settings
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
@@ -24,11 +24,11 @@ import com.android.testutils.waitForCondition
 import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
-import com.google.gct.login.CredentialedUser
-import com.google.gct.login.GoogleLogin
-import com.google.gct.login.LoginFeature
-import com.google.gct.login.LoginStateRule
-import com.google.gct.login.LoginStatus
+import com.google.gct.login2.CredentialedUser
+import com.google.gct.login2.GoogleLogin
+import com.google.gct.login2.LoginFeature
+import com.google.gct.login2.LoginStateRule
+import com.google.gct.login2.LoginStatus
 import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.util.Disposer

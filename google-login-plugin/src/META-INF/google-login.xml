@@ -28,18 +28,21 @@
     <applicationService
       serviceInterface="com.google.gct.login.GoogleLogin"
       serviceImplementation="com.google.gct.login.GoogleLoginImpl" />
+    <applicationService
+      serviceInterface="com.google.gct.login2.GoogleLogin"
+      serviceImplementation="com.google.gct.login2.GoogleLoginImpl" />
     <iconMapper mappingFile="GoogleLoginIntUiIconMappings.json"/>
 
     <notificationGroup id="Google Login" displayType="BALLOON" />
 
     <applicationConfigurable
       parentId="tools"
-      provider="com.google.gct.login.settings.GoogleLoginApplicationSettingsConfigurableProvider"
-      id="com.google.gct.login.settings.GoogleLoginApplicationSettingsConfigurableProvider"
+      provider="com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider"
+      id="com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider"
       displayName="Google Accounts"/>
   </extensions>
 
   <extensionPoints>
-    <extensionPoint qualifiedName="com.google.gct.login.googleLoginFeature" interface="com.google.gct.login.LoginFeature"/>
+    <extensionPoint qualifiedName="com.google.gct.login.googleLoginFeature" interface="com.google.gct.login2.LoginFeature"/>
   </extensionPoints>
 </idea-plugin>

@@ -18,7 +18,7 @@ package com.google.gct.login.ui;
 import com.android.tools.idea.flags.StudioFlags;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
-import com.google.gct.login.settings.GoogleLoginApplicationSettingsConfigurableProvider;
+import com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;

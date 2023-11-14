@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login.settings
+package com.google.gct.login2.settings
 
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
-import com.google.gct.login.CredentialedUser
-import com.google.gct.login.GoogleLogin
-import com.google.gct.login.LoginFeature
-import com.google.gct.login.LoginState
+import com.google.gct.login2.CredentialedUser
+import com.google.gct.login2.GoogleLogin
+import com.google.gct.login2.LoginFeature
+import com.google.gct.login2.LoginState
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable

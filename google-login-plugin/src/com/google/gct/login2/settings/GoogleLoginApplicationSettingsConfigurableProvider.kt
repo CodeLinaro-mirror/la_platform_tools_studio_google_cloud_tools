@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login.settings
+package com.google.gct.login2.settings
 
 import com.android.tools.idea.flags.StudioFlags
 import com.intellij.openapi.options.Configurable
