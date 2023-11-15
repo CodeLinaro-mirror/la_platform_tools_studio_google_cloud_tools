@@ -33,7 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 
 @RunsInEdt
-class LoginStateTest {
+class LoginStatusProviderTest {
   @get:Rule val projectRule = ProjectRule()
   @get:Rule val edtRule = EdtRule()
   @get:Rule val prefsRule = GoogleLoginPrefsRule()
@@ -57,7 +57,7 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    service<LoginState>().loginStatus.first { it is LoginStatus.LoggedOut }
+    service<LoginStatusProvider>().loginStatus.first { it is LoginStatus.LoggedOut }
   }
 
   @Test
@@ -77,7 +77,7 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
   }
 
   @Test
@@ -94,7 +94,9 @@ class LoginStateTest {
 
     login.logIn(null)
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
+    service<LoginStatusProvider>().loginStatus.first {
+      it == LoginStatus.LoggedIn("test_user@gmail.com")
+    }
   }
 
   @Test
@@ -111,11 +113,13 @@ class LoginStateTest {
 
     login.logIn(null)
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
+    service<LoginStatusProvider>().loginStatus.first {
+      it == LoginStatus.LoggedIn("test_user@gmail.com")
+    }
 
     login.logOut(true)
 
-    service<LoginState>().loginStatus.first { it is LoginStatus.LoggedOut }
+    service<LoginStatusProvider>().loginStatus.first { it is LoginStatus.LoggedOut }
   }
 
   @Test
@@ -138,10 +142,10 @@ class LoginStateTest {
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
 
     googleLogin.setActiveUser("user2@bar.com")
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
   }
 }

@@ -35,7 +35,9 @@ sealed interface LoginStatus {
 
 /** Exposes a flow of Google login state for ease of use. */
 @Service(Service.Level.APP)
-class LoginState @NonInjectable constructor(private val isLoggedIn: MutableStateFlow<LoginStatus>) {
+class LoginStatusProvider
+@NonInjectable
+constructor(private val isLoggedIn: MutableStateFlow<LoginStatus>) {
   constructor() : this(MutableStateFlow(LoginStatus.LoggedOut))
 
   val loginStatus: StateFlow<LoginStatus>

@@ -19,7 +19,7 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginState
+import com.google.gct.login2.LoginStatusProvider
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -119,7 +119,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             .background = JBColor.white
         }
     AndroidCoroutineScope(this).launch {
-      service<LoginState>().loginStatus.collect {
+      service<LoginStatusProvider>().loginStatus.collect {
         refreshUserListModel(list)
         result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
         result.revalidate()

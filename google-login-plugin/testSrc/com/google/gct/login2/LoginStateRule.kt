@@ -16,7 +16,6 @@
 package com.google.gct.login2
 
 import com.android.tools.idea.testing.NamedExternalResource
-import com.android.tools.idea.testing.disposable
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
@@ -33,7 +32,7 @@ class LoginStateRule(initialState: LoginStatus = LoginStatus.LoggedOut) : NamedE
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
     ApplicationManager.getApplication()
-      .replaceService(LoginState::class.java, LoginState(state), disposable)
+      .replaceService(LoginStatusProvider::class.java, LoginStatusProvider(state), disposable)
   }
 
   override fun after(description: Description) {
