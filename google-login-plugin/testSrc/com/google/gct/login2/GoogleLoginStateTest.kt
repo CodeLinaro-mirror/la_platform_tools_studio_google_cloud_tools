@@ -1,0 +1,113 @@
+/*
+ * Copyright (C) 2023 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.google.gct.login2
+
+import com.android.testutils.VirtualTimeScheduler
+import com.android.tools.analytics.TestUsageTracker
+import com.android.tools.analytics.UsageTracker
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
+import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.common.OAuthData
+import com.google.wireless.android.sdk.stats.AndroidStudioEvent
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import org.junit.Before
+import org.junit.Test
+
+class GoogleLoginStateTest {
+  private val tracker = TestUsageTracker(VirtualTimeScheduler())
+  private val fakeUiFacade = FakeUiFacade()
+  private val fakeSecrets =
+    GoogleClientSecrets()
+      .setInstalled(GoogleClientSecrets.Details().setClientSecret("secret").setClientId("foo"))
+
+  @Before
+  fun setUp() {
+    UsageTracker.setWriterForTest(tracker)
+  }
+
+  @Test
+  fun metricsNotLoggedWhenUserLoggedInWhenInitializing() {
+    val googleLoginState =
+      GoogleLoginState.create(
+        fakeSecrets,
+        sortedSetOf(),
+        getOAuthDataStore("accessToken", "refreshToken"),
+        fakeUiFacade,
+        FakeOAuthServer()
+      )
+    assertThat(googleLoginState.isLoggedIn).isTrue()
+
+    assertThat(tracker.usages).isEmpty()
+  }
+
+  @Test
+  fun metricsLoggedWhenUserLogInStateChanges() {
+    val googleLoginState =
+      GoogleLoginState.create(
+        fakeSecrets,
+        sortedSetOf(),
+        getOAuthDataStore(),
+        fakeUiFacade,
+        FakeOAuthServer()
+      )
+    assertThat(googleLoginState.isLoggedIn).isFalse()
+
+    googleLoginState.logIn("")
+    assertThat(googleLoginState.isLoggedIn).isTrue()
+
+    val loginUsage = tracker.usages
+    assertThat(loginUsage.size).isEqualTo(1)
+    val loginStudioEvent = loginUsage[0].studioEvent
+    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+
+    tracker.usages.clear()
+
+    googleLoginState.logOut(false, false)
+
+    val logoutUsage = tracker.usages
+    assertThat(logoutUsage.size).isEqualTo(1)
+    val logoutStudioEvent = logoutUsage[0].studioEvent
+    logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+  }
+
+  @Test
+  fun forceLogoutLoggedWhenUserHasAuthNZIssue() {
+    val googleLoginState =
+      GoogleLoginState.create(
+        fakeSecrets,
+        sortedSetOf(),
+        getOAuthDataStore("accessToken", "refreshToken"),
+        fakeUiFacade,
+        FakeOAuthServer()
+      )
+    assertThat(googleLoginState.isLoggedIn).isTrue()
+
+    googleLoginState.logOut(false, true)
+
+    val logoutUsage = tracker.usages
+    assertThat(logoutUsage.size).isEqualTo(1)
+    val logoutStudioEvent = logoutUsage[0].studioEvent
+    logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.FORCE_LOGOUT)
+  }
+
+  private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
+    assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
+    assertThat(googleLoginEvent.event).isEqualTo(event)
+  }
+
+  private fun getOAuthDataStore(accessToken: String? = null, refreshToken: String? = null) =
+    FakeOAuthDataStore(OAuthData(accessToken, refreshToken, null, sortedSetOf(), 0))
+}
