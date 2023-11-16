@@ -18,6 +18,7 @@ package com.google.gct.login2
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.testFramework.ApplicationRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -35,7 +36,7 @@ class CredentialedUserManagerTest {
 
   @Before
   fun setUp() {
-    manager = CredentialedUsersManager()
+    manager = CredentialedUsersManager(GoogleLoginApplicationSettings())
   }
 
   private fun getUser(userString: String): CredentialedUser {

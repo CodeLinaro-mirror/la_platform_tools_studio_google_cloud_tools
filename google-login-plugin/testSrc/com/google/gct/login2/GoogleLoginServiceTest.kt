@@ -15,26 +15,28 @@
  */
 package com.google.gct.login2
 
+import com.android.testutils.MockitoKt
 import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.testing.disposable
+import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.VerificationCodeHolder
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
 import java.io.IOException
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -44,11 +46,14 @@ class GoogleLoginServiceTest {
   private val loginFeatureRule = LoginFeatureRule()
   @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
 
+  private lateinit var settings: GoogleLoginApplicationSettings
   private lateinit var oAuthServer: FakeOAuthServer
   private lateinit var tracker: TestUsageTracker
 
   @Before
   fun setUp() {
+    settings = GoogleLoginApplicationSettings()
+
     oAuthServer = FakeOAuthServer()
     tracker = TestUsageTracker(VirtualTimeScheduler())
     UsageTracker.setWriterForTest(tracker)
@@ -60,16 +65,52 @@ class GoogleLoginServiceTest {
     UsageTracker.cleanAfterTesting()
   }
 
-  @Ignore("b/310972687") // we will add it back when we have persistence logic
+  @Test
   fun `track logged in on start`() {
-    val loginService = initGoogleLoginService()
-    assertThat(tracker.usages).isEmpty()
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token",
+                setOf(loginFeatureRule.ENFORCED)
+              )
+          )
+        )
+    }
+
+    prepareInitialState()
+    initGoogleLoginService()
+
+    val loginUsage = tracker.usages
+    assertThat(loginUsage.size).isEqualTo(1)
+    val loginStudioEvent = loginUsage[0].studioEvent
+    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
   }
 
   @Test
   fun `track all are logged out`() {
     val loginService = initGoogleLoginService()
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
+
+    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactly(
+        TEST_EMAIL,
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+      )
 
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
@@ -79,6 +120,9 @@ class GoogleLoginServiceTest {
     tracker.usages.clear()
 
     runBlocking { loginService.logOutAllUsers() }
+
+    assertThat(settings.activeUser).isNull()
+    assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
     val logoutUsage = tracker.usages
     assertThat(logoutUsage.size).isEqualTo(1)
@@ -91,6 +135,13 @@ class GoogleLoginServiceTest {
     val loginService = initGoogleLoginService()
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
+    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactly(
+        TEST_EMAIL,
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+      )
+
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
@@ -99,6 +150,9 @@ class GoogleLoginServiceTest {
     tracker.usages.clear()
 
     runBlocking { loginService.logOutSingleUser(loginService.activeUserFlow.value!!) }
+
+    assertThat(settings.activeUser).isNull()
+    assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
     val logoutUsage = tracker.usages
     assertThat(logoutUsage.size).isEqualTo(1)
@@ -118,6 +172,13 @@ class GoogleLoginServiceTest {
     val loginService = initGoogleLoginService(errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
+    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactly(
+        TEST_EMAIL,
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+      )
+
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
@@ -126,6 +187,9 @@ class GoogleLoginServiceTest {
     tracker.usages.clear()
 
     runBlocking { loginService.logOutSingleUser(loginService.activeUserFlow.value!!) }
+
+    assertThat(settings.activeUser).isNull()
+    assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
     val logoutUsage = tracker.usages
     assertThat(logoutUsage.size).isEqualTo(1)
@@ -177,6 +241,9 @@ class GoogleLoginServiceTest {
     val loginService = initGoogleLoginService(errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
+    assertThat(settings.activeUser).isNull()
+    assertThat(settings.userEmail2FeaturesStore).isEmpty()
+
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
@@ -197,10 +264,7 @@ class GoogleLoginServiceTest {
       }
     val loginService = initGoogleLoginService(server)
 
-    runBlocking {
-      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1))
-      loginService.activeUserFlow.first { it != null }
-    }
+    runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     server.setTokenResponse(
       GoogleTokenResponse().apply {
@@ -213,6 +277,392 @@ class GoogleLoginServiceTest {
     assertThat(token).isEqualTo("new accessToken")
   }
 
+  @Test
+  fun `get access token on start`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token",
+                setOf(loginFeatureRule.ENFORCED)
+              )
+          )
+        )
+    }
+
+    prepareInitialState()
+
+    val loginService = initGoogleLoginService()
+    val accessToken = loginService.fetchOAuth2Token(loginFeatureRule.ENFORCED)
+    assertThat(accessToken).isEqualTo("accessToken")
+  }
+
+  @Test
+  fun `refresh access token and fail`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token1",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token2",
+          setOf(loginFeatureRule.FEATURE1)
+        )
+      )
+
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token1",
+                setOf(loginFeatureRule.ENFORCED)
+              ),
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token2",
+                setOf(loginFeatureRule.FEATURE1)
+              )
+          )
+        )
+    }
+
+    prepareInitialState()
+
+    val errorOAuthServer =
+      object : FakeOAuthServer() {
+        override fun refreshToken(
+          transport: HttpTransport,
+          jsonFactory: JsonFactory,
+          clientSecrets: GoogleClientSecrets,
+          refreshToken: String
+        ): GoogleTokenResponse {
+          throw MockitoKt.mock<TokenResponseException>()
+        }
+      }
+
+    val loginService = initGoogleLoginService(errorOAuthServer)
+
+    // refresh token1 and fail, we clean up the stored oAuth data.
+    try {
+      loginService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
+    } catch (e: TokenResponseException) {
+      // ignore
+    } finally {
+      runBlocking {
+        assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
+          .containsExactly(loginFeatureRule.ENFORCED)
+      }
+
+      assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+      assertThat(settings.userEmail2FeaturesStore)
+        .containsExactly(TEST_EMAIL, setOf(loginFeatureRule.ENFORCED.name))
+    }
+
+    // refresh token2 and fail, we clean up the stored oAuth data.
+    try {
+      loginService.fetchOAuth2Token(loginFeatureRule.ENFORCED)
+    } catch (e: TokenResponseException) {
+      // ignore
+    } finally {
+      assertThat(loginService.activeUserFlow.value?.getAllowedFeatures()).isEmpty()
+
+      assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+      assertThat(settings.userEmail2FeaturesStore).isEmpty()
+    }
+  }
+
+  @Test
+  fun `initialize from persistence, single token case`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = "test_user@gmail.com",
+          refreshToken = "refresh_token",
+          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED)
+        )
+      )
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token",
+                setOf(loginFeatureRule.ENFORCED)
+              ),
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token",
+                setOf(loginFeatureRule.FEATURE1)
+              ),
+          )
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    val (email, user) = loginService.allUsersFlow.value.entries.single()
+    assertThat(email).isEqualTo(TEST_EMAIL)
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user)
+    assertThat(user.email).isEqualTo(TEST_EMAIL)
+    assertThat(user.feature2LoginStateMap.keys)
+      .containsAllIn(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.FEATURE1]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED])
+      .isEqualTo(user.feature2LoginStateMap[loginFeatureRule.FEATURE1])
+  }
+
+  @Test
+  fun `initialize from persistence, separate token case`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token1",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token2",
+          setOf(loginFeatureRule.FEATURE1)
+        )
+      )
+
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token1",
+                setOf(loginFeatureRule.ENFORCED)
+              ),
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token2",
+                setOf(loginFeatureRule.FEATURE1)
+              ),
+          )
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    val (email, user) = loginService.allUsersFlow.value.entries.single()
+    assertThat(email).isEqualTo(TEST_EMAIL)
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user)
+    assertThat(user.email).isEqualTo(TEST_EMAIL)
+    assertThat(user.feature2LoginStateMap.keys)
+      .containsAllIn(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.FEATURE1]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.FEATURE1))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.ENFORCED))
+  }
+
+  @Test
+  fun `initialize from persistence, invalid token case`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = null,
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = null,
+          setOf(loginFeatureRule.FEATURE1)
+        )
+      )
+
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = null,
+                setOf(loginFeatureRule.ENFORCED)
+              ),
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = null,
+                setOf(loginFeatureRule.FEATURE1)
+              ),
+          )
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    assertThat(loginService.allUsersFlow.value).isEmpty()
+  }
+
+  @Test
+  fun `initialize from persistence, partial invalid token case`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token1",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = null,
+          setOf(loginFeatureRule.FEATURE1)
+        )
+      )
+
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token1",
+                setOf(loginFeatureRule.ENFORCED)
+              ),
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = null,
+                setOf(loginFeatureRule.FEATURE1)
+              ),
+          )
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    val (email, user) = loginService.allUsersFlow.value.entries.single()
+    assertThat(email).isEqualTo(TEST_EMAIL)
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user)
+    assertThat(user.email).isEqualTo(TEST_EMAIL)
+    assertThat(user.feature2LoginStateMap.keys).containsAllIn(setOf(loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.ENFORCED))
+  }
+
+  @Test
+  fun `initialize from persistence, active user is switched case`() {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token1",
+          setOf(loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = "user1@foo.com",
+          refreshToken = null,
+          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED)
+        )
+      )
+
+      settings.saveActiveUser("user1@foo.com")
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token1",
+                setOf(loginFeatureRule.ENFORCED)
+              )
+          ),
+          "user1@foo.com",
+          mapOf(
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = "user1@foo.com",
+                refreshToken = null,
+                setOf(loginFeatureRule.FEATURE1)
+              ),
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = "user1@foo.com",
+                refreshToken = null,
+                setOf(loginFeatureRule.ENFORCED)
+              )
+          ),
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    val (email, user) = loginService.allUsersFlow.value.entries.single()
+    assertThat(email).isEqualTo(TEST_EMAIL)
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user)
+    assertThat(user.email).isEqualTo(TEST_EMAIL)
+    assertThat(user.feature2LoginStateMap.keys).containsAllIn(setOf(loginFeatureRule.ENFORCED))
+    assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED]!!.getAllowedFeatures())
+      .isEqualTo(setOf(loginFeatureRule.ENFORCED))
+  }
+
   private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
     assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
     assertThat(googleLoginEvent.event).isEqualTo(event)
@@ -223,8 +673,7 @@ class GoogleLoginServiceTest {
   ): GoogleLoginService {
     ensureCurrentProject(projectRule)
 
-    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer).apply {
-      Disposer.register(projectRule.disposable, this)
-    }
+    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
+      .apply { Disposer.register(projectRule.disposable, this) }
   }
 }

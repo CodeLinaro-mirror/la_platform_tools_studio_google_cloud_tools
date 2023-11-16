@@ -24,7 +24,9 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.client.json.gson.GsonFactory
+import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroup
 import com.intellij.notification.NotificationType
@@ -48,6 +50,7 @@ class GoogleLoginState(
   private val clientSecrets: GoogleClientSecrets,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
+  private val settings: GoogleLoginApplicationSettings
 ) {
   private val oAuthData = AtomicReference<OAuthData?>(null)
   private val notificationGroup =
@@ -135,6 +138,7 @@ class GoogleLoginState(
             accessTokenExpiryTime =
               (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds)
           )
+        settings.saveOAuthData(newOAuthData.toOAuthDataStore())
 
         newOAuthData
       }
@@ -211,6 +215,10 @@ class GoogleLoginState(
     return oAuthData.get().makeCredential()
   }
 
+  fun makeOAuthDataStore(): OAuthDataStore? {
+    return oAuthData.get()?.toOAuthDataStore()
+  }
+
   private fun OAuthData?.makeCredential(): Credential {
     val cred: Credential =
       GoogleCredential.Builder()
@@ -225,6 +233,14 @@ class GoogleLoginState(
     }
 
     return cred
+  }
+
+  private fun OAuthData.toOAuthDataStore(): OAuthDataStore {
+    return OAuthDataStore(
+      userEmail = email,
+      refreshToken = refreshToken,
+      allowedFeatures = allowedFeatures
+    )
   }
 
   private fun updateUserCredentials(
@@ -245,7 +261,7 @@ class GoogleLoginState(
       oAuthServer.retrieveUserInfo(transport, jsonFactory, newOAuthData.makeCredential()).email
         ?: error("No email fetched.")
 
-    oAuthData.set(newOAuthData)
+    oAuthData.updateAndGet { newOAuthData.also { settings.saveOAuthData(it.toOAuthDataStore()) } }
   }
 
   private fun isAccessTokenExpired(expirationTimeInSeconds: Long): Boolean {
@@ -277,4 +293,29 @@ class GoogleLoginState(
     val accessTokenExpiryTime: Long,
     val allowedFeatures: Set<LoginFeature>
   )
+
+  companion object {
+    fun createFromPersistence(
+      oAuthDataStore: OAuthDataStore,
+      clientSecrets: GoogleClientSecrets,
+      uiFacade: UiFacade,
+      oAuthServer: OAuthServer,
+      settings: GoogleLoginApplicationSettings
+    ): GoogleLoginState {
+      return GoogleLoginState(clientSecrets, uiFacade, oAuthServer, settings).apply {
+        email = oAuthDataStore.userEmail
+
+        val refreshToken = oAuthDataStore.refreshToken ?: return@apply
+
+        oAuthData.set(
+          OAuthData(
+            refreshToken = refreshToken,
+            accessToken = null,
+            accessTokenExpiryTime = 0L,
+            allowedFeatures = oAuthDataStore.allowedFeatures
+          )
+        )
+      }
+    }
+  }
 }

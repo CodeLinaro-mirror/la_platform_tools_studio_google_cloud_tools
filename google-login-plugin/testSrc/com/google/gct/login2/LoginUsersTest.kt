@@ -26,12 +26,13 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.common.OAuthDataStore
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -45,10 +46,12 @@ class LoginUsersTest {
   private val loginFeatureRule = LoginFeatureRule()
   @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
 
+  private lateinit var settings: GoogleLoginApplicationSettings
   private lateinit var oAuthServer: FakeOAuthServer
 
   @Before
   fun setUp() {
+    settings = GoogleLoginApplicationSettings()
     oAuthServer = FakeOAuthServer()
   }
 
@@ -60,8 +63,42 @@ class LoginUsersTest {
     assertThat(loginService.activeUserFlow.value).isNull()
   }
 
-  @Ignore("b/310972687") // we will add it back when we have persistence logic
-  fun `initialization with saved user`() = runTest {}
+  @Test
+  fun `initialization with saved user`() = runTest {
+    fun prepareInitialState() {
+      settings.saveOAuthData(
+        OAuthDataStore(
+          userEmail = "test_user@gmail.com",
+          refreshToken = "refresh_token",
+          setOf(loginFeatureRule.FEATURE1)
+        )
+      )
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.FEATURE1 to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token",
+                setOf(loginFeatureRule.FEATURE1)
+              )
+          )
+        )
+    }
+
+    prepareInitialState()
+    val loginService = initGoogleLoginService()
+
+    with(loginService.allUsersFlow.value) {
+      assertThat(size).isEqualTo(1)
+      assertThat(entries.single().key).isEqualTo(TEST_EMAIL)
+      assertThat(entries.single().value.getAllowedFeatures())
+        .containsExactlyElementsIn(setOf(loginFeatureRule.FEATURE1))
+    }
+  }
 
   @Test
   fun `logIn updates status with new user`() = runTest {
@@ -223,8 +260,7 @@ class LoginUsersTest {
   ): GoogleLoginService {
     ensureCurrentProject(projectRule)
 
-    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer).apply {
-      Disposer.register(projectRule.disposable, this)
-    }
+    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
+      .apply { Disposer.register(projectRule.disposable, this) }
   }
 }

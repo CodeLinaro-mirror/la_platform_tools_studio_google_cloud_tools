@@ -15,12 +15,13 @@
  */
 package com.google.gct.login2
 
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 /** Manages credentialed users. */
-internal class CredentialedUsersManager {
+internal class CredentialedUsersManager(private val settings: GoogleLoginApplicationSettings) {
   private val lock = Any()
 
   private val allUsersFlow = MutableStateFlow<Map<String, CredentialedUser>>(emptyMap())
@@ -37,6 +38,8 @@ internal class CredentialedUsersManager {
       val user = allUsersFlow.value[userEmail]
       checkNotNull(user) { "$userEmail is not a logged in user." }
       activeUserFlow.value = user
+
+      settings.saveActiveUser(userEmail)
     }
   }
 
@@ -64,6 +67,8 @@ internal class CredentialedUsersManager {
    */
   fun removeInvalidatedLogins(userEmail: String) {
     synchronized(lock) {
+      allUsersFlow.value[userEmail] ?: return@synchronized
+
       allUsersFlow.update {
         it.toMutableMap().apply {
           computeIfPresent(userEmail) { _, user ->
@@ -73,6 +78,11 @@ internal class CredentialedUsersManager {
             )
           }
         }
+      }
+
+      settings.clearStoredOAuthData(userEmail)
+      allUsersFlow.value[userEmail]?.getLoginStates()?.forEach { state ->
+        state.makeOAuthDataStore()?.let { settings.saveOAuthData(it) }
       }
 
       setActiveUser(userEmail)
@@ -89,6 +99,9 @@ internal class CredentialedUsersManager {
     synchronized(lock) {
       allUsersFlow.update { it.toMutableMap().apply { remove(userEmail) } }
       activeUserFlow.update { if (it?.email == userEmail) null else it }
+
+      settings.clearStoredOAuthData(userEmail)
+      settings.clearActiveUserIfApplicable(userEmail)
     }
   }
 
@@ -97,6 +110,9 @@ internal class CredentialedUsersManager {
     synchronized(lock) {
       allUsersFlow.value = emptyMap()
       activeUserFlow.value = null
+
+      settings.clearAllStoredOAuthData()
+      settings.clearActiveUser()
     }
   }
 }

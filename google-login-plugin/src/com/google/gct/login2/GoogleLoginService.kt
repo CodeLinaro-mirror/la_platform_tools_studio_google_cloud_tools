@@ -19,7 +19,9 @@ import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
+import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
@@ -37,6 +39,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.intellij.openapi.wm.ex.WindowManagerEx
 import com.intellij.platform.ide.progress.withBackgroundProgress
+import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -119,12 +122,14 @@ interface GoogleLoginService {
 internal class GoogleLoginServiceImpl(
   private val accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
   private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
-  private val oAuthServer: OAuthServer = GoogleOAuthServer
+  private val oAuthServer: OAuthServer = GoogleOAuthServer,
+  private val loginApplicationSettings: GoogleLoginApplicationSettings =
+    service<GoogleLoginApplicationSettings>()
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
 
-  @VisibleForTesting internal val userManager = CredentialedUsersManager()
+  @VisibleForTesting internal val userManager = CredentialedUsersManager(loginApplicationSettings)
 
   private val scope = AndroidCoroutineScope(this)
 
@@ -205,7 +210,8 @@ internal class GoogleLoginServiceImpl(
 
   override suspend fun logIn(message: String?, features: Set<LoginFeature>) {
     suspendCancellableCoroutine<Unit> { cont ->
-      val state = GoogleLoginState(studioClientInfo, uiFacade, oAuthServer)
+      val state =
+        GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
 
       // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
       @Suppress("UnstableApiUsage")
@@ -320,7 +326,42 @@ internal class GoogleLoginServiceImpl(
     }
 
   private fun initializeUsers() {
-    // TODO
+    val activeUserString = loginApplicationSettings.loadActiveUser() ?: return
+    val user2OAuthDataStoreMap: Map<String, Map<LoginFeature, OAuthDataStore>> =
+      loginApplicationSettings.loadOAuthData()
+
+    user2OAuthDataStoreMap.forEach { (user, feature2OAuthData) ->
+      feature2OAuthData
+        .toList()
+        .groupBy { (_, oAuthDataStore) -> oAuthDataStore.refreshToken }
+        .mapNotNull { (token, feature2OAuthData) ->
+          token ?: return@mapNotNull null
+
+          val features = feature2OAuthData.map { it.first }.toSet()
+          val oAuthDataStore =
+            OAuthDataStore(userEmail = user, refreshToken = token, allowedFeatures = features)
+
+          val state =
+            GoogleLoginState.createFromPersistence(
+              oAuthDataStore,
+              studioClientInfo,
+              uiFacade,
+              oAuthServer,
+              loginApplicationSettings
+            )
+
+          userManager.addOrUpdateUser(state.createCredentialedUser())
+        }
+    }
+
+    val allUsers = allUsersFlow.value
+    if (allUsers.containsKey(activeUserString)) {
+      setActiveUser(activeUserString)
+    } else if (allUsers.isNotEmpty()) {
+      val user = allUsers.first().key
+      setActiveUser(user)
+      thisLogger().warn("Can't restore to the last active user, so $user becomes active.")
+    }
   }
 
   override fun dispose() = Unit
