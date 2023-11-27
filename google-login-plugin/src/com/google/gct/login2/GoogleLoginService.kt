@@ -17,10 +17,7 @@ package com.google.gct.login2
 
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.io.grpc.ClientInterceptor
-import com.google.gct.login2.common.OAuthData
-import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
-import com.google.gct.login2.common.nullOAuthData
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -125,7 +122,6 @@ constructor(
   private val accountClient: GoogleAccountClient,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
-  private val loginPrefs: GoogleLoginPrefs,
   private val oAuthScopes: SortedSet<String>
 ) : GoogleLoginService, Disposable {
 
@@ -135,7 +131,6 @@ constructor(
       GoogleAccountClientImpl(),
       AndroidUiFacade(studioClientInfo.details.clientId),
       GoogleOAuthServer,
-      GoogleLoginPrefs.INSTANCE,
       OAuthScopeRegistry.getScopes()
     )
 
@@ -190,14 +185,7 @@ constructor(
     suspendCancellableCoroutine<Unit> { cont ->
       val lastActiveUser = users.activeUser
       users.removeActiveUser()
-      val state =
-        GoogleLoginState.create(
-          studioClientInfo,
-          oAuthScopes,
-          AndroidPreferencesOAuthDataStore(),
-          uiFacade,
-          oAuthServer
-        )
+      val state = GoogleLoginState.create(studioClientInfo, oAuthScopes, uiFacade, oAuthServer)
 
       // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
       @Suppress("UnstableApiUsage")
@@ -286,82 +274,8 @@ constructor(
       return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow))
     }
 
-  /** An implementation of the [OAuthDataStore] interface using java preferences. */
-  private inner class AndroidPreferencesOAuthDataStore : OAuthDataStore {
-    override fun saveOAuthData(credentials: OAuthData) {
-      loginPrefs.saveOAuthData(credentials)
-    }
-
-    override fun loadOAuthData(): OAuthData {
-      val user = activeUser
-      return if (user == null) {
-        nullOAuthData
-      } else {
-        loginPrefs.loadOAuthData(user.email)
-      }
-    }
-
-    override fun clearStoredOAuthData() {
-      activeUser?.let { loginPrefs.clearStoredOAuthData(it.email) }
-    }
-  }
-
   private fun initializeUsers() {
-    var activeUserString = loginPrefs.getActiveUser()
-    val allUsers = loginPrefs.getStoredUsers()
-    var removedUsers = ""
-    allUsers.forEach { user ->
-      // Add a new user, so that loadOAuth called from the GoogleLoginState constructor
-      // will be able to create a customized key to get that user's OAuth data
-      // This will be overwritten with new GoogleLoginState object
-      users.addUser(CredentialedUser(user))
-
-      // CredentialedUser's credentials will be updated from the persistent storage in
-      // GoogleLoginState constructor
-      val state =
-        GoogleLoginState.create(
-          studioClientInfo,
-          oAuthScopes,
-          AndroidPreferencesOAuthDataStore(),
-          uiFacade,
-          oAuthServer
-        )
-      val delegate = if (!state.isLoggedIn) null else state
-
-      // delegate will be null if current scopes differ from scopes with users saved auth
-      // credentials
-      if (delegate == null) {
-        removedUsers += "$user, "
-        if (user == activeUserString) {
-          activeUserString = null
-        }
-        users.removeUser(user)
-        return@forEach
-      }
-      users.addUser(delegate.createCredentialedUser())
-    }
-
-    if (activeUserString == null) {
-      users.removeActiveUser()
-      notifyNoActiveUser()
-    } else {
-      try {
-        users.setActiveUser(activeUserString!!)
-        service<LoginStatusProvider>().updateStatus(LoginStatus.LoggedIn(activeUserString))
-      } catch (ex: IllegalArgumentException) {
-        logger.warn("Error while initiating users", ex)
-        // Set no active user
-        users.removeActiveUser()
-        notifyNoActiveUser()
-      }
-    }
-
-    // Log removed users
-    if (removedUsers.isNotEmpty()) {
-      logger.info(
-        "The following user(s) had expired authentication scopes: $removedUsers and have been logged out."
-      )
-    }
+    // TODO (b/310972687)
   }
 
   override fun dispose() = Unit
@@ -372,10 +286,4 @@ constructor(
     val image = userInfo?.let { accountClient.getUserPicture(it) }
     return CredentialedUser(this, credential, userInfo?.name, image)
   }
-
-  private fun notifyNoActiveUser() =
-    service<LoginStatusProvider>()
-      .updateStatus(
-        if (users.allUsers.isEmpty()) LoginStatus.LoggedOut else LoginStatus.LoggedIn(null)
-      )
 }

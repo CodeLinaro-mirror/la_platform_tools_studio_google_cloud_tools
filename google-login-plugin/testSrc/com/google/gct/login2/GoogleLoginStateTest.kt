@@ -20,10 +20,10 @@ import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.common.truth.Truth.assertThat
-import com.google.gct.login2.common.OAuthData
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 
 class GoogleLoginStateTest {
@@ -38,16 +38,10 @@ class GoogleLoginStateTest {
     UsageTracker.setWriterForTest(tracker)
   }
 
-  @Test
+  @Ignore("b/310972687") // we will add it back when we have persistence logic
   fun metricsNotLoggedWhenUserLoggedInWhenInitializing() {
     val googleLoginState =
-      GoogleLoginState.create(
-        fakeSecrets,
-        sortedSetOf(),
-        getOAuthDataStore("accessToken", "refreshToken"),
-        fakeUiFacade,
-        FakeOAuthServer()
-      )
+      GoogleLoginState.create(fakeSecrets, sortedSetOf(), fakeUiFacade, FakeOAuthServer())
     assertThat(googleLoginState.isLoggedIn).isTrue()
 
     assertThat(tracker.usages).isEmpty()
@@ -56,13 +50,7 @@ class GoogleLoginStateTest {
   @Test
   fun metricsLoggedWhenUserLogInStateChanges() {
     val googleLoginState =
-      GoogleLoginState.create(
-        fakeSecrets,
-        sortedSetOf(),
-        getOAuthDataStore(),
-        fakeUiFacade,
-        FakeOAuthServer()
-      )
+      GoogleLoginState.create(fakeSecrets, sortedSetOf(), fakeUiFacade, FakeOAuthServer())
     assertThat(googleLoginState.isLoggedIn).isFalse()
 
     googleLoginState.logIn("")
@@ -83,16 +71,10 @@ class GoogleLoginStateTest {
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
   }
 
-  @Test
+  @Ignore("b/310972687") // we will add it back when we have persistence logic
   fun forceLogoutLoggedWhenUserHasAuthNZIssue() {
     val googleLoginState =
-      GoogleLoginState.create(
-        fakeSecrets,
-        sortedSetOf(),
-        getOAuthDataStore("accessToken", "refreshToken"),
-        fakeUiFacade,
-        FakeOAuthServer()
-      )
+      GoogleLoginState.create(fakeSecrets, sortedSetOf(), fakeUiFacade, FakeOAuthServer())
     assertThat(googleLoginState.isLoggedIn).isTrue()
 
     googleLoginState.logOut(false, true)
@@ -107,7 +89,4 @@ class GoogleLoginStateTest {
     assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
     assertThat(googleLoginEvent.event).isEqualTo(event)
   }
-
-  private fun getOAuthDataStore(accessToken: String? = null, refreshToken: String? = null) =
-    FakeOAuthDataStore(OAuthData(accessToken, refreshToken, null, sortedSetOf(), 0))
 }

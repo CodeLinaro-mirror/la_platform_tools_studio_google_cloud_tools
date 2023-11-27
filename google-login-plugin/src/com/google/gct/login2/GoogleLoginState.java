@@ -28,8 +28,6 @@ import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
-import com.google.gct.login2.common.OAuthData;
-import com.google.gct.login2.common.OAuthDataStore;
 import com.google.gct.login2.common.UiFacade;
 import com.google.gct.login2.common.VerificationCodeHolder;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
@@ -48,9 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * Provides methods for logging into and out of Google services via OAuth 2.0, and for fetching
  * credentials while a user is logged in.
  *
- * <p>This class is platform independent, but an instance is constructed with platform-specific
- * implementations of the {@link OAuthDataStore} interface to store credentials persistently on
- * the platform, the {@link UiFacade} interface to perform certain user interactions using the
+ * The {@link UiFacade} interface is to perform certain user interactions using the
  * platform UI.
  */
 public class GoogleLoginState {
@@ -64,7 +60,6 @@ public class GoogleLoginState {
 
   private final GoogleClientSecrets clientSecrets;
   private final SortedSet<String> oAuthScopes;
-  private final OAuthDataStore authDataStore;
   private final UiFacade uiFacade;
   private final OAuthServer oAuthServer;
 
@@ -97,32 +92,25 @@ public class GoogleLoginState {
    *
    * @param clientSecrets api info for the client application
    * @param oAuthScopes   the specified authorization scopes
-   * @param authDataStore a platform-specific implementation of the {@link OAuthDataStore} interface
    * @param uiFacade      a platform-specific implementation of the {@link UiFacade} interface
    * @param oAuthServer   the server for obtaining oAuth credentials
    */
   @NotNull
   static GoogleLoginState create(
-    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, OAuthServer oAuthServer) {
-    return new GoogleLoginState(clientSecrets, oAuthScopes, authDataStore, uiFacade,
-                                                  oAuthServer);
+    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes, UiFacade uiFacade, OAuthServer oAuthServer) {
+    return new GoogleLoginState(clientSecrets, oAuthScopes, uiFacade, oAuthServer);
   }
 
   private GoogleLoginState(
-    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes,
-    OAuthDataStore authDataStore, UiFacade uiFacade, OAuthServer oAuthServer) {
+    GoogleClientSecrets clientSecrets, SortedSet<String> oAuthScopes, UiFacade uiFacade, OAuthServer oAuthServer) {
     this.clientSecrets = clientSecrets;
     this.oAuthScopes = oAuthScopes;
-    this.authDataStore = authDataStore;
     this.uiFacade = uiFacade;
     this.oAuthServer = oAuthServer;
 
     isLoggedIn = false;
     email = "";
     connected = true; // assume we're connected until checkCredentials is called
-
-    retrieveSavedCredentials();
   }
 
   /**
@@ -233,7 +221,6 @@ public class GoogleLoginState {
     oAuth2Credential.setAccessToken(accessToken);
     accessTokenExpiryTime = new GregorianCalendar().getTimeInMillis() / 1000
                             + authResponse.getExpiresInSeconds();
-    saveCredentials();
   }
 
   private static void showSessionExpiredNotification() {
@@ -358,7 +345,6 @@ public class GoogleLoginState {
     else {
       trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS);
     }
-    authDataStore.clearStoredOAuthData();
 
     uiFacade.notifyStatusIndicator();
     return true;
@@ -383,35 +369,7 @@ public class GoogleLoginState {
     accessTokenExpiryTime = System.currentTimeMillis() / 1000
                             + tokenResponse.getExpiresInSeconds();
     email = oAuthServer.retrieveUserInfo(transport, jsonFactory, oAuth2Credential).getEmail();
-    saveCredentials();
     uiFacade.notifyStatusIndicator();
-  }
-
-  private void retrieveSavedCredentials() {
-    OAuthData savedAuthState = authDataStore.loadOAuthData();
-
-    // the stored email can be null in the case where the external browser
-    // was launched, because we can't extract the email from the external
-    // browser
-    if (savedAuthState.getRefreshToken() == null) {
-      authDataStore.clearStoredOAuthData();
-      return;
-    }
-
-    accessToken = savedAuthState.getAccessToken();
-    refreshToken = savedAuthState.getRefreshToken();
-    accessTokenExpiryTime = savedAuthState.getAccessTokenExpiryTime();
-    email = savedAuthState.getStoredEmail();
-    isLoggedIn = true;
-
-    if (!oAuthScopes.equals(savedAuthState.getStoredScopes())) {
-      getLogger().warn(
-        "OAuth scope set for stored credentials no longer valid, logging out.");
-      getLogger().warn(oAuthScopes + " vs. " + savedAuthState.getStoredScopes());
-      logOut(false, true);
-    }
-
-    oAuth2Credential = makeCredential();
   }
 
   private boolean checkLoggedIn(String msg) {
@@ -428,16 +386,5 @@ public class GoogleLoginState {
   @NotNull
   private static Logger getLogger() {
     return Logger.getInstance(GoogleLoginState.class);
-  }
-
-  private void saveCredentials() {
-    if (!isLoggedIn) {
-      authDataStore.clearStoredOAuthData();
-    }
-    else {
-      OAuthData creds =
-        new OAuthData(accessToken, refreshToken, email, oAuthScopes, accessTokenExpiryTime);
-      authDataStore.saveOAuthData(creds);
-    }
   }
 }

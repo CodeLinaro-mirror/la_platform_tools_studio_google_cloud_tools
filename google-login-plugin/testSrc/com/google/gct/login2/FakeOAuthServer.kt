@@ -23,24 +23,33 @@ import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.common.VerificationCodeHolder
 
-class FakeOAuthServer(
-  private val response: GoogleTokenResponse =
+class FakeOAuthServer() : OAuthServer {
+  private var userInfoResponse = Userinfo().setEmail("test_user@gmail.com")
+  private var tokenResponse =
     GoogleTokenResponse().apply {
       refreshToken = "refreshToken"
       accessToken = "accessToken"
       expiresInSeconds = 100
     }
-) : OAuthServer {
+
   override fun getToken(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
     verificationCodeHolder: VerificationCodeHolder
-  ) = response
+  ) = tokenResponse
 
   override fun retrieveUserInfo(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     credential: HttpRequestInitializer
-  ): Userinfo = Userinfo().setEmail("test_user@gmail.com")
+  ): Userinfo = userInfoResponse
+
+  fun setUserInfoResponse(userInfo: Userinfo) {
+    this.userInfoResponse = userInfo
+  }
+
+  fun setTokenResponse(token: GoogleTokenResponse) {
+    this.tokenResponse = token
+  }
 }
