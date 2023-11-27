@@ -27,8 +27,8 @@ import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginStateRule
 import com.google.gct.login2.LoginStatus
+import com.google.gct.login2.LoginStatusRule
 import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.util.Disposer
@@ -55,7 +55,7 @@ import org.mockito.Mockito.verify
 
 class GoogleLoginApplicationSettingsConfigurableUiTest {
   private val disposableRule = DisposableRule()
-  private val loginStateRule = LoginStateRule()
+  private val loginStateRule = LoginStatusRule()
 
   @get:Rule
   val chain =
@@ -89,7 +89,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     assertThat(model.elements().toList()).containsExactly(user1, user2)
 
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user3" to user3))
-    loginStateRule.state.value = LoginStatus.LoggedIn("user3")
+    loginStateRule.status.value = LoginStatus.LoggedIn("user3")
 
     waitForCondition(1, TimeUnit.SECONDS) {
       (list.model as DefaultListModel).elements().toList().contains(user3)
@@ -145,7 +145,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     val fakeService: GoogleLoginService = mock()
     whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
     whenever(fakeService.activeUser).thenReturn(CredentialedUser("user2"))
-    loginStateRule.state.value = LoginStatus.LoggedIn("user2")
+    loginStateRule.status.value = LoginStatus.LoggedIn("user2")
     application.replaceService(
       GoogleLoginService::class.java,
       fakeService,

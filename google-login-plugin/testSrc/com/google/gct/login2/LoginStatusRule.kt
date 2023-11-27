@@ -23,16 +23,17 @@ import com.intellij.testFramework.replaceService
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.runner.Description
 
-class LoginStateRule(initialState: LoginStatus = LoginStatus.LoggedOut) : NamedExternalResource() {
+class LoginStatusRule(initialStatus: LoginStatus = LoginStatus.LoggedOut) :
+  NamedExternalResource() {
 
-  val state = MutableStateFlow(initialState)
+  val status = MutableStateFlow(initialStatus)
 
   private lateinit var disposable: Disposable
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
     ApplicationManager.getApplication()
-      .replaceService(LoginStatusProvider::class.java, LoginStatusProvider(state), disposable)
+      .replaceService(LoginStatusProvider::class.java, LoginStatusProvider(status), disposable)
   }
 
   override fun after(description: Description) {
