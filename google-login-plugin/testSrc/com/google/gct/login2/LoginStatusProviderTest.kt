@@ -17,82 +17,56 @@
 
 package com.google.gct.login2
 
-import com.android.tools.idea.testing.disposable
-import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
-import com.google.gct.login2.common.OAuthData
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
-import com.intellij.testFramework.EdtRule
-import com.intellij.testFramework.ProjectRule
-import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.ApplicationRule
+import com.intellij.testFramework.DisposableRule
+import com.intellij.testFramework.replaceService
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 
-@RunsInEdt
 class LoginStatusProviderTest {
-  @get:Rule val projectRule = ProjectRule()
-  @get:Rule val edtRule = EdtRule()
-  @get:Rule val prefsRule = GoogleLoginPrefsRule()
+  @get:Rule val disposableRule = DisposableRule()
+  @get:Rule val applicationRule = ApplicationRule()
 
-  private val googleAccountClient =
-    object : GoogleAccountClient {
-      override fun getUserPicture(userInfo: Userinfo) = null
+  private lateinit var oAuthServer: FakeOAuthServer
 
-      override fun getUserInfo(credential: Credential) = null
-    }
-
-  @Test
-  fun `initialization with no saved users`() = runTest {
-    val googleLogin =
-      GoogleLoginServiceImpl(
-        googleAccountClient,
-        FakeUiFacade(),
-        FakeOAuthServer(),
-        prefsRule.prefs,
-        sortedSetOf()
+  @Before
+  fun setUp() {
+    val loginStatusProvider = LoginStatusProvider()
+    ApplicationManager.getApplication()
+      .replaceService(
+        LoginStatusProvider::class.java,
+        loginStatusProvider,
+        disposableRule.disposable
       )
-    Disposer.register(projectRule.disposable, googleLogin)
 
-    service<LoginStatusProvider>().loginStatus.first { it is LoginStatus.LoggedOut }
+    oAuthServer = FakeOAuthServer()
   }
 
   @Test
+  fun `initialization with no saved users`() = runTest {
+    initGoogleLoginService()
+    service<LoginStatusProvider>().loginStatus.first { it is LoginStatus.LoggedOut }
+  }
+
+  @Ignore("b/310972687") // we will add it back when we have persistence logic
   fun `initialization with saved user`() = runTest {
-    prefsRule.prefs.saveActiveUser("foo@bar.com")
-    prefsRule.prefs.saveOAuthData(
-      OAuthData("test-access-token", "test-refresh-token", "foo@bar.com", sortedSetOf(), 100)
-    )
-
-    val googleLogin =
-      GoogleLoginServiceImpl(
-        googleAccountClient,
-        FakeUiFacade(),
-        FakeOAuthServer(),
-        prefsRule.prefs,
-        sortedSetOf()
-      )
-    Disposer.register(projectRule.disposable, googleLogin)
-
+    initGoogleLoginService()
     service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
   }
 
   @Test
   fun `logIn updates status with new user`() = runTest {
-    val login =
-      GoogleLoginServiceImpl(
-        googleAccountClient,
-        FakeUiFacade(),
-        FakeOAuthServer(),
-        prefsRule.prefs,
-        sortedSetOf()
-      )
-    Disposer.register(projectRule.disposable, login)
-
-    login.logIn(null)
+    val loginService = initGoogleLoginService()
+    loginService.logIn(null)
 
     service<LoginStatusProvider>().loginStatus.first {
       it == LoginStatus.LoggedIn("test_user@gmail.com")
@@ -101,51 +75,40 @@ class LoginStatusProviderTest {
 
   @Test
   fun `logOut updates status if user is logged in`() = runTest {
-    val login =
-      GoogleLoginServiceImpl(
-        googleAccountClient,
-        FakeUiFacade(),
-        FakeOAuthServer(),
-        prefsRule.prefs,
-        sortedSetOf()
-      )
-    Disposer.register(projectRule.disposable, login)
-
-    login.logIn(null)
+    val loginService = initGoogleLoginService()
+    loginService.logIn(null)
 
     service<LoginStatusProvider>().loginStatus.first {
       it == LoginStatus.LoggedIn("test_user@gmail.com")
     }
 
-    login.logOut(true)
-
+    loginService.logOut(true)
     service<LoginStatusProvider>().loginStatus.first { it is LoginStatus.LoggedOut }
   }
 
   @Test
   fun `switch users result in LoggedIn update`() = runTest {
-    prefsRule.prefs.saveOAuthData(
-      OAuthData("test-access-token", "test-refresh-token", "foo@bar.com", sortedSetOf(), 100)
-    )
-    prefsRule.prefs.saveOAuthData(
-      OAuthData("test-access-token", "test-refresh-token", "user2@bar.com", sortedSetOf(), 100)
-    )
-    prefsRule.prefs.saveActiveUser("foo@bar.com")
+    val loginService = initGoogleLoginService()
 
-    val googleLogin =
-      GoogleLoginServiceImpl(
-        googleAccountClient,
+    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
+    loginService.logIn(null)
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("user1@bar.com") }
+
+    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
+    loginService.logIn(null)
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
+
+    loginService.setActiveUser("user1@bar.com")
+    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("user1@bar.com") }
+  }
+
+  private fun initGoogleLoginService(): GoogleLoginService {
+    return GoogleLoginServiceImpl(
+        FakeGoogleAccountClient(),
         FakeUiFacade(),
-        FakeOAuthServer(),
-        prefsRule.prefs,
+        oAuthServer,
         sortedSetOf()
       )
-    Disposer.register(projectRule.disposable, googleLogin)
-
-    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("foo@bar.com") }
-
-    googleLogin.setActiveUser("user2@bar.com")
-
-    service<LoginStatusProvider>().loginStatus.first { it == LoginStatus.LoggedIn("user2@bar.com") }
+      .apply { Disposer.register(disposableRule.disposable, this) }
   }
 }

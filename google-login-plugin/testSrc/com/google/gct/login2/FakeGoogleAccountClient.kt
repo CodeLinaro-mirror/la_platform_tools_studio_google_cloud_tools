@@ -15,13 +15,11 @@
  */
 package com.google.gct.login2
 
-import com.google.gct.login2.common.OAuthData
-import com.google.gct.login2.common.OAuthDataStore
+import com.google.api.client.auth.oauth2.Credential
+import com.google.api.services.oauth2.model.Userinfo
 
-class FakeOAuthDataStore(private val oauthData: OAuthData) : OAuthDataStore {
-  override fun saveOAuthData(credentials: OAuthData?) = Unit
+class FakeGoogleAccountClient : GoogleAccountClient {
+  override fun getUserPicture(userInfo: Userinfo) = null
 
-  override fun loadOAuthData(): OAuthData = oauthData
-
-  override fun clearStoredOAuthData() = Unit
+  override fun getUserInfo(credential: Credential) = null
 }
