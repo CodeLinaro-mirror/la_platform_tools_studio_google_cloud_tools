@@ -17,6 +17,7 @@ package com.google.gct.login.ui;
 
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
+import com.google.gct.login.IGoogleLoginCompletedCallback;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
@@ -168,10 +169,10 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
 
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(e -> GoogleLogin.getInstance().logIn());
+    addAccountButton.addActionListener(e -> GoogleLogin.getInstance().logIn(null, (IGoogleLoginCompletedCallback)null));
 
     mySignOutButton = new JButton(SIGN_OUT);
-    mySignOutButton.addActionListener(e -> GoogleLogin.getInstance().logOut());
+    mySignOutButton.addActionListener(e -> GoogleLogin.getInstance().logOut(true, false));
 
     if (myList.isSelectionEmpty()) {
       mySignOutButton.setEnabled(false);
