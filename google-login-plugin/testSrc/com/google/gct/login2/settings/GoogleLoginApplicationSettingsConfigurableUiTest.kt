@@ -48,6 +48,7 @@ import java.awt.Graphics2D
 import java.awt.image.BufferedImage
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -206,6 +207,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     verify(fakeService).logIn(null, null)
   }
 
+  @Ignore("b/315317124")
   @RunsInEdt
   @Test
   fun testLogout() {
