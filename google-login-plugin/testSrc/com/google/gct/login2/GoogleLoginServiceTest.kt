@@ -16,6 +16,7 @@
 package com.google.gct.login2
 
 import com.android.testutils.MockitoKt
+import com.android.testutils.MockitoKt.eq
 import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
@@ -27,6 +28,7 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.common.OAuthDataStore
+import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.common.VerificationCodeHolder
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
@@ -40,6 +42,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.mockito.Mockito
+import org.mockito.Mockito.spy
 
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
@@ -47,6 +51,8 @@ class GoogleLoginServiceTest {
   @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
 
   private lateinit var settings: GoogleLoginApplicationSettings
+
+  private lateinit var uiFacade: FakeUiFacade
   private lateinit var oAuthServer: FakeOAuthServer
   private lateinit var tracker: TestUsageTracker
 
@@ -54,6 +60,7 @@ class GoogleLoginServiceTest {
   fun setUp() {
     settings = GoogleLoginApplicationSettings()
 
+    uiFacade = FakeUiFacade()
     oAuthServer = FakeOAuthServer()
     tracker = TestUsageTracker(VirtualTimeScheduler())
     UsageTracker.setWriterForTest(tracker)
@@ -169,7 +176,7 @@ class GoogleLoginServiceTest {
         }
       }
 
-    val loginService = initGoogleLoginService(errorOAuthServer)
+    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
@@ -206,7 +213,7 @@ class GoogleLoginServiceTest {
         }
       }
 
-    val loginService = initGoogleLoginService(errorOAuthServer)
+    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     val loginUsage = tracker.usages
@@ -238,7 +245,7 @@ class GoogleLoginServiceTest {
         }
       }
 
-    val loginService = initGoogleLoginService(errorOAuthServer)
+    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     assertThat(settings.activeUser).isNull()
@@ -262,7 +269,7 @@ class GoogleLoginServiceTest {
           }
         )
       }
-    val loginService = initGoogleLoginService(server)
+    val loginService = initGoogleLoginService(oAuthServer = server)
 
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
@@ -365,7 +372,7 @@ class GoogleLoginServiceTest {
         }
       }
 
-    val loginService = initGoogleLoginService(errorOAuthServer)
+    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
 
     // refresh token1 and fail, we clean up the stored oAuth data.
     try {
@@ -373,10 +380,8 @@ class GoogleLoginServiceTest {
     } catch (e: TokenResponseException) {
       // ignore
     } finally {
-      runBlocking {
-        assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
-          .containsExactly(loginFeatureRule.ENFORCED)
-      }
+      assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
+        .containsExactly(loginFeatureRule.ENFORCED)
 
       assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
       assertThat(settings.userEmail2FeaturesStore)
@@ -663,17 +668,86 @@ class GoogleLoginServiceTest {
       .isEqualTo(setOf(loginFeatureRule.ENFORCED))
   }
 
+  @Test
+  fun `check login hint`() {
+    val spyUiFacade: UiFacade = spy(FakeUiFacade())
+    val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
+
+    // check no login hint
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        newUserIntent = NewUserIntent.YES
+      )
+    }
+
+    Mockito.verify(spyUiFacade)
+      .obtainVerificationCodeFromExternalUserInteraction(
+        eq(null),
+        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(null)
+      )
+
+    // check login hint
+    Mockito.clearInvocations(spyUiFacade)
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        newUserIntent = NewUserIntent.UNKNOWN
+      )
+    }
+
+    Mockito.verify(spyUiFacade)
+      .obtainVerificationCodeFromExternalUserInteraction(
+        eq(null),
+        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(TEST_EMAIL)
+      )
+
+    // check no login hint
+    Mockito.clearInvocations(spyUiFacade)
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        newUserIntent = NewUserIntent.YES
+      )
+    }
+
+    Mockito.verify(spyUiFacade)
+      .obtainVerificationCodeFromExternalUserInteraction(
+        eq(null),
+        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(null)
+      )
+
+    // check login hint
+    Mockito.clearInvocations(spyUiFacade)
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        newUserIntent = NewUserIntent.NO
+      )
+    }
+    Mockito.verify(spyUiFacade)
+      .obtainVerificationCodeFromExternalUserInteraction(
+        eq(null),
+        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(TEST_EMAIL)
+      )
+  }
+
   private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
     assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
     assertThat(googleLoginEvent.event).isEqualTo(event)
   }
 
   private fun initGoogleLoginService(
+    uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer
   ): GoogleLoginService {
     ensureCurrentProject(projectRule)
 
-    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
+    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings)
       .apply { Disposer.register(projectRule.disposable, this) }
   }
 }

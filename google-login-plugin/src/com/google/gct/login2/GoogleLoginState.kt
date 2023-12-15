@@ -163,14 +163,17 @@ class GoogleLoginState(
    *   it, or `null` if no title is to be displayed
    * @return true if the user signed in or is already signed in, false otherwise
    */
-  fun logIn(title: String?, features: Set<LoginFeature>): Boolean {
+  fun logIn(title: String?, features: Set<LoginFeature>, preferredUser: String?): Boolean {
     val featuresRequired =
       features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
     val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
 
     val verificationCodeHolder =
-      uiFacade.obtainVerificationCodeFromExternalUserInteraction(title, scopesRequired)
-        ?: return false
+      uiFacade.obtainVerificationCodeFromExternalUserInteraction(
+        title,
+        scopesRequired,
+        preferredUser
+      ) ?: return false
     val authResponse: GoogleTokenResponse =
       try {
         oAuthServer.getToken(transport, jsonFactory, clientSecrets, verificationCodeHolder)
@@ -281,7 +284,12 @@ class GoogleLoginState(
       )
       .addAction(
         NotificationAction.createExpiring("Log in...") { _, _ ->
-          GoogleLoginService.instance.logInAsync(message = null, featureContext, null)
+          GoogleLoginService.instance.logInAsync(
+            message = null,
+            featureContext,
+            newUserIntent = NewUserIntent.NO,
+            null
+          )
         }
       )
       .notify(null)

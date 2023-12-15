@@ -74,12 +74,17 @@ interface GoogleLoginService {
    *
    * Returns once the login process completes.
    */
-  suspend fun logIn(message: String? = null, features: Set<LoginFeature> = emptySet())
+  suspend fun logIn(
+    message: String? = null,
+    features: Set<LoginFeature> = emptySet(),
+    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN
+  )
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
     message: String? = null,
     features: Set<LoginFeature> = emptySet(),
+    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null
   )
 
@@ -188,10 +193,11 @@ internal class GoogleLoginServiceImpl(
   override fun logInAsync(
     message: String?,
     features: Set<LoginFeature>,
+    newUserIntent: NewUserIntent,
     loginCompletedCallback: LoginLogoutCompletedCallback?
   ) {
     scope
-      .launch { logIn(message, features) }
+      .launch { logIn(message, features, newUserIntent) }
       .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
   }
 
@@ -208,7 +214,11 @@ internal class GoogleLoginServiceImpl(
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
-  override suspend fun logIn(message: String?, features: Set<LoginFeature>) {
+  override suspend fun logIn(
+    message: String?,
+    features: Set<LoginFeature>,
+    newUserIntent: NewUserIntent
+  ) {
     suspendCancellableCoroutine<Unit> { cont ->
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
@@ -236,7 +246,10 @@ internal class GoogleLoginServiceImpl(
                 }
               }
             )
-            loggedIn = state.logIn(message, features)
+
+            val preferredUser =
+              if (newUserIntent == NewUserIntent.YES) null else activeUserFlow.value?.email
+            loggedIn = state.logIn(message, features, preferredUser)
           }
 
           override fun onCancel() {
@@ -390,4 +403,10 @@ internal class GoogleLoginServiceImpl(
         .setGoogleLoginEvent(GoogleLoginPluginEvent.newBuilder().setEvent(eventKind).build())
     )
   }
+}
+
+enum class NewUserIntent {
+  YES,
+  NO,
+  UNKNOWN
 }

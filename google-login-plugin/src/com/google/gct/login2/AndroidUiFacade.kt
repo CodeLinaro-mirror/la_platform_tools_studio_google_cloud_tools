@@ -39,7 +39,8 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
 
   override fun obtainVerificationCodeFromExternalUserInteraction(
     title: String?,
-    scopes: MutableCollection<String>
+    scopes: MutableCollection<String>,
+    preferredUser: String?
   ): VerificationCodeHolder? {
     val serverReceiver = CancellableServerReceiver().also { receiver = it }
     val redirectUrl =
@@ -53,6 +54,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
       AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientId)
         .setRedirectUri(redirectUrl)
         .setScopes(scopes)
+        .set("login_hint", preferredUser)
     BrowserUtil.browse(authCodeRequestUrl.build())
     val verificationCode =
       try {

@@ -35,13 +35,15 @@ public interface UiFacade {
    *
    * @param title a title for the widget containing the browser display
    * @param scopes list of scopes for which we are requesting consent
+   * @param preferredUser this username is prefilled when logging in
    * @return a {@link VerificationCodeHolder} object with the verification code generated and the
    *     redirect URL or null if there was an error generating the verification code or the redirect
    *     URL.
    */
   @Nullable
   VerificationCodeHolder obtainVerificationCodeFromExternalUserInteraction(@Nullable String title,
-                                                                           @Nonnull Collection<String> scopes);
+                                                                           @Nonnull Collection<String> scopes,
+                                                                           @Nullable String preferredUser);
 
   /**
    * Displays an error dialog with a specified title and message and blocks until the user dismisses

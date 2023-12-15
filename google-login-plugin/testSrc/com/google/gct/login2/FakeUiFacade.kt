@@ -23,7 +23,8 @@ class FakeUiFacade : UiFacade {
 
   override fun obtainVerificationCodeFromExternalUserInteraction(
     title: String?,
-    scopes: MutableCollection<String>
+    scopes: MutableCollection<String>,
+    preferredUser: String?
   ): VerificationCodeHolder {
     return verificationCodeHolder
   }

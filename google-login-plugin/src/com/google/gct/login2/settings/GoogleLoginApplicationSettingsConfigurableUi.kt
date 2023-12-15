@@ -19,6 +19,7 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
+import com.google.gct.login2.NewUserIntent
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -110,6 +111,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             GoogleLoginService.instance.logInAsync(
               message = null,
               features = emptySet(),
+              newUserIntent = NewUserIntent.YES,
               loginCompletedCallback = null
             )
           }
