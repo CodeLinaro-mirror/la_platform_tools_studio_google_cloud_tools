@@ -71,9 +71,10 @@ object GoogleOAuthServer : OAuthServer {
         jsonFactory,
         clientSecrets.details.clientId,
         clientSecrets.details.clientSecret,
-        verificationCodeHolder.verificationCode,
+        verificationCodeHolder.authorizationCode,
         verificationCodeHolder.redirectUrl
       )
+      .apply { set("code_verifier", verificationCodeHolder.codeVerifier) }
       .execute()
   }
 

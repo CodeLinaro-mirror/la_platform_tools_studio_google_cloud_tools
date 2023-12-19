@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2.common;
 
-import com.google.gct.login2.common.VerificationCodeHolder;
 import java.util.Collection;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;

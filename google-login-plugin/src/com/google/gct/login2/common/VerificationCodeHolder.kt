@@ -13,25 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login2.common;
+package com.google.gct.login2.common
+
+import com.google.gct.login2.Pkce
 
 /**
- * Holder for a Google OAuth verification code and the redirect URL used to create it.
+ * Data holder for exchanging for an access token
+ *
+ * @param authorizationCode: the authorization code returned from the request.
+ * @param redirectUrl: the redirect uri that's used for Google's authorization server sending a
+ *   response to studio.
+ * @param codeVerifier: the code verifier created by [Pkce], this is needed for supporting PKCE
+ *   protocol.
  */
-public class VerificationCodeHolder {
-  private final String verificationCode;
-  private final String redirectUrl;
-
-  public VerificationCodeHolder(String verificationCode, String redirectUrl) {
-    this.verificationCode = verificationCode;
-    this.redirectUrl = redirectUrl;
-  }
-
-  public String getRedirectUrl() {
-    return redirectUrl;
-  }
-
-  public String getVerificationCode() {
-    return verificationCode;
-  }
-}
+data class VerificationCodeHolder(
+  val authorizationCode: String,
+  val redirectUrl: String,
+  val codeVerifier: String
+)

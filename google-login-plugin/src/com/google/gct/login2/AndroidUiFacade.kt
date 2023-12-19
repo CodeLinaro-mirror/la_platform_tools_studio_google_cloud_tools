@@ -50,13 +50,19 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
         logErrorAndDisplayDialog(title ?: "Google Login", e)
         return null
       }
+
+    val pkce = Pkce()
     val authCodeRequestUrl =
       AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientId)
         .setRedirectUri(redirectUrl)
         .setScopes(scopes)
         .set("login_hint", preferredUser)
+        .apply {
+          codeChallenge = pkce.getChallenge()
+          codeChallengeMethod = pkce.getChallengeMethod()
+        }
     BrowserUtil.browse(authCodeRequestUrl.build())
-    val verificationCode =
+    val authorizationCode =
       try {
         serverReceiver.waitForCode()
       } catch (e: RequestCancelledException) {
@@ -67,11 +73,11 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
       } finally {
         receiver = null
       }
-    return VerificationCodeHolder(verificationCode, redirectUrl)
+    return VerificationCodeHolder(authorizationCode, redirectUrl, pkce.getCodeVerifier())
   }
 
   override fun showErrorDialog(title: String, message: String) {
-    Messages.showErrorDialog(message, title)
+    GoogleLoginUtils.showErrorDialog(message, title)
   }
 
   // TODO: update code to specify parent

@@ -19,7 +19,7 @@ import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.common.VerificationCodeHolder
 
 class FakeUiFacade : UiFacade {
-  private val verificationCodeHolder = VerificationCodeHolder("code", "url")
+  private val verificationCodeHolder = VerificationCodeHolder("code", "url", "code_verifier")
 
   override fun obtainVerificationCodeFromExternalUserInteraction(
     title: String?,
