@@ -82,13 +82,6 @@ interface GoogleLoginService {
    */
   fun logOut(showPrompt: Boolean = true, isForced: Boolean = false): Boolean
 
-  // For java callers who were implemented before the conversion of this file to Kotlin.
-  @Deprecated("Use alternate logIn()", replaceWith = ReplaceWith("logIn(null, null)"))
-  fun logIn() = logIn(null, null)
-
-  @Deprecated("Use alternate logOut()", replaceWith = ReplaceWith("logOut(true)"))
-  fun logOut() = logOut(true)
-
   fun getCredential() = activeUser?.credential
 
   fun isConnected() = activeUser?.googleLoginState?.isConnected == true

@@ -250,7 +250,7 @@ public class GoogleLoginState {
     ).addAction(
       NotificationAction.createExpiring(
         "Login...",
-        (action, notification) -> GoogleLogin.getInstance().logIn()
+        (action, notification) -> GoogleLogin.getInstance().logIn(null, (IGoogleLoginCompletedCallback)null)
       )
     ).whenExpired(
       () -> isNotificationShowing = false
