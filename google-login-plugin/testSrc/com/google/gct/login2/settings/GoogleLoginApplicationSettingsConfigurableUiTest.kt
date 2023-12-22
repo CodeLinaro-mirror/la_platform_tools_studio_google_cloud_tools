@@ -48,10 +48,11 @@ import java.awt.Graphics2D
 import java.awt.image.BufferedImage
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.verify
 
 class GoogleLoginApplicationSettingsConfigurableUiTest {
@@ -207,12 +208,15 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     verify(fakeService).logIn(null, null)
   }
 
-  @Ignore("b/315317124")
   @RunsInEdt
   @Test
   fun testLogout() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
     val fakeService: GoogleLoginService = mock()
+    val allUsersMap = mutableMapOf<String, CredentialedUser>()
+    doReturn(allUsersMap).whenever(fakeService).allUsers
+    var activeUser: CredentialedUser? = null
+    doAnswer { activeUser }.whenever(fakeService).activeUser
     application.replaceService(
       GoogleLoginService::class.java,
       fakeService,
@@ -237,10 +241,9 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
 
     val user1 = CredentialedUser("user1")
     val user2 = CredentialedUser("user2").apply { isActive = true }
-    synchronized(list) {
-      whenever(fakeService.allUsers).thenReturn(mapOf("user1" to user1, "user2" to user2))
-      whenever(fakeService.activeUser).thenReturn(CredentialedUser("user2"))
-    }
+    allUsersMap["user1"] = user1
+    allUsersMap["user2"] = user2
+    activeUser = user2
 
     // Verify that the action is enabled if there are users logged in
     createEvent().also { event ->
