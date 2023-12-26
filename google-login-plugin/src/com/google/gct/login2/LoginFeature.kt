@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import com.google.api.client.auth.oauth2.Credential
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import java.net.URL
@@ -30,6 +31,12 @@ interface LoginFeature {
     fun getExtensionByName(name: String): LoginFeature? {
       return EP_NAME.extensionList.firstOrNull { it.name == name }
     }
+
+    inline fun <reified T : LoginFeature> feature(): T =
+      EP_NAME.findExtension(T::class.java)
+        ?: throw RuntimeException(
+          "Couldn't find ${T::class}. Is your extension registered properly?"
+        )
   }
 
   val name: String
@@ -40,6 +47,12 @@ interface LoginFeature {
   val oAuthScopes: Collection<String>
   val isInternal: Boolean
     get() = false
+
+  fun credential(): Credential? = GoogleLoginService.instance.getCredential(this)
+
+  fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
+
+  fun logInAsync() = GoogleLoginService.instance.logInAsync(features = setOf(this))
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
