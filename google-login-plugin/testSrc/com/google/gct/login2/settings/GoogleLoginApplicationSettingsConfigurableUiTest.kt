@@ -20,6 +20,7 @@ import com.android.testutils.ImageDiffUtil
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
+import com.android.tools.adtui.stdui.EmptyStatePanel
 import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
@@ -67,6 +68,24 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
+  @RunsInEdt
+  @Test
+  fun testEmptyState() {
+    val panel =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .component
+        .findDescendant<EmptyStatePanel>()!!
+
+    waitForCondition(1, TimeUnit.SECONDS) { panel.isVisible }
+    assertThat(panel.reasonText)
+      .isEqualTo(
+        "No Google accounts added " +
+          "Add a Google account to start using features like Studio Bot, Firebase Direct " +
+          "Access, and App Quality Insights with Crashlytics."
+      )
+  }
+
   @Test
   fun testUserModel() {
     val user1 = CredentialedUser.createPlaceholder("user1")
@@ -79,7 +98,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
     val model = list.model as DefaultListModel
     assertThat(model.elements().toList()).containsExactly(user1, user2)
 
@@ -97,7 +116,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createFeatureListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(
         // No internal feature (loginFeatureRule.ENFORCED) is shown.
@@ -199,7 +218,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
 
     val createEvent = {
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))

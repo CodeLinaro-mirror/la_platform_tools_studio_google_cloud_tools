@@ -38,7 +38,7 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:google-api-client",
         "//prebuilts/studio/intellij-sdk:studio-sdk-test-framework[test]",
         "//tools/base/studio-grpc-testutils:studio.studio-grpc-testutils[module, test]",
-        "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module, test]",
+        "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module]",
         "//tools/adt/idea/.idea/libraries:jetbrains.kotlinx.coroutines.test[test]",
         "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils[module, test]",
     ],

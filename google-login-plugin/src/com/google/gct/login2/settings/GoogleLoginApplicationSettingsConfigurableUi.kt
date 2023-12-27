@@ -15,6 +15,11 @@
  */
 package com.google.gct.login2.settings
 
+import com.android.tools.adtui.stdui.ActionData
+import com.android.tools.adtui.stdui.EmptyStatePanel
+import com.android.tools.adtui.stdui.LabelData
+import com.android.tools.adtui.stdui.NewLineChunk
+import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
@@ -28,6 +33,8 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
@@ -43,6 +50,7 @@ import com.jetbrains.rd.util.concurrentMapOf
 import icons.GoogleLoginIcons
 import java.awt.AlphaComposite
 import java.awt.BorderLayout
+import java.awt.CardLayout
 import java.awt.Dimension
 import java.awt.Image
 import java.awt.image.BufferedImage
@@ -74,11 +82,39 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   override fun apply(settings: Unit) {}
 
   override fun getComponent(): JComponent {
-    val component =
+    val cardLayout = CardLayout()
+    val component = JPanel(cardLayout)
+    val mainComponent =
       JPanel(BorderLayout()).apply {
         add(createUserListPanel(), BorderLayout.WEST)
         add(createFeatureListPanel(), BorderLayout.CENTER)
       }
+
+    val emptyComponent =
+      EmptyStatePanel(
+        LabelData(
+          TextChunk("No Google accounts added"),
+          NewLineChunk,
+          TextChunk(
+            "Add a Google account to start using features like Studio Bot, Firebase Direct"
+          ),
+          NewLineChunk,
+          TextChunk("Access, and App Quality Insights with Crashlytics.")
+        ),
+        actionData =
+          ActionData("Add an account...") {
+            service<GoogleLoginService>().logInAsync(newUserIntent = NewUserIntent.YES)
+          }
+      )
+    component.add(mainComponent, "main")
+    component.add(emptyComponent, "empty")
+    scope.launch {
+      service<GoogleLoginService>().allUsersFlow.collect { users ->
+        invokeLater(ModalityState.any()) {
+          cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
+        }
+      }
+    }
 
     return component
   }
