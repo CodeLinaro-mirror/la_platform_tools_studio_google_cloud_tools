@@ -37,7 +37,6 @@ interface LoginFeature {
   val infoUrl: URL?
   val infoUrlDisplayText: String?
   val settingsAction: AnAction?
-  val settingsActionDisplayText: String?
   val oAuthScopes: Collection<String>
   val isInternal: Boolean
     get() = false
@@ -57,9 +56,6 @@ class UserInfoEnforcedFeature : LoginFeature {
     get() = null
 
   override val settingsAction: AnAction?
-    get() = null
-
-  override val settingsActionDisplayText: String?
     get() = null
 
   override val oAuthScopes: Collection<String>

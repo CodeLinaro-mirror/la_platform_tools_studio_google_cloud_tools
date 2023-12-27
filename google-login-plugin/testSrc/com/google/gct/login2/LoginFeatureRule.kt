@@ -52,6 +52,5 @@ class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature 
   override val infoUrl: URL? = null
   override val infoUrlDisplayText: String? = null
   override val settingsAction: AnAction? = null
-  override val settingsActionDisplayText: String? = null
   override val oAuthScopes: Collection<String> = scopes
 }
