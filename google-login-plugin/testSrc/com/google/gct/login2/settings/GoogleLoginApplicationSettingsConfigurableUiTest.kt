@@ -100,7 +100,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .findDescendant<JBList<CredentialedUser>> { true }!!
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(
-        loginFeatureRule.ENFORCED,
+        // No internal feature (loginFeatureRule.ENFORCED) is shown.
         loginFeatureRule.FEATURE1,
         loginFeatureRule.FEATURE2
       )

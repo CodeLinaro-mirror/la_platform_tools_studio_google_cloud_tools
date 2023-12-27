@@ -212,7 +212,9 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   fun createFeatureListPanel(): JComponent {
     val list = JBList<LoginFeature>()
     list.model =
-      DefaultListModel<LoginFeature>().apply { addAll(LoginFeature.EP_NAME.extensionList) }
+      DefaultListModel<LoginFeature>().apply {
+        addAll(LoginFeature.EP_NAME.extensionList.filterNot { it.isInternal })
+      }
     list.installCellRenderer {
       JPanel(BorderLayout()).apply {
         add(JBLabel(it.name), BorderLayout.NORTH)
