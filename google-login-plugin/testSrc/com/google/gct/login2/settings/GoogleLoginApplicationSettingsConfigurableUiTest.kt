@@ -147,7 +147,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .createUserListPanel()
         .findDescendant<JBList<CredentialedUser>> { true }!!
 
-    list.selectedIndex = 0
+    // Expected list content: user2, user1, user3
+    list.selectedIndex = 1 // select user1
     waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user1" }
     val createEvent = {
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
@@ -161,14 +162,14 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     }
 
     // Verify that the action is disabled if the active user is selected
-    list.selectedIndex = 1
+    list.selectedIndex = 0 // select user2
     createEvent().also { event ->
       SwitchUserAction.update(event)
       assertThat(event.presentation.isEnabled).isFalse()
     }
 
     // Check that the action switches the active user
-    list.selectedIndex = 0
+    list.selectedIndex = 1 // select user1
     createEvent().also { event ->
       SwitchUserAction.actionPerformed(event)
       verify(loginUsersRule.loginService).setActiveUser("user1")
@@ -225,7 +226,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       TimeUnit.SECONDS
     ) // Make sure we have update from refreshing before next user selection.
 
-    list.selectedIndex = 1
+    // Expected list content: user2, user1
+    list.selectedIndex = 0 // select user2
     waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
     // Verify that the action is enabled if there are users logged in
