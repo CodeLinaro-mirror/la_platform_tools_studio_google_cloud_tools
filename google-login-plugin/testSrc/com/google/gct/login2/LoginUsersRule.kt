@@ -56,6 +56,8 @@ class LoginUsersRule : NamedExternalResource() {
   // logged in with all features
   fun setActiveUser(email: String) = setActiveUser(email, LoginFeature.EP_NAME.extensionList)
 
+  fun getUser(email: String): CredentialedUser? = loginService.allUsersFlow.value[email]
+
   override fun after(description: Description) {
     Disposer.dispose(disposable)
   }
