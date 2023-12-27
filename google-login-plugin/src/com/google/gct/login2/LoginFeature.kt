@@ -18,7 +18,6 @@ package com.google.gct.login2
 import com.google.api.client.auth.oauth2.Credential
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
-import java.net.URL
 
 /**
  * Extension representing a feature that requires google login with certain [oAuthScopes]. The
@@ -41,7 +40,7 @@ interface LoginFeature {
 
   val name: String
   val description: String
-  val infoUrl: URL?
+  val infoUrl: String?
   val infoUrlDisplayText: String?
   val settingsAction: AnAction?
   val oAuthScopes: Collection<String>
@@ -62,7 +61,7 @@ class UserInfoEnforcedFeature : LoginFeature {
   override val description: String
     get() = "This is for getting user info (email)."
 
-  override val infoUrl: URL?
+  override val infoUrl: String?
     get() = null
 
   override val infoUrlDisplayText: String?
