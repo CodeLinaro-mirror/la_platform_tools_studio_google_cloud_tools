@@ -23,20 +23,29 @@ import com.android.testutils.waitForCondition
 import com.android.tools.adtui.stdui.EmptyStatePanel
 import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
+import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
+import com.google.gct.login2.FakeLoginFeature
+import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
 import com.google.gct.login2.PreferredUser
 import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
+import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.ToolbarDecorator
+import com.intellij.ui.components.AnActionLink
+import com.intellij.ui.components.BrowserLink
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import icons.GoogleLoginIcons
 import java.awt.Color
@@ -45,6 +54,7 @@ import java.awt.Graphics2D
 import java.awt.image.BufferedImage
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
+import javax.swing.JButton
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -107,21 +117,6 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       (list.model as DefaultListModel).elements().toList().contains(user3)
     }
     assertThat((list.model as DefaultListModel).elements().toList()).containsExactly(user1, user3)
-  }
-
-  @Test
-  fun testFeatureModel() {
-    val list =
-      GoogleLoginApplicationSettingsConfigurableUi()
-        .also { Disposer.register(disposableRule.disposable, it) }
-        .createFeatureListPanel()
-        .findDescendant<JBList<CredentialedUser>>()!!
-    assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
-      .containsExactly(
-        // No internal feature (loginFeatureRule.ENFORCED) is shown.
-        loginFeatureRule.FEATURE1,
-        loginFeatureRule.FEATURE2,
-      )
   }
 
   @Test
@@ -258,5 +253,65 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       LogoutAction.actionPerformed(event)
       verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
     }
+  }
+
+  @RunsInEdt
+  @Test
+  fun testFeaturePanel() {
+    (LoginFeature.getExtensionByName("test_feature_1") as FakeLoginFeature).apply {
+      description = "this is test feature 1"
+      infoUrl = "http://example.com/feature1"
+      infoUrlDisplayText = "Here's URL 1"
+    }
+    val feature2Action =
+      object : AnAction("Feature 2 Action") {
+        override fun actionPerformed(e: AnActionEvent) {}
+      }
+    (LoginFeature.getExtensionByName("test_feature_2") as FakeLoginFeature).apply {
+      description = "this is test feature 2"
+      settingsAction = feature2Action
+    }
+
+    val component =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .component
+    val feature1panel = component.flatten().single { it.name == "test_feature_1 panel" }
+    val feature2panel = component.flatten().single { it.name == "test_feature_2 panel" }
+
+    val title = feature1panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
+    assertThat(title.toString()).isEqualTo("test_feature_1")
+
+    val description = feature1panel.flatten().filterIsInstance<JBLabel>().first()
+    // description text isn't set until there's a resize event
+    description.componentListeners.forEach { it.componentResized(null) }
+    assertThat(description.text)
+      .isEqualTo(
+        "<html><body><div style='color:#808080;width:250px'>this is test feature 1</div></body></html>"
+      )
+
+    val enableButton1 = feature1panel.flatten().filterIsInstance<JButton>().first()
+    assertThat(enableButton1.text).isEqualTo("Allow")
+
+    val feature1Link = feature1panel.flatten().filterIsInstance<BrowserLink>().first()
+    assertThat(feature1Link.text).isEqualTo("Here's URL 1")
+    assertThat(feature1Link.url).isEqualTo("http://example.com/feature1")
+
+    val title2 = feature2panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
+    assertThat(title2.toString()).isEqualTo("test_feature_2")
+
+    val description2 = feature2panel.flatten().filterIsInstance<JBLabel>().first()
+    // description text isn't set until there's a resize event
+    description2.componentListeners.forEach { it.componentResized(null) }
+    assertThat(description2.text)
+      .isEqualTo(
+        "<html><body><div style='color:#808080;width:250px'>this is test feature 2</div></body></html>"
+      )
+
+    val enableButton2 = feature2panel.flatten().filterIsInstance<JButton>().first()
+    assertThat(enableButton2.text).isEqualTo("Allow")
+
+    val feature2Link = feature2panel.flatten().filterIsInstance<AnActionLink>().first()
+    assertThat(feature2Link.text).isEqualTo("Feature 2 Action")
   }
 }

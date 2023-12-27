@@ -29,6 +29,7 @@ import com.google.gct.login2.PreferredUser
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
@@ -40,9 +41,13 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.ui.JBColor
+import com.intellij.ui.RelativeFont
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.TitledSeparator
 import com.intellij.ui.ToolbarDecorator
+import com.intellij.ui.components.AnActionLink
+import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.util.IconUtil
@@ -53,12 +58,17 @@ import java.awt.AlphaComposite
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
+import java.awt.Font
 import java.awt.Image
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.image.BufferedImage
 import java.awt.image.BufferedImage.TYPE_INT_ARGB
+import javax.swing.Box
 import javax.swing.DefaultListModel
 import javax.swing.Icon
 import javax.swing.ImageIcon
+import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.ListSelectionModel
@@ -256,18 +266,79 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   @VisibleForTesting
   fun createFeatureListPanel(): JComponent {
-    val list = JBList<LoginFeature>()
-    list.model =
-      DefaultListModel<LoginFeature>().apply {
-        addAll(LoginFeature.EP_NAME.extensionList.filterNot { it.isInternal })
+    val list =
+      JPanel(VerticalFlowLayout()).apply {
+        border = JBUI.Borders.customLine(JBColor.border(), 1, 0, 1, 1)
+        add(
+          JBLabel("Available integrations").apply {
+            font = RelativeFont.LARGE.derive(font.deriveFont(Font.BOLD))
+            border = JBUI.Borders.empty(6, 9)
+          }
+        )
       }
-    list.installCellRenderer {
-      JPanel(BorderLayout()).apply {
-        add(JBLabel(it.name), BorderLayout.NORTH)
-        add(JBLabel(it.description), BorderLayout.CENTER)
+    val features = LoginFeature.EP_NAME.extensionList.filterNot { it.isInternal }
+    var first = true
+    features.forEach {
+      if (!first) {
+        list.add(TitledSeparator())
+      } else {
+        first = false
       }
+      list.add(makeFeaturePanel(it))
     }
     return list
+  }
+
+  private fun makeFeaturePanel(feature: LoginFeature): JComponent {
+    val description = JBLabel().apply { border = JBUI.Borders.empty(5, 1) }
+    val title =
+      SimpleColoredComponent().apply {
+        isOpaque = false
+        ipad = JBUI.emptyInsets()
+        myBorder = JBUI.Borders.empty(0, 1)
+        append(feature.name, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+      }
+    val renderer =
+      JPanel(BorderLayout()).apply {
+        border = JBUI.Borders.empty(0, 8)
+        add(
+          JPanel(BorderLayout()).apply {
+            add(title, BorderLayout.NORTH)
+            add(description, BorderLayout.CENTER)
+          },
+          BorderLayout.CENTER,
+        )
+        add(
+          JPanel(BorderLayout()).apply {
+            // TODO: hook up button
+            add(JButton("Allow"), BorderLayout.NORTH)
+            add(Box.createVerticalGlue(), BorderLayout.CENTER)
+          },
+          BorderLayout.EAST,
+        )
+        feature.infoUrl?.let { url ->
+          add(BrowserLink(feature.infoUrlDisplayText ?: url, url), BorderLayout.SOUTH)
+        }
+        feature.settingsAction?.let { action ->
+          add(AnActionLink(action, ActionPlaces.UNKNOWN), BorderLayout.SOUTH)
+        }
+      }
+    // for testing
+    renderer.name = "${feature.name} panel"
+    description.addComponentListener(
+      object : ComponentAdapter() {
+        override fun componentResized(e: ComponentEvent?) {
+          val color = String.format("%06X", JBColor.GRAY.rgb and 0xFFFFFF)
+          val width =
+            (renderer.width / 1.3 - JBUI.scale(80))
+              .coerceAtLeast(JBUI.scale(250).toDouble())
+              .toInt()
+          description.text =
+            "<html><body><div style='color:#$color;width:${width}px'>${feature.description}</div></body></html>"
+        }
+      }
+    )
+    return renderer
   }
 }
 
