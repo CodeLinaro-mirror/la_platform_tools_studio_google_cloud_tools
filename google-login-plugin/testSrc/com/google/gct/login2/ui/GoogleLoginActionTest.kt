@@ -16,48 +16,84 @@
 package com.google.gct.login2.ui
 
 import com.android.flags.junit.FlagRule
-import com.android.testutils.MockitoKt.mock
+import com.android.testutils.ImageDiffUtil
+import com.android.testutils.TestUtils
+import com.android.tools.adtui.swing.popup.JBPopupRule
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
-import com.intellij.ide.ui.search.SearchUtil
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.options.ShowSettingsUtil
-import com.intellij.openapi.options.ex.ConfigurableExtensionPointUtil
+import com.google.gct.login2.LoginUsersRule
+import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
-import com.intellij.testFramework.replaceService
-import java.awt.event.MouseEvent
-import javax.swing.JPanel
+import icons.GoogleLoginIcons
+import java.awt.Color
+import java.awt.GradientPaint
+import java.awt.Graphics2D
+import java.awt.image.BufferedImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.mockito.Mockito.verify
 
 @RunsInEdt
 class GoogleLoginActionTest {
   private val disposableRule = DisposableRule()
+  private val popupRule = JBPopupRule()
+  private val loginUsersRule = LoginUsersRule()
 
   @get:Rule
   val chain: RuleChain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(disposableRule)
       .around(ApplicationRule())
+      .around(popupRule)
+      .around(loginUsersRule)
 
   @Test
-  fun testSettingsUi() {
-    val settingsUtil: ShowSettingsUtil = mock()
-    ApplicationManager.getApplication()
-      .replaceService(ShowSettingsUtil::class.java, settingsUtil, disposableRule.disposable)
-    // Invoke the login action with a test event
-    val inputEvent = MouseEvent(JPanel(), 0, 0, 0, 12, 34, 1, false)
-    GoogleLoginAction().actionPerformed(TestActionEvent.createTestEvent(null, null, inputEvent))
-    // validate that we're trying to show the correct configurable
-    verify(settingsUtil).showSettingsDialog(null, "Google Accounts")
+  fun testPopup() {
+    val action = GoogleLoginAction()
+    // note the popup won't actually get shown, but for our purposes that's fine.
+    action.actionPerformed(TestActionEvent.createTestEvent())
+    val popup = popupRule.fakePopupFactory.getPopup<JBPopup>(0)
+    assertThat(popup.content).isInstanceOf(GoogleLoginUsersPanel::class.java)
+  }
 
-    // validate that the accounts configurable actually exists
-    val groups = ConfigurableExtensionPointUtil.getConfigurableGroup(null, true)
-    assertThat(SearchUtil.expandGroup(groups).map { it.displayName }).contains("Google Accounts")
+  @Test
+  fun testPresentation() {
+    val action = GoogleLoginAction()
+    val testEvent = TestActionEvent.createTestEvent()
+    action.update(testEvent)
+    assertThat(testEvent.presentation.text).isEqualTo("Sign in to Google...")
+    assertThat(testEvent.presentation.icon).isSameAs(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR)
+
+    loginUsersRule.setActiveUser("test")
+
+    action.update(testEvent)
+    assertThat(testEvent.presentation.text).isEqualTo("test")
+    assertThat(testEvent.presentation.icon)
+      .isSameAs(GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR)
+
+    val userImage = BufferedImage(220, 220, BufferedImage.TYPE_INT_ARGB)
+    (userImage.graphics as Graphics2D).run {
+      paint = GradientPaint(0f, 0f, Color.RED, 220f, 220f, Color.BLUE)
+      fillRect(0, 0, 220, 220)
+    }
+    loginUsersRule.setActiveUser("test2", picture = userImage)
+    action.update(testEvent)
+    assertThat(testEvent.presentation.text).isEqualTo("test2")
+
+    val actualIcon = testEvent.presentation.icon
+    val actualIconImage =
+      BufferedImage(actualIcon.iconWidth, actualIcon.iconHeight, BufferedImage.TYPE_INT_ARGB)
+    actualIcon.paintIcon(null, actualIconImage.graphics, 0, 0)
+    val testDataRoot =
+      TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
+    ImageDiffUtil.assertImageSimilar(
+      testDataRoot.resolve("GoogleLoginActionTest_testPresentation.png"),
+      actualIconImage,
+      1.0,
+      0,
+    )
   }
 }

@@ -26,7 +26,8 @@ import com.google.gct.login2.common.AuthorizationCodeHolder
 internal const val TEST_EMAIL = "test_user@gmail.com"
 
 open class FakeOAuthServer : OAuthServer {
-  private var userInfoResponse = Userinfo().setEmail(TEST_EMAIL)
+  var userInfoResponse = Userinfo().setEmail(TEST_EMAIL)
+
   private var tokenResponse =
     GoogleTokenResponse().apply {
       refreshToken = "refreshToken"
@@ -55,10 +56,6 @@ open class FakeOAuthServer : OAuthServer {
     jsonFactory: JsonFactory,
     credential: HttpRequestInitializer,
   ): Userinfo = userInfoResponse
-
-  fun setUserInfoResponse(userInfo: Userinfo) {
-    this.userInfoResponse = userInfo
-  }
 
   fun setTokenResponse(token: GoogleTokenResponse) {
     this.tokenResponse = token

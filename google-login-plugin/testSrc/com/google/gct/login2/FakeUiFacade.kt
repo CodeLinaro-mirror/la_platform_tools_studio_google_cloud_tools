@@ -30,8 +30,9 @@ class FakeUiFacade(
     preferredUser: String?,
   ): AuthorizationCodeHolder {
     if (preferredUser != null) {
-      oAuthServer?.setUserInfoResponse(Userinfo().setEmail(preferredUser))
-      client?.setUserInfo(Userinfo().setEmail(preferredUser))
+      oAuthServer?.userInfoResponse =
+        (oAuthServer?.userInfoResponse ?: Userinfo()).setEmail(preferredUser)
+      client?.userInfo = (client?.userInfo ?: Userinfo()).setEmail(preferredUser)
     }
     return authorizationCodeHolder
   }

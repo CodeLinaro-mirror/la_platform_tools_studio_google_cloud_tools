@@ -21,6 +21,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.replaceService
+import java.awt.Image
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.Description
 
@@ -28,13 +29,12 @@ class LoginUsersRule : NamedExternalResource() {
 
   lateinit var loginService: GoogleLoginService
   private lateinit var disposable: Disposable
+  private val oAuthServer = FakeOAuthServer()
+  private val client = FakeGoogleAccountClient()
+  private val uiFacade = FakeUiFacade(oAuthServer, client)
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
-
-    val oAuthServer = FakeOAuthServer()
-    val client = FakeGoogleAccountClient()
-    val uiFacade = FakeUiFacade(oAuthServer, client)
 
     loginService =
       GoogleLoginServiceImpl(client, uiFacade, oAuthServer, GoogleLoginApplicationSettings()).also {
@@ -45,7 +45,16 @@ class LoginUsersRule : NamedExternalResource() {
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
   }
 
-  fun setActiveUser(email: String, features: Collection<LoginFeature>) {
+  fun setActiveUser(
+    email: String,
+    name: String? = null,
+    picture: Image? = null,
+    features: Collection<LoginFeature> = LoginFeature.EP_NAME.extensionList,
+  ) {
+    oAuthServer.userInfoResponse = oAuthServer.userInfoResponse.setName(name)
+    client.userInfo = client.userInfo.setName(name)
+    client.picture = picture
+
     runBlocking { loginService.logIn(features.toSet(), PreferredUser.User(email)) }
   }
 
@@ -54,7 +63,8 @@ class LoginUsersRule : NamedExternalResource() {
   }
 
   // logged in with all features
-  fun setActiveUser(email: String) = setActiveUser(email, LoginFeature.EP_NAME.extensionList)
+  fun setActiveUser(email: String) =
+    setActiveUser(email, features = LoginFeature.EP_NAME.extensionList)
 
   fun getUser(email: String): CredentialedUser? = loginService.allUsersFlow.value[email]
 

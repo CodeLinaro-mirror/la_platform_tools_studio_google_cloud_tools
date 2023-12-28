@@ -26,6 +26,7 @@ import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.PreferredUser
+import com.google.gct.login2.ui.UsersListCellRenderer
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -49,24 +50,15 @@ import com.intellij.ui.components.AnActionLink
 import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
-import com.intellij.util.IconUtil
 import com.intellij.util.ui.JBUI
-import com.jetbrains.rd.util.concurrentMapOf
-import icons.GoogleLoginIcons
-import java.awt.AlphaComposite
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
 import java.awt.Font
-import java.awt.Image
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
-import java.awt.image.BufferedImage
-import java.awt.image.BufferedImage.TYPE_INT_ARGB
 import javax.swing.Box
 import javax.swing.DefaultListModel
-import javax.swing.Icon
-import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
@@ -80,7 +72,6 @@ internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.setting
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
-  private val avatars = concurrentMapOf<Image, Icon>()
   private val scope = AndroidCoroutineScope(this, AndroidDispatchers.uiThread(ModalityState.any()))
   private val service = service<GoogleLoginService>()
   private val selectedUserFlow: MutableStateFlow<CredentialedUser?> = MutableStateFlow(null)
@@ -147,7 +138,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       if (SELECTED_USER_KEY.`is`(key)) list.selectedValue else null
     }
     list.apply {
-      installCellRenderer { createCellRenderer(it, list) }
+      cellRenderer = UsersListCellRenderer()
       background = JBColor.WHITE
     }
 
@@ -186,65 +177,6 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         }
     }
     return result
-  }
-
-  private fun createCellRenderer(user: CredentialedUser, list: JComponent): JComponent {
-    return JPanel(BorderLayout()).apply {
-      add(JBLabel(getOrCreateAvatar(user.picture, list)), BorderLayout.WEST)
-      add(
-        JPanel(VerticalFlowLayout(VerticalFlowLayout.MIDDLE, 5, 0, true, false)).apply {
-          add(
-            SimpleColoredComponent().apply {
-              append(user.name ?: user.email, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
-              isOpaque = false
-            }
-          )
-          add(
-            SimpleColoredComponent().apply {
-              append(user.email, SimpleTextAttributes.GRAY_ATTRIBUTES)
-              isOpaque = false
-            }
-          )
-          if (service.activeUserFlow.value == user) {
-            add(
-              JPanel(BorderLayout()).apply {
-                add(
-                  SimpleColoredComponent().apply {
-                    append("Currently active")
-                    isOpaque = true
-                  },
-                  BorderLayout.WEST,
-                )
-                border = JBUI.Borders.empty(3)
-                isOpaque = false
-              }
-            )
-          }
-          isOpaque = false
-        },
-        BorderLayout.CENTER,
-      )
-      border = JBUI.Borders.empty(2, 3, 2, 0)
-    }
-  }
-
-  @VisibleForTesting
-  fun getOrCreateAvatar(picture: Image?, list: JComponent): Icon {
-    picture ?: return GoogleLoginIcons.LOGGED_OUT_USER_AVATAR
-
-    return avatars.computeIfAbsent(picture) {
-      picture.let { src ->
-        val width = src.getWidth(null)
-        val height = src.getHeight(null)
-        val dest = BufferedImage(width, height, TYPE_INT_ARGB)
-        dest.createGraphics().apply {
-          fillOval(0, 0, width, height)
-          composite = AlphaComposite.getInstance(AlphaComposite.SRC_IN)
-          drawImage(src, 0, 0, width, height, null)
-        }
-        IconUtil.scale(ImageIcon(dest), list, 0.5f)
-      }
-    }
   }
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
