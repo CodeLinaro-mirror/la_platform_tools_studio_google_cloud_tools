@@ -103,7 +103,7 @@ class LoginUsersTest {
   @Test
   fun `logIn updates status with new user`() = runTest {
     val loginService = initGoogleLoginService()
-    loginService.logIn(null)
+    loginService.logIn()
 
     with(loginService.allUsersFlow.value) {
       assertThat(size).isEqualTo(1)
@@ -119,7 +119,7 @@ class LoginUsersTest {
   fun `logIn to a feature updates status with new user`() = runTest {
     val loginService = initGoogleLoginService()
 
-    loginService.logIn(null, setOf(loginFeatureRule.FEATURE1))
+    loginService.logIn(setOf(loginFeatureRule.FEATURE1))
 
     with(loginService.allUsersFlow.value) {
       assertThat(size).isEqualTo(1)
@@ -135,7 +135,7 @@ class LoginUsersTest {
   fun `logOut all users updates status`() = runTest {
     val loginService = initGoogleLoginService()
 
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value).isNotEmpty()
     assertThat(loginService.activeUserFlow.value).isNotNull()
 
@@ -147,7 +147,7 @@ class LoginUsersTest {
   @Test
   fun `logOut single and the only user updates status`() = runTest {
     val loginService = initGoogleLoginService()
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value).isNotEmpty()
     assertThat(loginService.activeUserFlow.value).isNotNull()
 
@@ -162,12 +162,12 @@ class LoginUsersTest {
     val loginService = initGoogleLoginService()
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
 
@@ -182,12 +182,12 @@ class LoginUsersTest {
     val loginService = initGoogleLoginService()
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
 
@@ -201,12 +201,12 @@ class LoginUsersTest {
     val loginService = initGoogleLoginService()
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
     oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
-    loginService.logIn(null)
+    loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
 

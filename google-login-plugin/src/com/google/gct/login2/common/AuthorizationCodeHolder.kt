@@ -26,7 +26,7 @@ import com.google.gct.login2.Pkce
  * @param codeVerifier: the code verifier created by [Pkce], this is needed for supporting PKCE
  *   protocol.
  */
-data class VerificationCodeHolder(
+data class AuthorizationCodeHolder(
   val authorizationCode: String,
   val redirectUrl: String,
   val codeVerifier: String

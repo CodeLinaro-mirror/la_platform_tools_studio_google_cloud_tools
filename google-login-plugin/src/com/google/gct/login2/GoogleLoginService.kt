@@ -67,22 +67,15 @@ interface GoogleLoginService {
    * notify the user. If the login process succeeds, the user's account credentials are updated in
    * the [CredentialedUsersManager].
    *
-   * If not null, then [message] is displayed above the login dialog. This is for when the user is
-   * presented the login dialog from doing something other than logging in, such as accessing Google
-   * API services. It should say something like "Importing a project from Google Project Hosting
-   * requires signing in."
-   *
    * Returns once the login process completes.
    */
   suspend fun logIn(
-    message: String? = null,
     features: Set<LoginFeature> = emptySet(),
     newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN
   )
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
-    message: String? = null,
     features: Set<LoginFeature> = emptySet(),
     newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null
@@ -191,13 +184,12 @@ internal class GoogleLoginServiceImpl(
   }
 
   override fun logInAsync(
-    message: String?,
     features: Set<LoginFeature>,
     newUserIntent: NewUserIntent,
     loginCompletedCallback: LoginLogoutCompletedCallback?
   ) {
     scope
-      .launch { logIn(message, features, newUserIntent) }
+      .launch { logIn(features, newUserIntent) }
       .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
   }
 
@@ -214,11 +206,7 @@ internal class GoogleLoginServiceImpl(
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
-  override suspend fun logIn(
-    message: String?,
-    features: Set<LoginFeature>,
-    newUserIntent: NewUserIntent
-  ) {
+  override suspend fun logIn(features: Set<LoginFeature>, newUserIntent: NewUserIntent) {
     suspendCancellableCoroutine<Unit> { cont ->
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
@@ -249,7 +237,7 @@ internal class GoogleLoginServiceImpl(
 
             val preferredUser =
               if (newUserIntent == NewUserIntent.YES) null else activeUserFlow.value?.email
-            loggedIn = state.logIn(message, features, preferredUser)
+            loggedIn = state.logIn(features, preferredUser)
           }
 
           override fun onCancel() {
@@ -263,7 +251,7 @@ internal class GoogleLoginServiceImpl(
           private fun notifyOnComplete() {
             if (loggedIn) {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
-              userManager.addOrUpdateUser(state.createCredentialedUser())
+              userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
               cont.resume(Unit)
             } else {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
@@ -290,7 +278,7 @@ internal class GoogleLoginServiceImpl(
       val allStatus = user.getLoginStates().map { it.logOut() }
 
       if (activeUserFlow.value == null) {
-        // We make another account as active if there is
+        // If the user list is not empty, we'll select one user as active.
         allUsersFlow.value.firstOrNull()?.let { setActiveUser(it.key) }
       }
 
@@ -363,7 +351,7 @@ internal class GoogleLoginServiceImpl(
               loginApplicationSettings
             )
 
-          userManager.addOrUpdateUser(state.createCredentialedUser())
+          state.createCredentialedUser()?.let { userManager.addOrUpdateUser(it) }
         }
     }
 
@@ -379,8 +367,8 @@ internal class GoogleLoginServiceImpl(
 
   override fun dispose() = Unit
 
-  private fun GoogleLoginState.createCredentialedUser(): CredentialedUser {
-    val credential = makeCredential()
+  private fun GoogleLoginState.createCredentialedUser(): CredentialedUser? {
+    val credential = makeCredential() ?: return null
     val userInfo = accountClient.getUserInfo(credential)
     val image = userInfo?.let { accountClient.getUserPicture(it) }
     return CredentialedUser(

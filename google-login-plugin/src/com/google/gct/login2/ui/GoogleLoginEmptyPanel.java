@@ -66,7 +66,7 @@ public class GoogleLoginEmptyPanel extends JPanel {
 
   protected void doLogin(Boolean noUsersAvailable) {
     NewUserIntent newUserIntent = noUsersAvailable ? NewUserIntent.YES : NewUserIntent.NO;
-    GoogleLoginService.getInstance().logInAsync(null, Collections.emptySet(), newUserIntent, null);
+    GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), newUserIntent, null);
   }
 
   protected JBScrollPane getContentPane() {

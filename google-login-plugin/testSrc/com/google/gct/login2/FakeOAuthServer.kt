@@ -21,7 +21,7 @@ import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.model.Userinfo
-import com.google.gct.login2.common.VerificationCodeHolder
+import com.google.gct.login2.common.AuthorizationCodeHolder
 
 internal const val TEST_EMAIL = "test_user@gmail.com"
 
@@ -38,7 +38,7 @@ open class FakeOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    authorizationCodeHolder: AuthorizationCodeHolder
   ) = tokenResponse
 
   override fun revokeToken(token: String) = Unit

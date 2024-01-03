@@ -186,7 +186,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     addButton.actionPerformed(
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
     )
-    verify(loginUsersRule.loginService).logInAsync(null, emptySet(), NewUserIntent.YES, null)
+    verify(loginUsersRule.loginService).logInAsync(emptySet(), NewUserIntent.YES, null)
   }
 
   @RunsInEdt

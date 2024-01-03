@@ -109,7 +109,6 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableRemoveAction()
           setAddAction {
             service.logInAsync(
-              message = null,
               features = emptySet(),
               newUserIntent = NewUserIntent.YES,
               loginCompletedCallback = null

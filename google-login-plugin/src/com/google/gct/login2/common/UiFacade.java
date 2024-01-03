@@ -26,23 +26,13 @@ import javax.annotation.Nullable;
 public interface UiFacade {
 
   /**
-   * Initiates a browser-based user-facing interaction with the OAuth server that culminates in the
-   * delivery of an OAuth verification code from the OAuth server, and returns that code. An
-   * implementation of this method may obtain its return value, for example, directly from the
-   * browser, or from a widget into which the user is asked to copy and paste a verification code
-   * displayed by the browser.
+   * We prompt user for consent and obtain the authorization code for the following access & refresh token exchange.
    *
-   * @param title a title for the widget containing the browser display
    * @param scopes list of scopes for which we are requesting consent
    * @param preferredUser this username is prefilled when logging in
-   * @return a {@link VerificationCodeHolder} object with the verification code generated and the
-   *     redirect URL or null if there was an error generating the verification code or the redirect
-   *     URL.
    */
   @Nullable
-  VerificationCodeHolder obtainVerificationCodeFromExternalUserInteraction(@Nullable String title,
-                                                                           @Nonnull Collection<String> scopes,
-                                                                           @Nullable String preferredUser);
+  AuthorizationCodeHolder obtainAuthorizationCode(@Nonnull Collection<String> scopes, @Nullable String preferredUser);
 
   /**
    * Displays an error dialog with a specified title and message and blocks until the user dismisses
@@ -52,22 +42,6 @@ public interface UiFacade {
    * @param message the specified message
    */
   void showErrorDialog(String title, String message);
-
-  /**
-   * Displays a question dialog with a specified title and yes/no question, blocks until the user
-   * responds, and returns the user's response.
-   *
-   * @param title the specified title
-   * @param message the specified yes/no question
-   * @return {@code true} for a yes response, {@code false} for a no response
-   */
-  boolean askYesOrNo(String title, String message);
-
-  /**
-   * Causes a widget that displays logged-in/logged-out status to query the current status and
-   * to refresh itself accordingly.
-   */
-  void notifyStatusIndicator();
 
   /**
    * Stops the current login or logout process.
