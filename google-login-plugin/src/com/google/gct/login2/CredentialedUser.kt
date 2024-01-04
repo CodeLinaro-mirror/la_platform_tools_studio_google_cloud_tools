@@ -18,43 +18,50 @@ package com.google.gct.login2
 import com.google.api.client.auth.oauth2.Credential
 import java.awt.Image
 
-/** Class that represents a single logged in user. */
-class CredentialedUser {
-  var name: String? = null
-    private set
-
-  var picture: Image? = null
-    private set
-
-  /** Email address of this user. */
-  @JvmField val email: String
-
-  /** Credentials for this user. */
-  @JvmField val credential: Credential?
-
-  /** Indicates whether this user is the current "active" user for the IDE. */
-  @JvmField var isActive = false
-
-  @JvmField val googleLoginState: GoogleLoginState?
-
-  /**
-   * Constructor. Should only be used as temporary place holder for user.
-   *
-   * @param email Email address of user
-   */
-  constructor(email: String) {
-    this.email = email
-    name = ""
-    credential = null
-    picture = null
-    googleLoginState = null
+/**
+ * Data model that represents a single logged-in user.
+ *
+ * @param feature2LoginStateMap A map from [LoginFeature] to [GoogleLoginState]. Note it could be
+ *   single [GoogleLoginState] shared by multiple features.
+ */
+data class CredentialedUser(
+  val name: String?,
+  val picture: Image?,
+  val email: String,
+  val feature2LoginStateMap: Map<LoginFeature, GoogleLoginState>
+) {
+  fun isLoggedIn(feature: LoginFeature): Boolean {
+    return feature2LoginStateMap[feature]?.isLoggedIn(feature) == true
   }
 
-  constructor(state: GoogleLoginState, credential: Credential, name: String?, picture: Image?) {
-    email = state.email
-    googleLoginState = state
-    this.credential = credential
-    this.name = name
-    this.picture = picture
+  internal fun getCredential(feature: LoginFeature): Credential? {
+    return feature2LoginStateMap[feature]?.makeCredential()
+  }
+
+  internal fun fetchAccessToken(feature: LoginFeature): String? {
+    return feature2LoginStateMap[feature]?.fetchAccessToken()
+  }
+
+  internal fun getAllowedFeatures(): Set<LoginFeature> {
+    return feature2LoginStateMap.keys
+  }
+
+  internal fun getLoginState(feature: LoginFeature): GoogleLoginState? {
+    return feature2LoginStateMap[feature]
+  }
+
+  internal fun getLoginStates(): Set<GoogleLoginState> {
+    return feature2LoginStateMap.values.toSet()
+  }
+
+  companion object {
+    /** Should only be used as temporary placeholder for a user. */
+    internal fun createPlaceholder(email: String) =
+      CredentialedUser(
+        name = null,
+        email = email,
+        picture = null,
+        feature2LoginStateMap = emptyMap()
+      )
   }
 }

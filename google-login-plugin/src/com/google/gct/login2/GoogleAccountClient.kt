@@ -35,7 +35,8 @@ interface GoogleAccountClient {
 }
 
 class GoogleAccountClientImpl : GoogleAccountClient {
-  private val LOG = Logger.getInstance(GoogleLoginUtils::class.java)
+  private val LOG
+    get() = Logger.getInstance(GoogleLoginUtils::class.java)
 
   override fun getUserPicture(userInfo: Userinfo): Image? =
     ImageIO.read(GoogleLoginUtils.appendSizeParameter(userInfo.picture))

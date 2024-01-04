@@ -21,6 +21,7 @@ import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login.common.OAuthData
+import com.google.gct.login2.TEST_EMAIL
 import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.EdtRule
@@ -41,6 +42,7 @@ class LoginStateTest {
   private val googleAccountClient =
     object : GoogleAccountClient {
       override fun getUserPicture(userInfo: Userinfo) = null
+
       override fun getUserInfo(credential: Credential) = null
     }
 
@@ -110,7 +112,7 @@ class LoginStateTest {
 
     login.logIn(null)
 
-    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn("test_user@gmail.com") }
+    service<LoginState>().loginStatus.first { it == LoginStatus.LoggedIn(TEST_EMAIL) }
 
     login.logOut(true)
 

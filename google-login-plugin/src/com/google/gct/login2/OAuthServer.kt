@@ -17,6 +17,7 @@ package com.google.gct.login2
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
+import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
@@ -25,7 +26,9 @@ import com.google.api.services.oauth2.Oauth2
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.common.VerificationCodeHolder
 import com.intellij.openapi.application.ApplicationNamesInfo
+import com.intellij.util.io.HttpRequests
 import java.io.IOException
+import org.apache.http.entity.ContentType
 
 interface OAuthServer {
   /** Exchanges the given verification code for a OAuth token. */
@@ -35,6 +38,17 @@ interface OAuthServer {
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
     verificationCodeHolder: VerificationCodeHolder
+  ): GoogleTokenResponse
+
+  /** Revokes the given [token]. */
+  fun revokeToken(token: String)
+
+  /** Refreshes the access token. */
+  fun refreshToken(
+    transport: HttpTransport,
+    jsonFactory: JsonFactory,
+    clientSecrets: GoogleClientSecrets,
+    refreshToken: String
   ): GoogleTokenResponse
 
   /** Retrieves the user info given the user credentials. */
@@ -61,6 +75,33 @@ object GoogleOAuthServer : OAuthServer {
         verificationCodeHolder.redirectUrl
       )
       .execute()
+  }
+
+  override fun revokeToken(token: String) {
+    val url = "https://oauth2.googleapis.com/revoke?token=$token"
+    HttpRequests.post(url, ContentType.APPLICATION_FORM_URLENCODED.toString())
+      .productNameAsUserAgent()
+      .connectTimeout(3000)
+      .write(
+        ""
+      ) // Setting content-length is required but not taken for some reason, so empty body here.
+  }
+
+  override fun refreshToken(
+    transport: HttpTransport,
+    jsonFactory: JsonFactory,
+    clientSecrets: GoogleClientSecrets,
+    refreshToken: String
+  ): GoogleTokenResponse {
+    val request =
+      GoogleRefreshTokenRequest(
+        transport,
+        jsonFactory,
+        refreshToken,
+        clientSecrets.details.clientId,
+        clientSecrets.details.clientSecret
+      )
+    return request.execute()
   }
 
   override fun retrieveUserInfo(
