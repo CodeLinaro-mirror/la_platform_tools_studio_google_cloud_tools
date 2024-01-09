@@ -25,7 +25,6 @@ import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.actionSystem.PlatformDataKeys
-import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurableGroup
 import com.intellij.openapi.options.newEditor.SettingsDialog
@@ -35,6 +34,8 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
+import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.ui.ComponentUtil
 import com.intellij.ui.navigation.History
@@ -47,7 +48,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 
-class GoogleLoginActionTestNewUi {
+@RunsInEdt
+class GoogleLoginActionTest {
   private class TestSettingsDialogFactory : SettingsDialogFactory() {
     var dialog: DialogWrapper? = null
 
@@ -73,6 +75,7 @@ class GoogleLoginActionTestNewUi {
   @get:Rule
   val chain: RuleChain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(EdtRule())
       .around(disposableRule)
       .around(ApplicationRule())
       .around(ApplicationServiceRule(SettingsDialogFactory::class.java, settingsFactory))
@@ -82,9 +85,8 @@ class GoogleLoginActionTestNewUi {
   fun testSettingsUi() {
     // Invoke the login action with a test event
     val inputEvent = MouseEvent(JPanel(), 0, 0, 0, 12, 34, 1, false)
-    invokeLater {
-      GoogleLoginAction().actionPerformed(TestActionEvent.createTestEvent(null, null, inputEvent))
-    }
+    GoogleLoginAction().actionPerformed(TestActionEvent.createTestEvent(null, null, inputEvent))
+
     // Wait for the dialog to show
     waitForCondition(10, TimeUnit.SECONDS) { settingsFactory.dialog != null }
     val dialog = settingsFactory.dialog as SettingsDialog
@@ -100,21 +102,19 @@ class GoogleLoginActionTestNewUi {
       // It's tricky to get the MergingUpdateQueue that sets the selected configurable to run --
       // the UiNotifyConnector only fires if we're not headless and the view is showing.
       System.setProperty("java.awt.headless", "false")
-      invokeLater {
-        val treeView = dialog.contentPane.findDescendant<SettingsTreeView> { true }!!
-        // Pretend that the tree is actually showing
-        @Suppress("UnstableApiUsage") ComponentUtil.markAsShowing(treeView, true)
-        // Dispatch an event so the MergingUpdateQueue starts running
-        treeView.dispatchEvent(
-          HierarchyEvent(
-            dialog.contentPane,
-            HierarchyEvent.HIERARCHY_CHANGED,
-            treeView,
-            dialog.contentPane,
-            HierarchyEvent.SHOWING_CHANGED.toLong()
-          )
+      val treeView = dialog.contentPane.findDescendant<SettingsTreeView> { true }!!
+      // Pretend that the tree is actually showing
+      @Suppress("UnstableApiUsage") ComponentUtil.markAsShowing(treeView, true)
+      // Dispatch an event so the MergingUpdateQueue starts running
+      treeView.dispatchEvent(
+        HierarchyEvent(
+          dialog.contentPane,
+          HierarchyEvent.HIERARCHY_CHANGED,
+          treeView,
+          dialog.contentPane,
+          HierarchyEvent.SHOWING_CHANGED.toLong()
         )
-      }
+      )
       // Wait until the setting is set
       waitForCondition(10, TimeUnit.SECONDS) {
         path =
@@ -128,10 +128,8 @@ class GoogleLoginActionTestNewUi {
     }
     // Check that the right configurable is selected
     assertThat(path).isEqualTo(GoogleLoginApplicationSettingsConfigurableProvider::class.java.name)
-    invokeLater {
-      UIUtil.dispatchAllInvocationEvents()
-      dialog.close(0)
-    }
+    UIUtil.dispatchAllInvocationEvents()
+    dialog.close(0)
     waitForCondition(10, TimeUnit.SECONDS) { dialog.isDisposed }
   }
 }
