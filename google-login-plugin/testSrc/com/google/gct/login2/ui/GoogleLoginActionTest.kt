@@ -22,9 +22,8 @@ import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ApplicationServiceRule
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.LoginUsersRule
 import com.google.gct.login2.settings.GoogleLoginApplicationSettingsConfigurableProvider
-import com.intellij.ide.impl.HeadlessDataManager
-import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurableGroup
 import com.intellij.openapi.options.newEditor.SettingsDialog
@@ -33,7 +32,6 @@ import com.intellij.openapi.options.newEditor.SettingsTreeView
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.testFramework.ApplicationRule
-import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
@@ -69,16 +67,14 @@ class GoogleLoginActionTest {
     }
   }
 
-  private val disposableRule = DisposableRule()
-
   private val settingsFactory = TestSettingsDialogFactory()
   @get:Rule
   val chain: RuleChain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(EdtRule())
-      .around(disposableRule)
       .around(ApplicationRule())
       .around(ApplicationServiceRule(SettingsDialogFactory::class.java, settingsFactory))
+      .around(LoginUsersRule())
       .around(HeadlessDialogRule())
 
   @Test
@@ -90,11 +86,6 @@ class GoogleLoginActionTest {
     // Wait for the dialog to show
     waitForCondition(10, TimeUnit.SECONDS) { settingsFactory.dialog != null }
     val dialog = settingsFactory.dialog as SettingsDialog
-
-    // In headless mode the data context system is mocked out, so set what's necessary here.
-    (HeadlessDataManager.getInstance() as HeadlessDataManager).setTestDataProvider { dataId ->
-      if (PlatformDataKeys.UI_DISPOSABLE.`is`(dataId)) disposableRule.disposable else null
-    }
 
     var path: String? = null
     val isHeadless = System.getProperty("java.awt.headless")

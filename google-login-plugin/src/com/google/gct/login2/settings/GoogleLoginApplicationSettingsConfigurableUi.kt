@@ -28,11 +28,8 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
-import com.intellij.openapi.actionSystem.PlatformDataKeys
-import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
-import com.intellij.openapi.util.Disposer
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
@@ -61,6 +58,7 @@ internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.setting
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
   private val avatars = mutableMapOf<Image?, Icon>()
+  private val scope = AndroidCoroutineScope(this)
 
   override fun reset(settings: Unit) {}
 
@@ -76,13 +74,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         add(createUserListPanel(), BorderLayout.WEST)
         add(createFeatureListPanel(), BorderLayout.CENTER)
       }
-    invokeLater {
-      val parent =
-        PlatformDataKeys.UI_DISPOSABLE.getData(DataManager.getInstance().getDataContext(component))
-      if (parent != null) {
-        Disposer.register(parent, this)
-      }
-    }
+
     return component
   }
 
@@ -124,7 +116,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           (this.getClientProperty(ActionToolbar.ACTION_TOOLBAR_PROPERTY_KEY) as JComponent)
             .background = JBColor.white
         }
-    AndroidCoroutineScope(this).launch {
+    scope.launch {
       GoogleLoginService.instance.allUsersFlow.collect {
         // TODO: refresh when the active user is switched
         refreshUserListModel(list)

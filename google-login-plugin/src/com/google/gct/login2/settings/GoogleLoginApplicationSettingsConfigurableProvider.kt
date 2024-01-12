@@ -21,18 +21,14 @@ import com.intellij.openapi.options.ConfigurableProvider
 import com.intellij.openapi.options.SimpleConfigurable
 
 internal class GoogleLoginApplicationSettingsConfigurableProvider : ConfigurableProvider() {
-  class GoogleLoginConfigurable(toWrap: Configurable) : Configurable by toWrap
-
   override fun canCreateConfigurable() = StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()
 
   override fun createConfigurable(): Configurable {
-    return GoogleLoginConfigurable(
-      SimpleConfigurable.create(
-        "GoogleLogin",
-        "Google Accounts",
-        null,
-        GoogleLoginApplicationSettingsConfigurableUi::class.java
-      ) {}
-    )
+    return SimpleConfigurable.create(
+      "GoogleLogin",
+      "Google Accounts",
+      null,
+      GoogleLoginApplicationSettingsConfigurableUi::class.java
+    ) {}
   }
 }

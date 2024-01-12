@@ -47,7 +47,7 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
   @Override
   public void actionPerformed(@NotNull AnActionEvent event) {
     ShowSettingsUtil.getInstance()
-      .showSettingsDialog(event.getProject(), GoogleLoginApplicationSettingsConfigurableProvider.GoogleLoginConfigurable.class);
+      .showSettingsDialog(event.getProject(), "Google Accounts");
   }
 
   @Override

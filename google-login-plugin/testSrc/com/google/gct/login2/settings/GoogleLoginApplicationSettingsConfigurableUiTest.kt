@@ -58,10 +58,10 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   val chain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(EdtRule())
-      .around(disposableRule)
       .around(ApplicationRule())
       .around(loginFeatureRule)
-      .around(loginUsersRule)!!
+      .around(loginUsersRule)
+      .around(disposableRule)!!
 
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
