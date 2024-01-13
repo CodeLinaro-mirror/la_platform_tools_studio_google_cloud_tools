@@ -28,6 +28,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.ui.JBColor
@@ -59,6 +60,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   private val avatars = mutableMapOf<Image?, Icon>()
   private val scope = AndroidCoroutineScope(this)
+  private val service = service<GoogleLoginService>()
 
   override fun reset(settings: Unit) {}
 
@@ -100,7 +102,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableDownAction()
           disableRemoveAction()
           setAddAction {
-            GoogleLoginService.instance.logInAsync(
+            service.logInAsync(
               message = null,
               features = emptySet(),
               newUserIntent = NewUserIntent.YES,
@@ -117,7 +119,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             .background = JBColor.white
         }
     scope.launch {
-      GoogleLoginService.instance.allUsersFlow.collect {
+      service.allUsersFlow.collect {
         // TODO: refresh when the active user is switched
         refreshUserListModel(list)
         result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
@@ -144,7 +146,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               isOpaque = false
             }
           )
-          if (GoogleLoginService.instance.activeUserFlow.value == user) {
+          if (service.activeUserFlow.value == user) {
             add(
               JPanel(BorderLayout()).apply {
                 add(
@@ -186,7 +188,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
     val newModel = DefaultListModel<CredentialedUser>()
-    val values = GoogleLoginService.instance.allUsersFlow.value.values
+    val values = service.allUsersFlow.value.values
     newModel.addAll(values)
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
