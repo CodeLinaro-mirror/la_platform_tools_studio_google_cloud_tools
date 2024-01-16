@@ -51,6 +51,7 @@ import javax.swing.Icon
 import javax.swing.ImageIcon
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.ListSelectionModel
 import kotlinx.coroutines.launch
 import org.jetbrains.annotations.VisibleForTesting
 
@@ -84,7 +85,11 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   @VisibleForTesting
   fun createUserListPanel(): JComponent {
-    val list = JBList<CredentialedUser>(DefaultListModel())
+    val list =
+      JBList<CredentialedUser>(DefaultListModel()).apply {
+        selectionMode = ListSelectionModel.SINGLE_SELECTION
+      }
+
     DataManager.registerDataProvider(list) { key ->
       if (SELECTED_USER_KEY.`is`(key)) list.selectedValue else null
     }
