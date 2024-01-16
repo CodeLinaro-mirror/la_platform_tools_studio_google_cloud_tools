@@ -39,6 +39,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.util.IconUtil
 import com.intellij.util.ui.JBUI
+import com.jetbrains.rd.util.concurrentMapOf
 import icons.GoogleLoginIcons
 import java.awt.AlphaComposite
 import java.awt.BorderLayout
@@ -59,7 +60,7 @@ internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.setting
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
-  private val avatars = mutableMapOf<Image?, Icon>()
+  private val avatars = concurrentMapOf<Image, Icon>()
   private val scope = AndroidCoroutineScope(this)
   private val service = service<GoogleLoginService>()
 
@@ -176,8 +177,10 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   @VisibleForTesting
   fun getOrCreateAvatar(picture: Image?, list: JComponent): Icon {
+    picture ?: return GoogleLoginIcons.LOGGED_OUT_USER_AVATAR
+
     return avatars.computeIfAbsent(picture) {
-      picture?.let { src ->
+      picture.let { src ->
         val width = src.getWidth(null)
         val height = src.getHeight(null)
         val dest = BufferedImage(width, height, TYPE_INT_ARGB)
@@ -187,7 +190,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           drawImage(src, 0, 0, width, height, null)
         }
         IconUtil.scale(ImageIcon(dest), list, 0.5f)
-      } ?: GoogleLoginIcons.LOGGED_OUT_USER_AVATAR
+      }
     }
   }
 
