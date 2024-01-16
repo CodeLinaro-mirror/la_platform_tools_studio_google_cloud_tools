@@ -42,6 +42,7 @@ import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
 import org.junit.Rule
@@ -210,12 +211,22 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       assertThat(event.presentation.isEnabled).isFalse()
     }
 
+    val countDownLatch = CountDownLatch(1)
+    list.addListSelectionListener { countDownLatch.countDown() }
+
     val user1 = CredentialedUser.createPlaceholder("user1")
     val user2 = CredentialedUser.createPlaceholder("user2")
     loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
     loginUsersRule.activeUserFlow.value = user2
 
-    setDataContext(user2)
+    waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
+    countDownLatch.await(
+      1,
+      TimeUnit.SECONDS
+    ) // Make sure we have update from refreshing before next user selection.
+
+    list.selectedIndex = 1
+    waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
     // Verify that the action is enabled if there are users logged in
     createEvent().also { event ->
@@ -227,15 +238,6 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     createEvent().also { event ->
       LogoutAction.actionPerformed(event)
       verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
-    }
-  }
-
-  private fun setDataContext(selectedUser: CredentialedUser) {
-    (DataManager.getInstance() as HeadlessDataManager).setTestDataProvider { dataId ->
-      when {
-        SELECTED_USER_KEY.`is`(dataId) -> selectedUser
-        else -> null
-      }
     }
   }
 }
