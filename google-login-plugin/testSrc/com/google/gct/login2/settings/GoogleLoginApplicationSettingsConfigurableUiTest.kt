@@ -163,7 +163,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     list.selectedIndex = 1
     createEvent().also { event ->
       SwitchUserAction.update(event)
-      // TODO: assertThat(event.presentation.isEnabled).isFalse()
+      assertThat(event.presentation.isEnabled).isFalse()
     }
 
     // Check that the action switches the active user

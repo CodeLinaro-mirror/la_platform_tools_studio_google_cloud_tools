@@ -227,7 +227,8 @@ internal object SwitchUserAction :
 
   override fun update(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
-    e.presentation.isEnabled = selected != GoogleLoginService.instance.activeUserFlow.value
+    e.presentation.isEnabled =
+      selected?.email != GoogleLoginService.instance.activeUserFlow.value?.email
   }
 
   override fun actionPerformed(e: AnActionEvent) {
