@@ -258,8 +258,6 @@ class LoginUsersTest {
   private fun initGoogleLoginService(
     oAuthServer: OAuthServer = this.oAuthServer
   ): GoogleLoginService {
-    ensureCurrentProject(projectRule)
-
     return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
       .apply { Disposer.register(projectRule.disposable, this) }
   }

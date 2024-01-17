@@ -24,9 +24,7 @@ import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
-import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.components.service
@@ -35,17 +33,16 @@ import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
-import com.intellij.openapi.wm.ex.WindowManagerEx
-import com.intellij.platform.ide.progress.withBackgroundProgress
 import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
 import java.io.IOException
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
 
 const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
@@ -211,14 +208,8 @@ internal class GoogleLoginServiceImpl(
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
 
-      // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
-      @Suppress("UnstableApiUsage")
-      val project = invokeAndWaitIfNeeded(ModalityState.any()) { currentProject }
-      // We pass in the current project, which causes intelliJ to properly figure out the parent
-      // window.
-      // This keeps the cancel dialog on top and visible.
       val task =
-        object : Task.Modal(project, "Please sign in via the opened browser...", true) {
+        object : Task.Modal(null, "Please sign in via the opened browser...", true) {
           private var loggedIn = false
 
           override fun run(indicator: ProgressIndicator) {
@@ -274,19 +265,17 @@ internal class GoogleLoginServiceImpl(
   override suspend fun logOutSingleUser(user: CredentialedUser) {
     userManager.removeUser(user.email)
 
-    runBackgroundTask(title = "Logging out ${user.email}...") {
-      val allStatus = user.getLoginStates().map { it.logOut() }
+    val allStatus = withContext(Dispatchers.IO) { user.getLoginStates().map { it.logOut() } }
 
-      if (activeUserFlow.value == null) {
-        // If the user list is not empty, we'll select one user as active.
-        allUsersFlow.value.firstOrNull()?.let { setActiveUser(it.key) }
-      }
+    if (activeUserFlow.value == null) {
+      // If the user list is not empty, we'll select one user as active.
+      allUsersFlow.value.firstOrNull()?.let { setActiveUser(it.key) }
+    }
 
-      if (allStatus.all { it }) {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
-      } else {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
-      }
+    if (allStatus.all { it }) {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+    } else {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
     }
   }
 
@@ -301,30 +290,17 @@ internal class GoogleLoginServiceImpl(
     val lastAllUsers = allUsersFlow.value
     userManager.removeAllUsers()
 
-    runBackgroundTask(title = "Logging out all users...") {
-      val allStatus = lastAllUsers.values.flatMap { it.getLoginStates() }.map { it.logOut() }
-
-      if (allStatus.all { it }) {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
-      } else {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
+    val allStatus =
+      withContext(Dispatchers.IO) {
+        lastAllUsers.values.flatMap { it.getLoginStates() }.map { it.logOut() }
       }
+
+    if (allStatus.all { it }) {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+    } else {
+      trackEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
     }
   }
-
-  private suspend fun runBackgroundTask(title: String, task: Runnable) {
-    // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
-    @Suppress("UnstableApiUsage")
-    val project = invokeAndWaitIfNeeded(ModalityState.any()) { checkNotNull(currentProject) }
-
-    withBackgroundProgress(project, title, cancellable = false) { task.run() }
-  }
-
-  private val currentProject: Project?
-    get() {
-      val activeWindow = WindowManagerEx.getInstanceEx().mostRecentFocusedWindow ?: return null
-      return CommonDataKeys.PROJECT.getData(DataManager.getInstance().getDataContext(activeWindow))
-    }
 
   private fun initializeUsers() {
     val activeUserString = loginApplicationSettings.loadActiveUser() ?: return

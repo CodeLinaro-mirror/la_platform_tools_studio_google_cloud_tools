@@ -741,8 +741,6 @@ class GoogleLoginServiceTest {
     uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer
   ): GoogleLoginService {
-    ensureCurrentProject(projectRule)
-
     return GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings)
       .apply { Disposer.register(projectRule.disposable, this) }
   }
