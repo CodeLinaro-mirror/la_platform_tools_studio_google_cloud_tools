@@ -27,9 +27,9 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
-import com.google.gct.login2.common.VerificationCodeHolder
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
@@ -239,7 +239,7 @@ class GoogleLoginServiceTest {
           transport: HttpTransport,
           jsonFactory: JsonFactory,
           clientSecrets: GoogleClientSecrets,
-          verificationCodeHolder: VerificationCodeHolder
+          authorizationCodeHolder: AuthorizationCodeHolder
         ): GoogleTokenResponse {
           throw IOException("Invalid.")
         }
@@ -682,8 +682,7 @@ class GoogleLoginServiceTest {
     }
 
     Mockito.verify(spyUiFacade)
-      .obtainVerificationCodeFromExternalUserInteraction(
-        eq(null),
+      .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null)
       )
@@ -698,8 +697,7 @@ class GoogleLoginServiceTest {
     }
 
     Mockito.verify(spyUiFacade)
-      .obtainVerificationCodeFromExternalUserInteraction(
-        eq(null),
+      .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL)
       )
@@ -714,8 +712,7 @@ class GoogleLoginServiceTest {
     }
 
     Mockito.verify(spyUiFacade)
-      .obtainVerificationCodeFromExternalUserInteraction(
-        eq(null),
+      .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null)
       )
@@ -729,8 +726,7 @@ class GoogleLoginServiceTest {
       )
     }
     Mockito.verify(spyUiFacade)
-      .obtainVerificationCodeFromExternalUserInteraction(
-        eq(null),
+      .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL)
       )
@@ -745,8 +741,6 @@ class GoogleLoginServiceTest {
     uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer
   ): GoogleLoginService {
-    ensureCurrentProject(projectRule)
-
     return GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings)
       .apply { Disposer.register(projectRule.disposable, this) }
   }

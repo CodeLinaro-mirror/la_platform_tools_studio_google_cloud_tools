@@ -39,6 +39,8 @@ interface LoginFeature {
   val settingsAction: AnAction?
   val settingsActionDisplayText: String?
   val oAuthScopes: Collection<String>
+  val isInternal: Boolean
+    get() = false
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
@@ -62,6 +64,8 @@ class UserInfoEnforcedFeature : LoginFeature {
 
   override val oAuthScopes: Collection<String>
     get() = setOf("https://www.googleapis.com/auth/userinfo.email")
+
+  override val isInternal = true
 
   companion object {
     internal const val NAME = "User Info"

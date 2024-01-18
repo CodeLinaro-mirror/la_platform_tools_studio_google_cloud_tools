@@ -17,12 +17,10 @@ package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.UiFacade
-import com.google.gct.login2.common.VerificationCodeHolder
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.diagnostic.thisLogger
-import com.intellij.openapi.ui.Messages
-import icons.GoogleLoginIcons
 import java.io.IOException
 
 /** An implementation of [UiFacade] using Swing dialogs and external browsers. */
@@ -33,61 +31,58 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     try {
       receiver?.stop()
     } catch (e: IOException) {
-      logErrorAndDisplayDialog("Google Login", e)
+      logErrorAndDisplayDialog(e)
     }
   }
 
-  override fun obtainVerificationCodeFromExternalUserInteraction(
-    title: String?,
+  /**
+   * Under the hood, we first generate a code verifier & challenge and second we send a request to
+   * Google's OAuth 2.0 server.
+   */
+  override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
     preferredUser: String?
-  ): VerificationCodeHolder? {
+  ): AuthorizationCodeHolder? {
     val serverReceiver = CancellableServerReceiver().also { receiver = it }
     val redirectUrl =
       try {
         serverReceiver.redirectUri
       } catch (e: IOException) {
-        logErrorAndDisplayDialog(title ?: "Google Login", e)
+        logErrorAndDisplayDialog(e)
         return null
       }
+
+    val pkce = Pkce()
     val authCodeRequestUrl =
       AuthorizationCodeRequestUrl(GoogleOAuthConstants.AUTHORIZATION_SERVER_URL, clientId)
         .setRedirectUri(redirectUrl)
         .setScopes(scopes)
         .set("login_hint", preferredUser)
+        .apply {
+          codeChallenge = pkce.getChallenge()
+          codeChallengeMethod = pkce.getChallengeMethod()
+        }
     BrowserUtil.browse(authCodeRequestUrl.build())
-    val verificationCode =
+    val authorizationCode =
       try {
         serverReceiver.waitForCode()
       } catch (e: RequestCancelledException) {
         return null
       } catch (e: IOException) {
-        logErrorAndDisplayDialog(title ?: "Google Login", e)
+        logErrorAndDisplayDialog(e)
         return null
       } finally {
         receiver = null
       }
-    return VerificationCodeHolder(verificationCode, redirectUrl)
+    return AuthorizationCodeHolder(authorizationCode, redirectUrl, pkce.getCodeVerifier())
   }
 
   override fun showErrorDialog(title: String, message: String) {
-    Messages.showErrorDialog(message, title)
+    GoogleLoginUtils.showErrorDialog(message, title)
   }
 
-  // TODO: update code to specify parent
-  private fun logErrorAndDisplayDialog(title: String, exception: Exception) {
+  private fun logErrorAndDisplayDialog(exception: Exception) {
     thisLogger().warn(exception.message, exception)
-    GoogleLoginUtils.showErrorDialog(exception.message ?: "Unknown error", title)
+    GoogleLoginUtils.showErrorDialog(exception.message ?: "Unknown error", "Google Login")
   }
-
-  override fun askYesOrNo(title: String, message: String): Boolean {
-    var updatedMessage = message
-    if (message == "Are you sure you want to sign out?") {
-      updatedMessage += " This will sign out all logged in users."
-    }
-    return Messages.showYesNoDialog(updatedMessage, title, GoogleLoginIcons.GOOGLE_FAVICON) ==
-      Messages.YES
-  }
-
-  override fun notifyStatusIndicator() {}
 }

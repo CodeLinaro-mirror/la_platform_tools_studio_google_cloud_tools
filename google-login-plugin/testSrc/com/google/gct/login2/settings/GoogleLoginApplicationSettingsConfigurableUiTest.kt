@@ -42,6 +42,7 @@ import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
 import org.junit.Rule
@@ -58,10 +59,10 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   val chain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(EdtRule())
-      .around(disposableRule)
       .around(ApplicationRule())
       .around(loginFeatureRule)
-      .around(loginUsersRule)!!
+      .around(loginUsersRule)
+      .around(disposableRule)!!
 
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
@@ -99,7 +100,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .findDescendant<JBList<CredentialedUser>> { true }!!
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(
-        loginFeatureRule.ENFORCED,
+        // No internal feature (loginFeatureRule.ENFORCED) is shown.
         loginFeatureRule.FEATURE1,
         loginFeatureRule.FEATURE2
       )
@@ -163,7 +164,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     list.selectedIndex = 1
     createEvent().also { event ->
       SwitchUserAction.update(event)
-      // TODO: assertThat(event.presentation.isEnabled).isFalse()
+      assertThat(event.presentation.isEnabled).isFalse()
     }
 
     // Check that the action switches the active user
@@ -186,7 +187,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     addButton.actionPerformed(
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
     )
-    verify(loginUsersRule.loginService).logInAsync(null, emptySet(), NewUserIntent.YES, null)
+    verify(loginUsersRule.loginService).logInAsync(emptySet(), NewUserIntent.YES, null)
   }
 
   @RunsInEdt
@@ -210,12 +211,22 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       assertThat(event.presentation.isEnabled).isFalse()
     }
 
+    val countDownLatch = CountDownLatch(1)
+    list.addListSelectionListener { countDownLatch.countDown() }
+
     val user1 = CredentialedUser.createPlaceholder("user1")
     val user2 = CredentialedUser.createPlaceholder("user2")
     loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
     loginUsersRule.activeUserFlow.value = user2
 
-    setDataContext(user2)
+    waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
+    countDownLatch.await(
+      1,
+      TimeUnit.SECONDS
+    ) // Make sure we have update from refreshing before next user selection.
+
+    list.selectedIndex = 1
+    waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
     // Verify that the action is enabled if there are users logged in
     createEvent().also { event ->
@@ -227,15 +238,6 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     createEvent().also { event ->
       LogoutAction.actionPerformed(event)
       verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
-    }
-  }
-
-  private fun setDataContext(selectedUser: CredentialedUser) {
-    (DataManager.getInstance() as HeadlessDataManager).setTestDataProvider { dataId ->
-      when {
-        SELECTED_USER_KEY.`is`(dataId) -> selectedUser
-        else -> null
-      }
     }
   }
 }

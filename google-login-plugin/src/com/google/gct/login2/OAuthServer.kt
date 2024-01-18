@@ -24,7 +24,7 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.Oauth2
 import com.google.api.services.oauth2.model.Userinfo
-import com.google.gct.login2.common.VerificationCodeHolder
+import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.util.io.HttpRequests
 import java.io.IOException
@@ -37,7 +37,7 @@ interface OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    authorizationCodeHolder: AuthorizationCodeHolder
   ): GoogleTokenResponse
 
   /** Revokes the given [token]. */
@@ -64,16 +64,17 @@ object GoogleOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    authorizationCodeHolder: AuthorizationCodeHolder
   ): GoogleTokenResponse {
     return GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,
         clientSecrets.details.clientId,
         clientSecrets.details.clientSecret,
-        verificationCodeHolder.verificationCode,
-        verificationCodeHolder.redirectUrl
+        authorizationCodeHolder.authorizationCode,
+        authorizationCodeHolder.redirectUrl
       )
+      .apply { set("code_verifier", authorizationCodeHolder.codeVerifier) }
       .execute()
   }
 

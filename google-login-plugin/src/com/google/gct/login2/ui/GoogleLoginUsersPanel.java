@@ -172,7 +172,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
 
     NewUserIntent newUserIntent = noUsersAvailable ? NewUserIntent.YES : NewUserIntent.NO;
-    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(null, Collections.emptySet(), newUserIntent, null));
+    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), newUserIntent, null));
 
     mySignOutButton = new JButton(SIGN_OUT);
     mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOutAllUsersAsync(null));
@@ -180,7 +180,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
     if (myList.isSelectionEmpty()) {
       mySignOutButton.setEnabled(false);
     } else {
-      // If list contains the NoUsersListItem place holder
+      // If list contains the NoUsersListItem placeholder
       // sign out button should be hidden
       if (noUsersAvailable) {
         mySignOutButton.setVisible(false);

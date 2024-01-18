@@ -117,9 +117,9 @@ class GoogleLoginState(
   }
 
   /**
-   * Makes a request to get an OAuth2 access token from [lastOAuthData].
+   * Makes a request to get an OAuth2 access token (short-lived) from [lastOAuthData].
    *
-   * This token is short-lived.
+   * If there's concurrent requests, we will just make one request goes through.
    *
    * @throws IOException if something goes wrong while fetching the token.
    */
@@ -156,27 +156,21 @@ class GoogleLoginState(
    * and returns a result indicating whether the user is successfully signed in.
    *
    * The caller would generate their own Google authorization URL which allows the user to set their
-   * local http server. This allows the user to get the verification code from a local server that
+   * local http server. This allows the user to get the authorization code from a local server that
    * OAuth can redirect to.
    *
-   * @param title the title to be displayed at the top of the interaction if the platform supports
-   *   it, or `null` if no title is to be displayed
    * @return true if the user signed in or is already signed in, false otherwise
    */
-  fun logIn(title: String?, features: Set<LoginFeature>, preferredUser: String?): Boolean {
+  fun logIn(features: Set<LoginFeature>, preferredUser: String?): Boolean {
     val featuresRequired =
       features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
     val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
 
-    val verificationCodeHolder =
-      uiFacade.obtainVerificationCodeFromExternalUserInteraction(
-        title,
-        scopesRequired,
-        preferredUser
-      ) ?: return false
+    val authorizationCodeHolder =
+      uiFacade.obtainAuthorizationCode(scopesRequired, preferredUser) ?: return false
     val authResponse: GoogleTokenResponse =
       try {
-        oAuthServer.getToken(transport, jsonFactory, clientSecrets, verificationCodeHolder)
+        oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
       } catch (e: IOException) {
         uiFacade.showErrorDialog(
           "Error while signing in",
@@ -214,15 +208,15 @@ class GoogleLoginState(
     return status
   }
 
-  fun makeCredential(): Credential {
-    return oAuthData.get().makeCredential()
+  fun makeCredential(): Credential? {
+    return oAuthData.get()?.makeCredential()
   }
 
   fun makeOAuthDataStore(): OAuthDataStore? {
     return oAuthData.get()?.toOAuthDataStore()
   }
 
-  private fun OAuthData?.makeCredential(): Credential {
+  private fun OAuthData.makeCredential(): Credential {
     val cred: Credential =
       GoogleCredential.Builder()
         .setJsonFactory(jsonFactory)
@@ -230,10 +224,8 @@ class GoogleLoginState(
         .setClientSecrets(clientSecrets)
         .build()
 
-    this?.apply {
-      cred.setAccessToken(accessToken)
-      cred.setRefreshToken(refreshToken)
-    }
+    cred.setAccessToken(accessToken)
+    cred.setRefreshToken(refreshToken)
 
     return cred
   }
@@ -285,7 +277,6 @@ class GoogleLoginState(
       .addAction(
         NotificationAction.createExpiring("Log in...") { _, _ ->
           GoogleLoginService.instance.logInAsync(
-            message = null,
             featureContext,
             newUserIntent = NewUserIntent.NO,
             null

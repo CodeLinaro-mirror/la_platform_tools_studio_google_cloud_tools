@@ -15,25 +15,20 @@
  */
 package com.google.gct.login2
 
+import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.UiFacade
-import com.google.gct.login2.common.VerificationCodeHolder
 
 class FakeUiFacade : UiFacade {
-  private val verificationCodeHolder = VerificationCodeHolder("code", "url")
+  private val authorizationCodeHolder = AuthorizationCodeHolder("code", "url", "code_verifier")
 
-  override fun obtainVerificationCodeFromExternalUserInteraction(
-    title: String?,
+  override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
     preferredUser: String?
-  ): VerificationCodeHolder {
-    return verificationCodeHolder
+  ): AuthorizationCodeHolder {
+    return authorizationCodeHolder
   }
 
   override fun showErrorDialog(title: String?, message: String?) = Unit
-
-  override fun askYesOrNo(title: String?, message: String?) = true
-
-  override fun notifyStatusIndicator() = Unit
 
   override fun stop() = Unit
 }
