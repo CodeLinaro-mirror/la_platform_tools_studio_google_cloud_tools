@@ -119,7 +119,7 @@ constructor(
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
   private val loginPrefs: GoogleLoginPrefs,
-  private val oAuthScopes: SortedSet<String>
+  private val oAuthScopes: SortedSet<String>,
 ) : GoogleLogin, Disposable {
 
   @Suppress("unused")
@@ -129,7 +129,7 @@ constructor(
       AndroidUiFacade(studioClientInfo.details.clientId),
       GoogleOAuthServer,
       GoogleLoginPrefs.INSTANCE,
-      OAuthScopeRegistry.getScopes()
+      OAuthScopeRegistry.getScopes(),
     )
 
   private val logger: Logger = thisLogger()
@@ -189,7 +189,7 @@ constructor(
           oAuthScopes,
           AndroidPreferencesOAuthDataStore(),
           uiFacade,
-          oAuthServer
+          oAuthServer,
         )
 
       // Use ModalityState.any() to avoid waiting for currently opened modal dialogs.
@@ -317,7 +317,7 @@ constructor(
           oAuthScopes,
           AndroidPreferencesOAuthDataStore(),
           uiFacade,
-          oAuthServer
+          oAuthServer,
         )
       val delegate = if (!state.isLoggedIn) null else state
 

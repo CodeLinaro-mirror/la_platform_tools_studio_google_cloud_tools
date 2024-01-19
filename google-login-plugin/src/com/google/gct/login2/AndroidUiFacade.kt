@@ -41,7 +41,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
    */
   override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
-    preferredUser: String?
+    preferredUser: String?,
   ): AuthorizationCodeHolder? {
     val serverReceiver = CancellableServerReceiver().also { receiver = it }
     val redirectUrl =

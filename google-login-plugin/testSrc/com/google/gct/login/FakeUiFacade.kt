@@ -23,13 +23,16 @@ class FakeUiFacade : UiFacade {
 
   override fun obtainVerificationCodeFromExternalUserInteraction(
     title: String?,
-    scopes: MutableCollection<String>
+    scopes: MutableCollection<String>,
   ): VerificationCodeHolder {
     return verificationCodeHolder
   }
 
   override fun showErrorDialog(title: String?, message: String?) = Unit
+
   override fun askYesOrNo(title: String?, message: String?) = true
+
   override fun notifyStatusIndicator() = Unit
+
   override fun stop() = Unit
 }

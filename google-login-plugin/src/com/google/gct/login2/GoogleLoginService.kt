@@ -68,14 +68,14 @@ interface GoogleLoginService {
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
-    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN
+    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
   )
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
     features: Set<LoginFeature> = emptySet(),
     newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
-    loginCompletedCallback: LoginLogoutCompletedCallback? = null
+    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   )
 
   /** Logs out the given [user]. */
@@ -84,7 +84,7 @@ interface GoogleLoginService {
   /** The non-coroutine async callback version of [logOutSingleUser]. */
   fun logOutSingleUserAsync(
     user: CredentialedUser,
-    logoutCompletedCallback: LoginLogoutCompletedCallback? = null
+    logoutCompletedCallback: LoginLogoutCompletedCallback? = null,
   )
 
   /** Logs out all the signed-in users. */
@@ -119,7 +119,7 @@ internal class GoogleLoginServiceImpl(
   private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
   private val oAuthServer: OAuthServer = GoogleOAuthServer,
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
-    service<GoogleLoginApplicationSettings>()
+    service<GoogleLoginApplicationSettings>(),
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
@@ -183,7 +183,7 @@ internal class GoogleLoginServiceImpl(
   override fun logInAsync(
     features: Set<LoginFeature>,
     newUserIntent: NewUserIntent,
-    loginCompletedCallback: LoginLogoutCompletedCallback?
+    loginCompletedCallback: LoginLogoutCompletedCallback?,
   ) {
     scope
       .launch { logIn(features, newUserIntent) }
@@ -192,7 +192,7 @@ internal class GoogleLoginServiceImpl(
 
   override fun logOutSingleUserAsync(
     user: CredentialedUser,
-    logoutCompletedCallback: LoginLogoutCompletedCallback?
+    logoutCompletedCallback: LoginLogoutCompletedCallback?,
   ) {
     scope
       .launch { logOutSingleUser(user) }
@@ -324,7 +324,7 @@ internal class GoogleLoginServiceImpl(
               studioClientInfo,
               uiFacade,
               oAuthServer,
-              loginApplicationSettings
+              loginApplicationSettings,
             )
 
           state.createCredentialedUser()?.let { userManager.addOrUpdateUser(it) }
@@ -351,7 +351,7 @@ internal class GoogleLoginServiceImpl(
       name = userInfo?.name,
       picture = image,
       email = this.email,
-      feature2LoginStateMap = getAllowedFeatures().associateWith { this }
+      feature2LoginStateMap = getAllowedFeatures().associateWith { this },
     )
   }
 

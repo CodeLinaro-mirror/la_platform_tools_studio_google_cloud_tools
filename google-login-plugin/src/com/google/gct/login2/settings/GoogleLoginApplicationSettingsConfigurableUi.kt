@@ -99,12 +99,12 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             "Add a Google account to start using features like Studio Bot, Firebase Direct"
           ),
           NewLineChunk,
-          TextChunk("Access, and App Quality Insights with Crashlytics.")
+          TextChunk("Access, and App Quality Insights with Crashlytics."),
         ),
         actionData =
           ActionData("Add an account...") {
             service<GoogleLoginService>().logInAsync(newUserIntent = NewUserIntent.YES)
-          }
+          },
       )
     component.add(mainComponent, "main")
     component.add(emptyComponent, "empty")
@@ -148,7 +148,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             service.logInAsync(
               features = emptySet(),
               newUserIntent = NewUserIntent.YES,
-              loginCompletedCallback = null
+              loginCompletedCallback = null,
             )
           }
           addExtraActions(SwitchUserAction, LogoutAction)
@@ -197,7 +197,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
                     append("Currently active")
                     isOpaque = true
                   },
-                  BorderLayout.WEST
+                  BorderLayout.WEST,
                 )
                 border = JBUI.Borders.empty(3)
                 isOpaque = false
@@ -206,7 +206,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           }
           isOpaque = false
         },
-        BorderLayout.CENTER
+        BorderLayout.CENTER,
       )
       border = JBUI.Borders.empty(2, 3, 2, 0)
     }

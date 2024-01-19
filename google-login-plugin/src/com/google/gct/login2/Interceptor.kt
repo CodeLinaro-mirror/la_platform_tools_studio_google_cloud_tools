@@ -30,7 +30,7 @@ internal class Interceptor(private val authTokenFetcher: () -> String?) : Client
   override fun <ReqT, RespT> interceptCall(
     method: MethodDescriptor<ReqT, RespT>,
     callOptions: CallOptions?,
-    next: Channel
+    next: Channel,
   ): ClientCall<ReqT, RespT> {
     var call = next.newCall(method, callOptions)
     call =

@@ -35,12 +35,12 @@ class FakeOAuthServer(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    verificationCodeHolder: VerificationCodeHolder,
   ) = response
 
   override fun retrieveUserInfo(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer
+    credential: HttpRequestInitializer,
   ): Userinfo = Userinfo().setEmail("test_user@gmail.com")
 }

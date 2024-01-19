@@ -37,7 +37,7 @@ class LoginFeatureRule : NamedExternalResource() {
       LoginFeature.EP_NAME,
       listOf(FEATURE1, FEATURE2, ENFORCED),
       disposable,
-      false
+      false,
     )
   }
 

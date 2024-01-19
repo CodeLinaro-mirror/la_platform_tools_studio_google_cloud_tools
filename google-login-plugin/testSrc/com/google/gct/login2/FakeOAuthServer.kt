@@ -38,7 +38,7 @@ open class FakeOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    authorizationCodeHolder: AuthorizationCodeHolder
+    authorizationCodeHolder: AuthorizationCodeHolder,
   ) = tokenResponse
 
   override fun revokeToken(token: String) = Unit
@@ -47,13 +47,13 @@ open class FakeOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    refreshToken: String
+    refreshToken: String,
   ): GoogleTokenResponse = tokenResponse
 
   override fun retrieveUserInfo(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer
+    credential: HttpRequestInitializer,
   ): Userinfo = userInfoResponse
 
   fun setUserInfoResponse(userInfo: Userinfo) {

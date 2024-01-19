@@ -54,7 +54,7 @@ class LoginStateTest {
         FakeUiFacade(),
         FakeOAuthServer(),
         prefsRule.prefs,
-        sortedSetOf()
+        sortedSetOf(),
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
@@ -74,7 +74,7 @@ class LoginStateTest {
         FakeUiFacade(),
         FakeOAuthServer(),
         prefsRule.prefs,
-        sortedSetOf()
+        sortedSetOf(),
       )
     Disposer.register(projectRule.disposable, googleLogin)
 
@@ -89,7 +89,7 @@ class LoginStateTest {
         FakeUiFacade(),
         FakeOAuthServer(),
         prefsRule.prefs,
-        sortedSetOf()
+        sortedSetOf(),
       )
     Disposer.register(projectRule.disposable, login)
 
@@ -106,7 +106,7 @@ class LoginStateTest {
         FakeUiFacade(),
         FakeOAuthServer(),
         prefsRule.prefs,
-        sortedSetOf()
+        sortedSetOf(),
       )
     Disposer.register(projectRule.disposable, login)
 
@@ -135,7 +135,7 @@ class LoginStateTest {
         FakeUiFacade(),
         FakeOAuthServer(),
         prefsRule.prefs,
-        sortedSetOf()
+        sortedSetOf(),
       )
     Disposer.register(projectRule.disposable, googleLogin)
 

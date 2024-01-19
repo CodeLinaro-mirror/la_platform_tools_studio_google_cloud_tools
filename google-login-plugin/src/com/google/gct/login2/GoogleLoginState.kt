@@ -50,7 +50,7 @@ class GoogleLoginState(
   private val clientSecrets: GoogleClientSecrets,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
-  private val settings: GoogleLoginApplicationSettings
+  private val settings: GoogleLoginApplicationSettings,
 ) {
   private val oAuthData = AtomicReference<OAuthData?>(null)
   private val notificationGroup =
@@ -136,7 +136,7 @@ class GoogleLoginState(
           lastOAuthData.copy(
             accessToken = authResponse.accessToken,
             accessTokenExpiryTime =
-              (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds)
+              (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds),
           )
         settings.saveOAuthData(newOAuthData.toOAuthDataStore())
 
@@ -174,7 +174,7 @@ class GoogleLoginState(
       } catch (e: IOException) {
         uiFacade.showErrorDialog(
           "Error while signing in",
-          "An error occurred while trying to sign in: " + e.message
+          "An error occurred while trying to sign in: " + e.message,
         )
         logger.warn("Could not sign in", e)
         return false
@@ -234,13 +234,13 @@ class GoogleLoginState(
     return OAuthDataStore(
       userEmail = email,
       refreshToken = refreshToken,
-      allowedFeatures = allowedFeatures
+      allowedFeatures = allowedFeatures,
     )
   }
 
   private fun updateUserCredentials(
     tokenResponse: GoogleTokenResponse,
-    features: Set<LoginFeature>
+    features: Set<LoginFeature>,
   ) {
 
     val newOAuthData =
@@ -249,7 +249,7 @@ class GoogleLoginState(
         accessToken = tokenResponse.accessToken,
         accessTokenExpiryTime =
           (System.currentTimeMillis() / 1000 + tokenResponse.expiresInSeconds),
-        allowedFeatures = features
+        allowedFeatures = features,
       )
 
     email =
@@ -272,14 +272,14 @@ class GoogleLoginState(
       .createNotification(
         "Authentication error",
         "Your session (for $features) has expired. Please log in again",
-        NotificationType.WARNING
+        NotificationType.WARNING,
       )
       .addAction(
         NotificationAction.createExpiring("Log in...") { _, _ ->
           GoogleLoginService.instance.logInAsync(
             featureContext,
             newUserIntent = NewUserIntent.NO,
-            null
+            null,
           )
         }
       )
@@ -290,7 +290,7 @@ class GoogleLoginState(
     val refreshToken: String,
     val accessToken: String?,
     val accessTokenExpiryTime: Long,
-    val allowedFeatures: Set<LoginFeature>
+    val allowedFeatures: Set<LoginFeature>,
   )
 
   companion object {
@@ -299,7 +299,7 @@ class GoogleLoginState(
       clientSecrets: GoogleClientSecrets,
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
-      settings: GoogleLoginApplicationSettings
+      settings: GoogleLoginApplicationSettings,
     ): GoogleLoginState {
       return GoogleLoginState(clientSecrets, uiFacade, oAuthServer, settings).apply {
         email = oAuthDataStore.userEmail
@@ -311,7 +311,7 @@ class GoogleLoginState(
             refreshToken = refreshToken,
             accessToken = null,
             accessTokenExpiryTime = 0L,
-            allowedFeatures = oAuthDataStore.allowedFeatures
+            allowedFeatures = oAuthDataStore.allowedFeatures,
           )
         )
       }

@@ -39,7 +39,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
 
   override fun obtainVerificationCodeFromExternalUserInteraction(
     title: String?,
-    scopes: MutableCollection<String>
+    scopes: MutableCollection<String>,
   ): VerificationCodeHolder? {
     val serverReceiver = CancellableServerReceiver().also { receiver = it }
     val redirectUrl =

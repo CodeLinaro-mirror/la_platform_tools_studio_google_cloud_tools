@@ -29,5 +29,5 @@ import com.google.gct.login2.Pkce
 data class AuthorizationCodeHolder(
   val authorizationCode: String,
   val redirectUrl: String,
-  val codeVerifier: String
+  val codeVerifier: String,
 )

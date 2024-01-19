@@ -28,7 +28,7 @@ internal class GoogleLoginApplicationSettingsConfigurableProvider : Configurable
       "GoogleLogin",
       "Google Accounts",
       null,
-      GoogleLoginApplicationSettingsConfigurableUi::class.java
+      GoogleLoginApplicationSettingsConfigurableUi::class.java,
     ) {}
   }
 }

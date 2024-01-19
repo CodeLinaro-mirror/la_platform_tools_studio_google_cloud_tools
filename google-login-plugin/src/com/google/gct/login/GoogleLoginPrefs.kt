@@ -48,14 +48,14 @@ class GoogleLoginPrefs(private val userPrefs: Preferences) {
     val userEmail = credentials.storedEmail ?: return
     userPrefs.put(
       getCustomUserKey(OAUTH_DATA_REFRESH_TOKEN_KEY, userEmail),
-      credentials.refreshToken
+      credentials.refreshToken,
     )
 
     // we save the scopes so that if the user updates the plugin and the
     // scopes change, we can force the plugin to log out.
     userPrefs.put(
       getCustomUserKey(OAUTH_SCOPES_KEY, userEmail),
-      Joiner.on(DELIMITER).join(credentials.storedScopes)
+      Joiner.on(DELIMITER).join(credentials.storedScopes),
     )
 
     userPrefs.put(getCustomUserKey(OAUTH_DATA_EMAIL_KEY, userEmail), userEmail)

@@ -79,7 +79,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
       settings.saveActiveUser(TEST_EMAIL)
@@ -92,9 +92,9 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               )
-          )
+          ),
         )
     }
 
@@ -116,7 +116,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
       )
 
     val loginUsage = tracker.usages
@@ -146,7 +146,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
       )
 
     val loginUsage = tracker.usages
@@ -183,7 +183,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
       )
 
     val loginUsage = tracker.usages
@@ -239,7 +239,7 @@ class GoogleLoginServiceTest {
           transport: HttpTransport,
           jsonFactory: JsonFactory,
           clientSecrets: GoogleClientSecrets,
-          authorizationCodeHolder: AuthorizationCodeHolder
+          authorizationCodeHolder: AuthorizationCodeHolder,
         ): GoogleTokenResponse {
           throw IOException("Invalid.")
         }
@@ -291,7 +291,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
       settings.saveActiveUser(TEST_EMAIL)
@@ -304,9 +304,9 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               )
-          )
+          ),
         )
     }
 
@@ -324,7 +324,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
 
@@ -332,7 +332,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token2",
-          setOf(loginFeatureRule.FEATURE1)
+          setOf(loginFeatureRule.FEATURE1),
         )
       )
 
@@ -346,15 +346,15 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token1",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               ),
             loginFeatureRule.FEATURE1 to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token2",
-                setOf(loginFeatureRule.FEATURE1)
-              )
-          )
+                setOf(loginFeatureRule.FEATURE1),
+              ),
+          ),
         )
     }
 
@@ -366,7 +366,7 @@ class GoogleLoginServiceTest {
           transport: HttpTransport,
           jsonFactory: JsonFactory,
           clientSecrets: GoogleClientSecrets,
-          refreshToken: String
+          refreshToken: String,
         ): GoogleTokenResponse {
           throw MockitoKt.mock<TokenResponseException>()
         }
@@ -408,7 +408,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = "test_user@gmail.com",
           refreshToken = "refresh_token",
-          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED),
         )
       )
       settings.saveActiveUser(TEST_EMAIL)
@@ -421,15 +421,15 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               ),
             loginFeatureRule.FEATURE1 to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token",
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               ),
-          )
+          ),
         )
     }
 
@@ -457,7 +457,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
 
@@ -465,7 +465,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token2",
-          setOf(loginFeatureRule.FEATURE1)
+          setOf(loginFeatureRule.FEATURE1),
         )
       )
 
@@ -479,15 +479,15 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token1",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               ),
             loginFeatureRule.FEATURE1 to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token2",
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               ),
-          )
+          ),
         )
     }
 
@@ -513,7 +513,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
 
@@ -521,7 +521,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
-          setOf(loginFeatureRule.FEATURE1)
+          setOf(loginFeatureRule.FEATURE1),
         )
       )
 
@@ -535,15 +535,15 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = null,
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               ),
             loginFeatureRule.FEATURE1 to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = null,
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               ),
-          )
+          ),
         )
     }
 
@@ -560,7 +560,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
 
@@ -568,7 +568,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
-          setOf(loginFeatureRule.FEATURE1)
+          setOf(loginFeatureRule.FEATURE1),
         )
       )
 
@@ -582,15 +582,15 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token1",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               ),
             loginFeatureRule.FEATURE1 to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = null,
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               ),
-          )
+          ),
         )
     }
 
@@ -613,7 +613,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
-          setOf(loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.ENFORCED),
         )
       )
 
@@ -621,7 +621,7 @@ class GoogleLoginServiceTest {
         OAuthDataStore(
           userEmail = "user1@foo.com",
           refreshToken = null,
-          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED)
+          setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED),
         )
       )
 
@@ -635,7 +635,7 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token1",
-                setOf(loginFeatureRule.ENFORCED)
+                setOf(loginFeatureRule.ENFORCED),
               )
           ),
           "user1@foo.com",
@@ -644,14 +644,14 @@ class GoogleLoginServiceTest {
               OAuthDataStore(
                 userEmail = "user1@foo.com",
                 refreshToken = null,
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               ),
             loginFeatureRule.ENFORCED to
               OAuthDataStore(
                 userEmail = "user1@foo.com",
                 refreshToken = null,
-                setOf(loginFeatureRule.ENFORCED)
-              )
+                setOf(loginFeatureRule.ENFORCED),
+              ),
           ),
         )
     }
@@ -677,14 +677,14 @@ class GoogleLoginServiceTest {
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.YES
+        newUserIntent = NewUserIntent.YES,
       )
     }
 
     Mockito.verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
-        eq(null)
+        eq(null),
       )
 
     // check login hint
@@ -692,14 +692,14 @@ class GoogleLoginServiceTest {
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.UNKNOWN
+        newUserIntent = NewUserIntent.UNKNOWN,
       )
     }
 
     Mockito.verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
-        eq(TEST_EMAIL)
+        eq(TEST_EMAIL),
       )
 
     // check no login hint
@@ -707,14 +707,14 @@ class GoogleLoginServiceTest {
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.YES
+        newUserIntent = NewUserIntent.YES,
       )
     }
 
     Mockito.verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
-        eq(null)
+        eq(null),
       )
 
     // check login hint
@@ -722,13 +722,13 @@ class GoogleLoginServiceTest {
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.NO
+        newUserIntent = NewUserIntent.NO,
       )
     }
     Mockito.verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
-        eq(TEST_EMAIL)
+        eq(TEST_EMAIL),
       )
   }
 
@@ -739,7 +739,7 @@ class GoogleLoginServiceTest {
 
   private fun initGoogleLoginService(
     uiFacade: UiFacade = this.uiFacade,
-    oAuthServer: OAuthServer = this.oAuthServer
+    oAuthServer: OAuthServer = this.oAuthServer,
   ): GoogleLoginService {
     return GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings)
       .apply { Disposer.register(projectRule.disposable, this) }

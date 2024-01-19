@@ -46,7 +46,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        FakeOAuthServer()
+        FakeOAuthServer(),
       )
     assertThat(googleLoginState.isLoggedIn).isTrue()
 
@@ -61,7 +61,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore(),
         fakeUiFacade,
-        FakeOAuthServer()
+        FakeOAuthServer(),
       )
     assertThat(googleLoginState.isLoggedIn).isFalse()
 
@@ -91,7 +91,7 @@ class GoogleLoginStateTest {
         sortedSetOf(),
         getOAuthDataStore("accessToken", "refreshToken"),
         fakeUiFacade,
-        FakeOAuthServer()
+        FakeOAuthServer(),
       )
     assertThat(googleLoginState.isLoggedIn).isTrue()
 

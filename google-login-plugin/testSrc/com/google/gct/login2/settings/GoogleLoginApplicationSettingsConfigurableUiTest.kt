@@ -121,7 +121,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       .containsExactly(
         // No internal feature (loginFeatureRule.ENFORCED) is shown.
         loginFeatureRule.FEATURE1,
-        loginFeatureRule.FEATURE2
+        loginFeatureRule.FEATURE2,
       )
   }
 
@@ -242,7 +242,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
     countDownLatch.await(
       1,
-      TimeUnit.SECONDS
+      TimeUnit.SECONDS,
     ) // Make sure we have update from refreshing before next user selection.
 
     // Expected list content: user2, user1
