@@ -81,8 +81,8 @@ public class UsersListCellRenderer extends JComponent implements ListCellRendere
     myGeneralFont = new Font("Helvetica", Font.PLAIN, 13);
     myMainPanelDimension = new Dimension(250, 68);
     myActiveMainPanelDimension = new Dimension(250, 116);
-    myActiveColor = UIUtil.isUnderDarcula() ? UIManager.getColor("TextField.background") : Color.WHITE;
-    myInactiveColor = UIUtil.isUnderDarcula() ? UIManager.getColor("darcula.inactiveBackground") : new Color(0xf5f5f5);
+    myActiveColor = !JBColor.isBright() ? UIManager.getColor("TextField.background") : Color.WHITE;
+    myInactiveColor = !JBColor.isBright() ? UIManager.getColor("darcula.inactiveBackground") : new Color(0xf5f5f5);
 
     FontMetrics fontMetrics = getFontMetrics(myGeneralFont);
     myGeneralFontHeight = fontMetrics.getHeight();
