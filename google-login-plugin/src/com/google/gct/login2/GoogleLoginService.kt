@@ -104,6 +104,9 @@ interface GoogleLoginService {
   /** Checks if the active user is logged in to the given [feature]. */
   fun isLoggedIn(feature: LoginFeature): Boolean
 
+  /** Checks if there is a currently logged-in user, regardless of enabled features. */
+  fun isLoggedIn(): Boolean
+
   /**
    * Returns the oAuth2 token associated with the active user.
    *
@@ -173,6 +176,11 @@ internal class GoogleLoginServiceImpl(
     }
     return activeUserFlow.value?.isLoggedIn(feature) == true ||
       System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
+  }
+
+  override fun isLoggedIn(): Boolean {
+    if (useOldVersion) return GoogleLogin.instance.isLoggedIn
+    return activeUserFlow.value != null
   }
 
   override fun fetchOAuth2Token(feature: LoginFeature): String? {
