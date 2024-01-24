@@ -65,26 +65,31 @@ class GoogleLoginApplicationSettings(
    */
   fun loadOAuthData(): Map<String, Map<LoginFeature, OAuthDataStore>> {
     return userEmail2FeaturesStore.mapValues { (user, features) ->
-      features.associate { feature ->
-        val loginFeature =
-          LoginFeature.getExtensionByName(feature) ?: error("No feature ($feature) found.")
+      features
+        .mapNotNull {
+          // It can be null if the associated plugin is turned off.
+          LoginFeature.getExtensionByName(it)
+        }
+        .associateWith { loginFeature ->
+          val refreshToken =
+            secretStore.retrieve(getRefreshTokenKey(user, loginFeature.name))
+              ?: run {
+                thisLogger()
+                  .warn(
+                    "No refresh token found for $user and specific feature: ${loginFeature.name}."
+                  )
+                null
+              }
 
-        val refreshToken =
-          secretStore.retrieve(getRefreshTokenKey(user, feature))
-            ?: run {
-              thisLogger().warn("No refresh token found for $user and specific feature: $feature.")
-              null
-            }
+          val oAuthDataStore =
+            OAuthDataStore(
+              userEmail = user,
+              refreshToken = refreshToken,
+              allowedFeatures = setOf(loginFeature),
+            )
 
-        val oAuthDataStore =
-          OAuthDataStore(
-            userEmail = user,
-            refreshToken = refreshToken,
-            allowedFeatures = setOf(loginFeature),
-          )
-
-        loginFeature to oAuthDataStore
-      }
+          oAuthDataStore
+        }
     }
   }
 

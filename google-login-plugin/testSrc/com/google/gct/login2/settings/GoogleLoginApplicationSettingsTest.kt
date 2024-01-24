@@ -18,6 +18,7 @@ package com.google.gct.login2.settings
 import com.android.flags.junit.FlagRule
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.FakeLoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.common.OAuthDataStore
 import com.intellij.openapi.application.ApplicationManager
@@ -227,6 +228,47 @@ class GoogleLoginApplicationSettingsTest {
             OAuthDataStore(
               userEmail = USER2,
               refreshToken = REFRESH_TOKEN_2,
+              setOf(loginFeatureRule.FEATURE2),
+            )
+        ),
+      )
+  }
+
+  @Test
+  fun `test no oAuth data restored for no longer available feature`() {
+    ensureInitialEmptyState()
+    val feature = FakeLoginFeature("no_longer_available_feature", setOf("scope"))
+
+    settings.saveOAuthData(
+      OAuthDataStore(userEmail = USER1, refreshToken = REFRESH_TOKEN_1, setOf(feature))
+    )
+    settings.saveOAuthData(
+      OAuthDataStore(
+        userEmail = USER1,
+        refreshToken = REFRESH_TOKEN_1,
+        setOf(loginFeatureRule.FEATURE2),
+      )
+    )
+    settings.saveActiveUser(USER1)
+
+    with(settings.state) {
+      assertThat(activeUser).isEqualTo(USER1)
+      assertThat(userEmail2FeaturesStore)
+        .containsExactly(
+          USER1,
+          setOf("no_longer_available_feature", loginFeatureRule.FEATURE2.name),
+        )
+    }
+
+    // Check no "no_longer_available_feature" associated oAuth data is restored.
+    assertThat(settings.loadOAuthData())
+      .containsExactly(
+        USER1,
+        mapOf(
+          loginFeatureRule.FEATURE2 to
+            OAuthDataStore(
+              userEmail = USER1,
+              refreshToken = REFRESH_TOKEN_1,
               setOf(loginFeatureRule.FEATURE2),
             )
         ),
