@@ -185,7 +185,7 @@ public abstract class CustomizableComboBox extends JPanel {
   }
 
   private static boolean isUsingDarculaUIFlavor() {
-    return UIUtil.isUnderDarcula() || UIUtil.isUnderIntelliJLaF();
+    return !JBColor.isBright() || UIUtil.isUnderIntelliJLaF();
   }
 
   @Override

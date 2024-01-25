@@ -15,6 +15,11 @@
  */
 package com.google.gct.login2.settings
 
+import com.android.tools.adtui.stdui.ActionData
+import com.android.tools.adtui.stdui.EmptyStatePanel
+import com.android.tools.adtui.stdui.LabelData
+import com.android.tools.adtui.stdui.NewLineChunk
+import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
@@ -28,6 +33,8 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
@@ -43,6 +50,7 @@ import com.jetbrains.rd.util.concurrentMapOf
 import icons.GoogleLoginIcons
 import java.awt.AlphaComposite
 import java.awt.BorderLayout
+import java.awt.CardLayout
 import java.awt.Dimension
 import java.awt.Image
 import java.awt.image.BufferedImage
@@ -53,6 +61,7 @@ import javax.swing.ImageIcon
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.ListSelectionModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.jetbrains.annotations.VisibleForTesting
 
@@ -73,11 +82,39 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   override fun apply(settings: Unit) {}
 
   override fun getComponent(): JComponent {
-    val component =
+    val cardLayout = CardLayout()
+    val component = JPanel(cardLayout)
+    val mainComponent =
       JPanel(BorderLayout()).apply {
         add(createUserListPanel(), BorderLayout.WEST)
         add(createFeatureListPanel(), BorderLayout.CENTER)
       }
+
+    val emptyComponent =
+      EmptyStatePanel(
+        LabelData(
+          TextChunk("No Google accounts added"),
+          NewLineChunk,
+          TextChunk(
+            "Add a Google account to start using features like Studio Bot, Firebase Direct"
+          ),
+          NewLineChunk,
+          TextChunk("Access, and App Quality Insights with Crashlytics."),
+        ),
+        actionData =
+          ActionData("Add an account...") {
+            service<GoogleLoginService>().logInAsync(newUserIntent = NewUserIntent.YES)
+          },
+      )
+    component.add(mainComponent, "main")
+    component.add(emptyComponent, "empty")
+    scope.launch {
+      service<GoogleLoginService>().allUsersFlow.collect { users ->
+        invokeLater(ModalityState.any()) {
+          cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
+        }
+      }
+    }
 
     return component
   }
@@ -111,7 +148,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             service.logInAsync(
               features = emptySet(),
               newUserIntent = NewUserIntent.YES,
-              loginCompletedCallback = null
+              loginCompletedCallback = null,
             )
           }
           addExtraActions(SwitchUserAction, LogoutAction)
@@ -124,12 +161,13 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
             .background = JBColor.white
         }
     scope.launch {
-      service.allUsersFlow.collect {
-        // TODO: refresh when the active user is switched
-        refreshUserListModel(list)
-        result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
-        result.revalidate()
-      }
+      service.allUsersFlow
+        .combine(service.activeUserFlow) { _, _ -> }
+        .collect {
+          refreshUserListModel(list)
+          result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
+          result.revalidate()
+        }
     }
     return result
   }
@@ -159,7 +197,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
                     append("Currently active")
                     isOpaque = true
                   },
-                  BorderLayout.WEST
+                  BorderLayout.WEST,
                 )
                 border = JBUI.Borders.empty(3)
                 isOpaque = false
@@ -168,7 +206,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           }
           isOpaque = false
         },
-        BorderLayout.CENTER
+        BorderLayout.CENTER,
       )
       border = JBUI.Borders.empty(2, 3, 2, 0)
     }
@@ -195,12 +233,16 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
     val newModel = DefaultListModel<CredentialedUser>()
-    val values = service.allUsersFlow.value.values
-    newModel.addAll(values)
+
+    val (active, inactive) =
+      service.allUsersFlow.value.values.partition { it == service.activeUserFlow.value }
+    newModel.addAll(active)
+    newModel.addAll(inactive)
+
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
     synchronized(list) {
-      if ((list.model as DefaultListModel).elements().toList() != values.asIterable().toList()) {
+      if ((list.model as DefaultListModel).elements().toList() != newModel.elements().toList()) {
         val selected = list.selectedValue?.email
         list.model = newModel
         list.setSelectedValue(newModel.elements().toList().find { it.email == selected }, true)
@@ -232,12 +274,12 @@ internal object SwitchUserAction :
   override fun update(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
     e.presentation.isEnabled =
-      selected?.email != GoogleLoginService.instance.activeUserFlow.value?.email
+      selected?.email != service<GoogleLoginService>().activeUserFlow.value?.email
   }
 
   override fun actionPerformed(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
-    selected?.email?.let { GoogleLoginService.instance.setActiveUser(it) }
+    selected?.email?.let { service<GoogleLoginService>().setActiveUser(it) }
   }
 }
 
@@ -245,11 +287,11 @@ internal object LogoutAction : AnAction(AllIcons.Actions.Exit) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    e.presentation.isEnabled = GoogleLoginService.instance.allUsersFlow.value.isNotEmpty()
+    e.presentation.isEnabled = service<GoogleLoginService>().allUsersFlow.value.isNotEmpty()
   }
 
   override fun actionPerformed(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY) ?: return
-    GoogleLoginService.instance.logOutSingleUserAsync(selected)
+    service<GoogleLoginService>().logOutSingleUserAsync(selected)
   }
 }

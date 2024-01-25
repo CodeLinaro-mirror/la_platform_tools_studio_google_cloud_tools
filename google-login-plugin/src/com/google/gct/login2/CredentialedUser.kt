@@ -28,7 +28,7 @@ data class CredentialedUser(
   val name: String?,
   val picture: Image?,
   val email: String,
-  val feature2LoginStateMap: Map<LoginFeature, GoogleLoginState>
+  val feature2LoginStateMap: Map<LoginFeature, GoogleLoginState>,
 ) {
   fun isLoggedIn(feature: LoginFeature): Boolean {
     return feature2LoginStateMap[feature]?.isLoggedIn(feature) == true
@@ -61,7 +61,7 @@ data class CredentialedUser(
         name = null,
         email = email,
         picture = null,
-        feature2LoginStateMap = emptyMap()
+        feature2LoginStateMap = emptyMap(),
       )
   }
 }

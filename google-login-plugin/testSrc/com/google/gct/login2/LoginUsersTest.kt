@@ -70,7 +70,7 @@ class LoginUsersTest {
         OAuthDataStore(
           userEmail = "test_user@gmail.com",
           refreshToken = "refresh_token",
-          setOf(loginFeatureRule.FEATURE1)
+          setOf(loginFeatureRule.FEATURE1),
         )
       )
       settings.saveActiveUser(TEST_EMAIL)
@@ -83,9 +83,9 @@ class LoginUsersTest {
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
                 refreshToken = "refresh_token",
-                setOf(loginFeatureRule.FEATURE1)
+                setOf(loginFeatureRule.FEATURE1),
               )
-          )
+          ),
         )
     }
 
@@ -223,7 +223,7 @@ class LoginUsersTest {
             transport: HttpTransport,
             jsonFactory: JsonFactory,
             clientSecrets: GoogleClientSecrets,
-            refreshToken: String
+            refreshToken: String,
           ): GoogleTokenResponse {
             throw MockitoKt.mock<TokenResponseException>()
           }

@@ -52,7 +52,7 @@ class GoogleLoginApplicationSettingsTest {
       .replaceService(
         GoogleLoginApplicationSettings::class.java,
         settings,
-        disposableRule.disposable
+        disposableRule.disposable,
       )
   }
 
@@ -133,14 +133,14 @@ class GoogleLoginApplicationSettingsTest {
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
-        setOf(loginFeatureRule.FEATURE1)
+        setOf(loginFeatureRule.FEATURE1),
       )
     )
     settings.saveOAuthData(
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
-        setOf(loginFeatureRule.FEATURE2)
+        setOf(loginFeatureRule.FEATURE2),
       )
     )
     settings.saveActiveUser(USER1)
@@ -162,15 +162,15 @@ class GoogleLoginApplicationSettingsTest {
             OAuthDataStore(
               userEmail = USER1,
               refreshToken = REFRESH_TOKEN_1,
-              setOf(loginFeatureRule.FEATURE1)
+              setOf(loginFeatureRule.FEATURE1),
             ),
           loginFeatureRule.FEATURE2 to
             OAuthDataStore(
               userEmail = USER1,
               refreshToken = REFRESH_TOKEN_1,
-              setOf(loginFeatureRule.FEATURE2)
-            )
-        )
+              setOf(loginFeatureRule.FEATURE2),
+            ),
+        ),
       )
   }
 
@@ -181,14 +181,14 @@ class GoogleLoginApplicationSettingsTest {
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
-        setOf(loginFeatureRule.FEATURE1)
+        setOf(loginFeatureRule.FEATURE1),
       )
     )
     settings.saveOAuthData(
       OAuthDataStore(
         userEmail = USER2,
         refreshToken = REFRESH_TOKEN_2,
-        setOf(loginFeatureRule.FEATURE2)
+        setOf(loginFeatureRule.FEATURE2),
       )
     )
     settings.saveActiveUser(USER2)
@@ -200,7 +200,7 @@ class GoogleLoginApplicationSettingsTest {
           USER1,
           setOf(loginFeatureRule.FEATURE1.name),
           USER2,
-          setOf(loginFeatureRule.FEATURE2.name)
+          setOf(loginFeatureRule.FEATURE2.name),
         )
     }
 
@@ -212,7 +212,7 @@ class GoogleLoginApplicationSettingsTest {
             OAuthDataStore(
               userEmail = USER1,
               refreshToken = REFRESH_TOKEN_1,
-              setOf(loginFeatureRule.FEATURE1)
+              setOf(loginFeatureRule.FEATURE1),
             )
         ),
         USER2,
@@ -221,9 +221,9 @@ class GoogleLoginApplicationSettingsTest {
             OAuthDataStore(
               userEmail = USER2,
               refreshToken = REFRESH_TOKEN_2,
-              setOf(loginFeatureRule.FEATURE2)
+              setOf(loginFeatureRule.FEATURE2),
             )
-        )
+        ),
       )
   }
 

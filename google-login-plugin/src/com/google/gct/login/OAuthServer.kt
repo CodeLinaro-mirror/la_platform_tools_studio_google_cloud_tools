@@ -34,14 +34,14 @@ interface OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    verificationCodeHolder: VerificationCodeHolder,
   ): GoogleTokenResponse
 
   /** Retrieves the user info given the user credentials. */
   fun retrieveUserInfo(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer
+    credential: HttpRequestInitializer,
   ): Userinfo
 }
 
@@ -50,7 +50,7 @@ object GoogleOAuthServer : OAuthServer {
     transport: HttpTransport,
     jsonFactory: JsonFactory,
     clientSecrets: GoogleClientSecrets,
-    verificationCodeHolder: VerificationCodeHolder
+    verificationCodeHolder: VerificationCodeHolder,
   ): GoogleTokenResponse {
     return GoogleAuthorizationCodeTokenRequest(
         transport,
@@ -58,7 +58,7 @@ object GoogleOAuthServer : OAuthServer {
         clientSecrets.details.clientId,
         clientSecrets.details.clientSecret,
         verificationCodeHolder.verificationCode,
-        verificationCodeHolder.redirectUrl
+        verificationCodeHolder.redirectUrl,
       )
       .execute()
   }
@@ -66,7 +66,7 @@ object GoogleOAuthServer : OAuthServer {
   override fun retrieveUserInfo(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer
+    credential: HttpRequestInitializer,
   ): Userinfo {
     val appName = ApplicationNamesInfo.getInstance().fullProductName
     val oauth2 =

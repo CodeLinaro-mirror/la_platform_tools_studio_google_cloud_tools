@@ -23,7 +23,7 @@ class FakeUiFacade : UiFacade {
 
   override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
-    preferredUser: String?
+    preferredUser: String?,
   ): AuthorizationCodeHolder {
     return authorizationCodeHolder
   }

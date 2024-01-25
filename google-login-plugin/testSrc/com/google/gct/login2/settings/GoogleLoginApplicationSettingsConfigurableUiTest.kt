@@ -20,6 +20,7 @@ import com.android.testutils.ImageDiffUtil
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
+import com.android.tools.adtui.stdui.EmptyStatePanel
 import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
@@ -67,6 +68,24 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
+  @RunsInEdt
+  @Test
+  fun testEmptyState() {
+    val panel =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .component
+        .findDescendant<EmptyStatePanel>()!!
+
+    waitForCondition(1, TimeUnit.SECONDS) { panel.isVisible }
+    assertThat(panel.reasonText)
+      .isEqualTo(
+        "No Google accounts added " +
+          "Add a Google account to start using features like Studio Bot, Firebase Direct " +
+          "Access, and App Quality Insights with Crashlytics."
+      )
+  }
+
   @Test
   fun testUserModel() {
     val user1 = CredentialedUser.createPlaceholder("user1")
@@ -79,7 +98,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
     val model = list.model as DefaultListModel
     assertThat(model.elements().toList()).containsExactly(user1, user2)
 
@@ -97,12 +116,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createFeatureListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
     assertThat(((list as JBList<*>).model as DefaultListModel).elements().toList())
       .containsExactly(
         // No internal feature (loginFeatureRule.ENFORCED) is shown.
         loginFeatureRule.FEATURE1,
-        loginFeatureRule.FEATURE2
+        loginFeatureRule.FEATURE2,
       )
   }
 
@@ -147,7 +166,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .createUserListPanel()
         .findDescendant<JBList<CredentialedUser>> { true }!!
 
-    list.selectedIndex = 0
+    // Expected list content: user2, user1, user3
+    list.selectedIndex = 1 // select user1
     waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user1" }
     val createEvent = {
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
@@ -161,14 +181,14 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     }
 
     // Verify that the action is disabled if the active user is selected
-    list.selectedIndex = 1
+    list.selectedIndex = 0 // select user2
     createEvent().also { event ->
       SwitchUserAction.update(event)
       assertThat(event.presentation.isEnabled).isFalse()
     }
 
     // Check that the action switches the active user
-    list.selectedIndex = 0
+    list.selectedIndex = 1 // select user1
     createEvent().also { event ->
       SwitchUserAction.actionPerformed(event)
       verify(loginUsersRule.loginService).setActiveUser("user1")
@@ -198,7 +218,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-        .findDescendant<JBList<CredentialedUser>> { true }!!
+        .findDescendant<JBList<CredentialedUser>>()!!
 
     val createEvent = {
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
@@ -222,10 +242,11 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
     countDownLatch.await(
       1,
-      TimeUnit.SECONDS
+      TimeUnit.SECONDS,
     ) // Make sure we have update from refreshing before next user selection.
 
-    list.selectedIndex = 1
+    // Expected list content: user2, user1
+    list.selectedIndex = 0 // select user2
     waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
     // Verify that the action is enabled if there are users logged in

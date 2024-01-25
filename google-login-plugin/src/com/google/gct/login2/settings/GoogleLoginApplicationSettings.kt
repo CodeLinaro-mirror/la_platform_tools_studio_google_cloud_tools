@@ -27,7 +27,7 @@ import com.intellij.util.xmlb.XmlSerializerUtil
 @Service(Service.Level.APP)
 @State(
   name = "GoogleLoginApplicationSettings",
-  storages = [Storage("googleLoginApplicationSettings.xml")]
+  storages = [Storage("googleLoginApplicationSettings.xml")],
 )
 class GoogleLoginApplicationSettings(
   private val secretStore: GoogleLoginSecretStore = GoogleLoginSecretStore()
@@ -80,7 +80,7 @@ class GoogleLoginApplicationSettings(
           OAuthDataStore(
             userEmail = user,
             refreshToken = refreshToken,
-            allowedFeatures = setOf(loginFeature)
+            allowedFeatures = setOf(loginFeature),
           )
 
         loginFeature to oAuthDataStore

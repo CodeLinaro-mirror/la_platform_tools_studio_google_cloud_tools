@@ -20,7 +20,6 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
-import java.net.URL
 import org.junit.runner.Description
 
 class LoginFeatureRule : NamedExternalResource() {
@@ -37,7 +36,7 @@ class LoginFeatureRule : NamedExternalResource() {
       LoginFeature.EP_NAME,
       listOf(FEATURE1, FEATURE2, ENFORCED),
       disposable,
-      false
+      false,
     )
   }
 
@@ -46,12 +45,12 @@ class LoginFeatureRule : NamedExternalResource() {
   }
 }
 
-class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature {
+open class FakeLoginFeature(private val featureName: String, private val scopes: Set<String>) :
+  LoginFeature {
   override val name: String = featureName
   override val description: String = "This is for testing"
-  override val infoUrl: URL? = null
+  override val infoUrl: String? = null
   override val infoUrlDisplayText: String? = null
   override val settingsAction: AnAction? = null
-  override val settingsActionDisplayText: String? = null
   override val oAuthScopes: Collection<String> = scopes
 }

@@ -29,5 +29,5 @@ import com.google.gct.login2.LoginFeature
 data class OAuthDataStore(
   val userEmail: String,
   val refreshToken: String?,
-  val allowedFeatures: Set<LoginFeature> = emptySet()
+  val allowedFeatures: Set<LoginFeature> = emptySet(),
 )
