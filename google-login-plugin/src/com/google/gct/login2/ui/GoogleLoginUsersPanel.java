@@ -171,7 +171,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof com.google.gct.login2.ui.NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
 
-    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), PreferredUser.ActiveUser.INSTANCE, null));
+    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), PreferredUser.ActiveUser.INSTANCE, null, null));
 
     mySignOutButton = new JButton(SIGN_OUT);
     mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOutAllUsersAsync(null));

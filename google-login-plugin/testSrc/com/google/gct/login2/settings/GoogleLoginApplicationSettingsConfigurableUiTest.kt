@@ -17,6 +17,8 @@ package com.google.gct.login2.settings
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
+import com.android.testutils.MockitoKt.any
+import com.android.testutils.MockitoKt.eq
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
@@ -201,7 +203,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     addButton.actionPerformed(
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
     )
-    verify(loginUsersRule.loginService).logInAsync(emptySet(), PreferredUser.None, null)
+    verify(loginUsersRule.loginService)
+      .logInAsync(eq(emptySet()), eq(PreferredUser.None), eq(null), any())
   }
 
   @RunsInEdt

@@ -65,7 +65,7 @@ class LoginUsersRule : NamedExternalResource() {
           }
         }
         .whenever(loginService)
-        .logIn(any(), any())
+        .logIn(any(), any(), any())
     }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)

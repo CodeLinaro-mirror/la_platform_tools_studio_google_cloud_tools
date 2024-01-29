@@ -161,6 +161,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               features = emptySet(),
               preferredUser = PreferredUser.None,
               loginCompletedCallback = null,
+              list,
             )
           }
           addExtraActions(SwitchUserAction, LogoutAction)

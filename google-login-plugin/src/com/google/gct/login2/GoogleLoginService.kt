@@ -39,6 +39,7 @@ import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
 import java.io.IOException
+import javax.swing.JComponent
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +78,7 @@ interface GoogleLoginService {
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    parentComponent: JComponent? = null,
   )
 
   /** The non-coroutine async callback version of [logIn]. */
@@ -84,6 +86,7 @@ interface GoogleLoginService {
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    parentComponent: JComponent? = null,
   )
 
   /** Logs out the given [user]. */
@@ -215,11 +218,12 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>,
     preferredUser: PreferredUser,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
+    parentComponent: JComponent?,
   ) {
     if (useOldVersion) GoogleLogin.instance.logIn(null) { loginCompletedCallback?.onCompleted() }
     else {
       scope
-        .launch { logIn(features, preferredUser) }
+        .launch { logIn(features, preferredUser, parentComponent) }
         .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
     }
   }
@@ -246,7 +250,11 @@ internal class GoogleLoginServiceImpl(
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
-  override suspend fun logIn(features: Set<LoginFeature>, preferredUser: PreferredUser) {
+  override suspend fun logIn(
+    features: Set<LoginFeature>,
+    preferredUser: PreferredUser,
+    parentComponent: JComponent?,
+  ) {
     if (useOldVersion) {
       GoogleLogin.instance.logIn()
       return
@@ -256,7 +264,8 @@ internal class GoogleLoginServiceImpl(
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
 
       val task =
-        object : Task.Modal(null, "Please sign in via the opened browser...", true) {
+        object :
+          Task.Modal(null, parentComponent, "Please sign in via the opened browser...", true) {
           private var loggedIn = false
 
           override fun run(indicator: ProgressIndicator) {
