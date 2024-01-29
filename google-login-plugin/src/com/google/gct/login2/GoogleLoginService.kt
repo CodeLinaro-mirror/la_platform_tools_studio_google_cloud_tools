@@ -68,13 +68,13 @@ interface GoogleLoginService {
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
-    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
+    preferredUser: PreferredUser = PreferredUser.ActiveUser,
   )
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
     features: Set<LoginFeature> = emptySet(),
-    newUserIntent: NewUserIntent = NewUserIntent.UNKNOWN,
+    preferredUser: PreferredUser = PreferredUser.ActiveUser,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   )
 
@@ -182,11 +182,11 @@ internal class GoogleLoginServiceImpl(
 
   override fun logInAsync(
     features: Set<LoginFeature>,
-    newUserIntent: NewUserIntent,
+    preferredUser: PreferredUser,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
   ) {
     scope
-      .launch { logIn(features, newUserIntent) }
+      .launch { logIn(features, preferredUser) }
       .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
   }
 
@@ -203,7 +203,7 @@ internal class GoogleLoginServiceImpl(
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
-  override suspend fun logIn(features: Set<LoginFeature>, newUserIntent: NewUserIntent) {
+  override suspend fun logIn(features: Set<LoginFeature>, preferredUser: PreferredUser) {
     suspendCancellableCoroutine<Unit> { cont ->
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
@@ -226,9 +226,7 @@ internal class GoogleLoginServiceImpl(
               }
             )
 
-            val preferredUser =
-              if (newUserIntent == NewUserIntent.YES) null else activeUserFlow.value?.email
-            loggedIn = state.logIn(features, preferredUser)
+            loggedIn = state.logIn(features, preferredUser.email)
           }
 
           override fun onCancel() {
@@ -369,8 +367,17 @@ internal class GoogleLoginServiceImpl(
   }
 }
 
-enum class NewUserIntent {
-  YES,
-  NO,
-  UNKNOWN
+sealed class PreferredUser private constructor() {
+  abstract val email: String?
+
+  object None : PreferredUser() {
+    override val email = null
+  }
+
+  object ActiveUser : PreferredUser() {
+    override val email: String?
+      get() = GoogleLoginService.instance.activeUserFlow.value?.email
+  }
+
+  class User(override val email: String) : PreferredUser()
 }

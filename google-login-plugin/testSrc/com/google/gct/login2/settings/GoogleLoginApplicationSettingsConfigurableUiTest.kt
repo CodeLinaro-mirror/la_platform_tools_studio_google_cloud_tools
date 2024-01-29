@@ -27,7 +27,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
-import com.google.gct.login2.NewUserIntent
+import com.google.gct.login2.PreferredUser
 import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.util.Disposer
@@ -207,7 +207,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     addButton.actionPerformed(
       TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
     )
-    verify(loginUsersRule.loginService).logInAsync(emptySet(), NewUserIntent.YES, null)
+    verify(loginUsersRule.loginService).logInAsync(emptySet(), PreferredUser.None, null)
   }
 
   @RunsInEdt

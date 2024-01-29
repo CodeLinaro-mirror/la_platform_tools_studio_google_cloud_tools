@@ -24,7 +24,7 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.NewUserIntent
+import com.google.gct.login2.PreferredUser
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -103,7 +103,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         ),
         actionData =
           ActionData("Add an account...") {
-            service<GoogleLoginService>().logInAsync(newUserIntent = NewUserIntent.YES)
+            service<GoogleLoginService>().logInAsync(preferredUser = PreferredUser.None)
           },
       )
     component.add(mainComponent, "main")
@@ -147,7 +147,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           setAddAction {
             service.logInAsync(
               features = emptySet(),
-              newUserIntent = NewUserIntent.YES,
+              preferredUser = PreferredUser.None,
               loginCompletedCallback = null,
             )
           }
