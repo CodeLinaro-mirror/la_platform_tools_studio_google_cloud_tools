@@ -43,7 +43,6 @@ import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
 import org.junit.Rule
@@ -231,8 +230,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       assertThat(event.presentation.isEnabled).isFalse()
     }
 
-    val countDownLatch = CountDownLatch(1)
-    list.addListSelectionListener { countDownLatch.countDown() }
+    var selectionCount = 0
+    list.addListSelectionListener { e ->
+      // If we're getting in here more than once it's a sign that there might be more flakiness
+      // coming
+      assertThat(selectionCount++).isEqualTo(0)
+    }
 
     val user1 = CredentialedUser.createPlaceholder("user1")
     val user2 = CredentialedUser.createPlaceholder("user2")
@@ -240,11 +243,6 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     loginUsersRule.activeUserFlow.value = user2
 
     waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
-    countDownLatch.await(
-      1,
-      TimeUnit.SECONDS,
-    ) // Make sure we have update from refreshing before next user selection.
-
     // Expected list content: user2, user1
     list.selectedIndex = 0 // select user2
     waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }

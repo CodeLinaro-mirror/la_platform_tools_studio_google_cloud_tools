@@ -21,6 +21,7 @@ import com.android.tools.adtui.stdui.LabelData
 import com.android.tools.adtui.stdui.NewLineChunk
 import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
+import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
@@ -63,6 +64,7 @@ import javax.swing.JPanel
 import javax.swing.ListSelectionModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
 
 internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.settings.selected.user")
@@ -164,9 +166,11 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       service.allUsersFlow
         .combine(service.activeUserFlow) { _, _ -> }
         .collect {
-          refreshUserListModel(list)
-          result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
-          result.revalidate()
+          withContext(AndroidDispatchers.uiThread) {
+            refreshUserListModel(list)
+            result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
+            result.revalidate()
+          }
         }
     }
     return result
