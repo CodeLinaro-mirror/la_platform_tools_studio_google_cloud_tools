@@ -15,6 +15,8 @@
  */
 package com.google.gct.login2.settings
 
+import com.android.flags.junit.FlagRule
+import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.common.OAuthDataStore
@@ -38,7 +40,11 @@ class GoogleLoginApplicationSettingsTest {
   private val disposableRule = DisposableRule()
 
   @get:Rule
-  val rules = RuleChain.outerRule(applicationRule).around(loginFeatureRule).around(disposableRule)
+  val rules =
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(applicationRule)
+      .around(loginFeatureRule)
+      .around(disposableRule)
 
   private lateinit var secretStore: GoogleLoginSecretStore
   private lateinit var settings: GoogleLoginApplicationSettings
