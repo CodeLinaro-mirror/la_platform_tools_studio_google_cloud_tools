@@ -16,6 +16,7 @@
 package com.google.gct.login2
 
 import com.android.tools.idea.testing.NamedExternalResource
+import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
@@ -29,9 +30,10 @@ class LoginUsersRule : NamedExternalResource() {
 
   lateinit var loginService: GoogleLoginService
   private lateinit var disposable: Disposable
+
   private val oAuthServer = FakeOAuthServer()
   private val client = FakeGoogleAccountClient()
-  private val uiFacade = FakeUiFacade(oAuthServer, client)
+  private val uiFacade = FakeUiFacade()
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
@@ -51,8 +53,10 @@ class LoginUsersRule : NamedExternalResource() {
     picture: Image? = null,
     features: Collection<LoginFeature> = LoginFeature.EP_NAME.extensionList,
   ) {
-    oAuthServer.userInfoResponse = oAuthServer.userInfoResponse.setName(name)
-    client.userInfo = client.userInfo.setName(name)
+    val user = Userinfo().setEmail(email).setName(name)
+    oAuthServer.userInfoResponse = user
+
+    client.userInfo = user
     client.picture = picture
 
     runBlocking { loginService.logIn(features.toSet(), PreferredUser.User(email)) }
@@ -61,10 +65,6 @@ class LoginUsersRule : NamedExternalResource() {
   fun logOut(email: String) {
     runBlocking { loginService.logOutSingleUser(loginService.allUsersFlow.value[email]!!) }
   }
-
-  // logged in with all features
-  fun setActiveUser(email: String) =
-    setActiveUser(email, features = LoginFeature.EP_NAME.extensionList)
 
   fun getUser(email: String): CredentialedUser? = loginService.allUsersFlow.value[email]
 

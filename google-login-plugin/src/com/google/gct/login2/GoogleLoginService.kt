@@ -148,6 +148,7 @@ internal class GoogleLoginServiceImpl(
     if (testModeUser != null) {
       logger.info("Added fake Google user: $testModeUser")
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
+      setActiveUser(testModeUser)
     } else {
       initializeUsers()
 
@@ -297,13 +298,34 @@ internal class GoogleLoginServiceImpl(
             if (loggedIn) {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
               userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
+
+              maybeSetActiveUser()
+
               cont.resume(Unit)
             } else {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
               cont.resume(Unit)
             }
           }
+
+          private fun maybeSetActiveUser() {
+            val userSwitchDuringTheFlow =
+              preferredUser.email != null && preferredUser.email != state.email
+            val shouldAsk = userSwitchDuringTheFlow && activeUserFlow.value?.email != state.email
+            if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
+
+            setActiveUser(state.email)
+          }
+
+          private fun askYesOrNoForSwitchAccountIntent(): Boolean {
+            return uiFacade.askYesOrNo(
+              "Confirm to use different Google account",
+              "You selected a different Google account to use in Android Studio, that hasn't been added before. \n\n" +
+                "Would you like to use this account and set it to be the currently active one?",
+            )
+          }
         }
+
       @Suppress("UnstableApiUsage") invokeAndWaitIfNeeded(ModalityState.any()) { task.queue() }
       cont.invokeOnCancellation { uiFacade.stop() }
     }
@@ -390,7 +412,10 @@ internal class GoogleLoginServiceImpl(
               loginApplicationSettings,
             )
 
-          state.createCredentialedUser()?.let { userManager.addOrUpdateUser(it) }
+          state.createCredentialedUser()?.let {
+            userManager.addOrUpdateUser(it)
+            setActiveUser(it.email)
+          }
         }
     }
 

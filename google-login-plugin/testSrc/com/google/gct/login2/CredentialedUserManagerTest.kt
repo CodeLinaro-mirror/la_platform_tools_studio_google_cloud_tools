@@ -118,11 +118,6 @@ class CredentialedUserManagerTest {
   @Test
   fun testSetActiveUser(): Unit = runBlocking {
     manager.addOrUpdateUser(createPlaceHolderUser(USER1))
-    manager.addOrUpdateUser(createPlaceHolderUser(USER2))
-    manager.addOrUpdateUser(createPlaceHolderUser(USER3))
-
-    assertThat(getActiveUser()?.email).isEqualTo(USER3)
-
     manager.setActiveUser(USER1)
     assertThat(getActiveUser()?.email).isEqualTo(USER1)
 

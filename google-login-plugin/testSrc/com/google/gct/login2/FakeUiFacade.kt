@@ -15,29 +15,22 @@
  */
 package com.google.gct.login2
 
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.UiFacade
 
-class FakeUiFacade(
-  private val oAuthServer: FakeOAuthServer? = null,
-  private val client: FakeGoogleAccountClient? = null,
-) : UiFacade {
+class FakeUiFacade : UiFacade {
   private val authorizationCodeHolder = AuthorizationCodeHolder("code", "url", "code_verifier")
 
   override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
     preferredUser: String?,
   ): AuthorizationCodeHolder {
-    if (preferredUser != null) {
-      oAuthServer?.userInfoResponse =
-        (oAuthServer?.userInfoResponse ?: Userinfo()).setEmail(preferredUser)
-      client?.userInfo = (client?.userInfo ?: Userinfo()).setEmail(preferredUser)
-    }
     return authorizationCodeHolder
   }
 
   override fun showErrorDialog(title: String?, message: String?) = Unit
+
+  override fun askYesOrNo(title: String?, message: String?) = true
 
   override fun stop() = Unit
 }
