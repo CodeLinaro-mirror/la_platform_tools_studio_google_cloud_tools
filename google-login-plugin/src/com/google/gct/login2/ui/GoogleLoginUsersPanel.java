@@ -17,7 +17,7 @@ package com.google.gct.login2.ui;
 
 import com.google.gct.login2.CredentialedUser;
 import com.google.gct.login2.GoogleLoginService;
-import com.google.gct.login2.NewUserIntent;
+import com.google.gct.login2.PreferredUser;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
@@ -171,8 +171,7 @@ public class GoogleLoginUsersPanel extends JPanel implements ListSelectionListen
     boolean noUsersAvailable = (myListModel.getSize() == 1) && (myListModel.get(0) instanceof com.google.gct.login2.ui.NoUsersListItem);
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
 
-    NewUserIntent newUserIntent = noUsersAvailable ? NewUserIntent.YES : NewUserIntent.NO;
-    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), newUserIntent, null));
+    addAccountButton.addActionListener(e -> GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), PreferredUser.ActiveUser.INSTANCE, null));
 
     mySignOutButton = new JButton(SIGN_OUT);
     mySignOutButton.addActionListener(e -> GoogleLoginService.getInstance().logOutAllUsersAsync(null));

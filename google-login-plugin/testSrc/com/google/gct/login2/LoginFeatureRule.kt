@@ -45,12 +45,11 @@ class LoginFeatureRule : NamedExternalResource() {
   }
 }
 
-open class FakeLoginFeature(private val featureName: String, private val scopes: Set<String>) :
-  LoginFeature {
-  override val name: String = featureName
-  override val description: String = "This is for testing"
-  override val infoUrl: String? = null
-  override val infoUrlDisplayText: String? = null
-  override val settingsAction: AnAction? = null
-  override val oAuthScopes: Collection<String> = scopes
+open class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature {
+  override var name: String = featureName
+  override var description: String = "This is for testing"
+  override var infoUrl: String? = null
+  override var infoUrlDisplayText: String? = null
+  override var settingsAction: AnAction? = null
+  override var oAuthScopes: Collection<String> = scopes
 }

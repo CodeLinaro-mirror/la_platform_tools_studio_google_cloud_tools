@@ -16,7 +16,7 @@
 package com.google.gct.login2.ui;
 
 import com.google.gct.login2.GoogleLoginService;
-import com.google.gct.login2.NewUserIntent;
+import com.google.gct.login2.PreferredUser;
 import com.intellij.ui.components.JBScrollPane;
 import java.awt.BorderLayout;
 import java.util.Collections;
@@ -43,7 +43,7 @@ public class GoogleLoginEmptyPanel extends JPanel {
 
     Boolean noUsersAvailable = needsToSignIn();
     JButton addAccountButton = new JButton(noUsersAvailable ? SIGN_IN : ADD_ACCOUNT);
-    addAccountButton.addActionListener(e -> doLogin(noUsersAvailable));
+    addAccountButton.addActionListener(e -> doLogin());
     addAccountButton.setHorizontalAlignment(SwingConstants.LEFT);
 
     //Create a panel to hold the buttons
@@ -64,9 +64,8 @@ public class GoogleLoginEmptyPanel extends JPanel {
     return GoogleLoginService.getInstance().getAllUsersFlow().getValue().isEmpty();
   }
 
-  protected void doLogin(Boolean noUsersAvailable) {
-    NewUserIntent newUserIntent = noUsersAvailable ? NewUserIntent.YES : NewUserIntent.NO;
-    GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), newUserIntent, null);
+  protected void doLogin() {
+    GoogleLoginService.getInstance().logInAsync(Collections.emptySet(), PreferredUser.ActiveUser.INSTANCE, null);
   }
 
   protected JBScrollPane getContentPane() {

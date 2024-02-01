@@ -15,11 +15,14 @@
  */
 package com.google.gct.login2
 
+import com.android.flags.junit.FlagRule
 import com.android.testutils.MockitoKt
 import com.android.testutils.MockitoKt.eq
 import com.android.testutils.VirtualTimeScheduler
+import com.android.testutils.waitForCondition
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
+import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
@@ -35,7 +38,10 @@ import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
+import com.intellij.testFramework.replaceService
+import com.intellij.util.application
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -48,7 +54,11 @@ import org.mockito.Mockito.spy
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
-  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
+  @get:Rule
+  val rules =
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(projectRule)
+      .around(loginFeatureRule)
 
   private lateinit var settings: GoogleLoginApplicationSettings
 
@@ -672,13 +682,11 @@ class GoogleLoginServiceTest {
   fun `check login hint`() {
     val spyUiFacade: UiFacade = spy(FakeUiFacade())
     val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
+    application.replaceService(GoogleLoginService::class.java, loginService, projectRule.disposable)
 
     // check no login hint
     runBlocking {
-      loginService.logIn(
-        features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.YES,
-      )
+      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
     }
 
     Mockito.verify(spyUiFacade)
@@ -687,13 +695,11 @@ class GoogleLoginServiceTest {
         eq(null),
       )
 
+    waitForCondition(5.seconds) { loginService.activeUserFlow.value?.email == TEST_EMAIL }
     // check login hint
     Mockito.clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(
-        features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.UNKNOWN,
-      )
+      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
     }
 
     Mockito.verify(spyUiFacade)
@@ -705,10 +711,7 @@ class GoogleLoginServiceTest {
     // check no login hint
     Mockito.clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(
-        features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.YES,
-      )
+      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
     }
 
     Mockito.verify(spyUiFacade)
@@ -720,15 +723,27 @@ class GoogleLoginServiceTest {
     // check login hint
     Mockito.clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(
-        features = setOf(loginFeatureRule.FEATURE1),
-        newUserIntent = NewUserIntent.NO,
-      )
+      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
     }
     Mockito.verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL),
+      )
+
+    // check login hint
+    Mockito.clearInvocations(spyUiFacade)
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        PreferredUser.User("user2@gmail.com"),
+      )
+    }
+
+    Mockito.verify(spyUiFacade)
+      .obtainAuthorizationCode(
+        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq("user2@gmail.com"),
       )
   }
 
