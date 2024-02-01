@@ -15,16 +15,24 @@
  */
 package com.google.gct.login2
 
+import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.UiFacade
 
-class FakeUiFacade : UiFacade {
+class FakeUiFacade(
+  private val oAuthServer: FakeOAuthServer? = null,
+  private val client: FakeGoogleAccountClient? = null,
+) : UiFacade {
   private val authorizationCodeHolder = AuthorizationCodeHolder("code", "url", "code_verifier")
 
   override fun obtainAuthorizationCode(
     scopes: MutableCollection<String>,
     preferredUser: String?,
   ): AuthorizationCodeHolder {
+    if (preferredUser != null) {
+      oAuthServer?.setUserInfoResponse(Userinfo().setEmail(preferredUser))
+      client?.setUserInfo(Userinfo().setEmail(preferredUser))
+    }
     return authorizationCodeHolder
   }
 

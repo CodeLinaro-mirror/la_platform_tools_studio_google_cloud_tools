@@ -19,7 +19,13 @@ import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
 
 class FakeGoogleAccountClient : GoogleAccountClient {
+  private var userInfo: Userinfo? = null
+
   override fun getUserPicture(userInfo: Userinfo) = null
 
-  override fun getUserInfo(credential: Credential) = null
+  override fun getUserInfo(credential: Credential) = userInfo
+
+  fun setUserInfo(userInfo: Userinfo?) {
+    this.userInfo = userInfo
+  }
 }

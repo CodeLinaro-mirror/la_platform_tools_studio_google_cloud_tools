@@ -17,8 +17,6 @@ package com.google.gct.login2.settings
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
-import com.android.testutils.MockitoKt.any
-import com.android.testutils.MockitoKt.eq
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
@@ -34,7 +32,6 @@ import com.google.gct.login2.FakeLoginFeature
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
-import com.google.gct.login2.PreferredUser
 import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.actionSystem.AnAction
@@ -61,10 +58,10 @@ import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
 import javax.swing.JButton
 import javax.swing.JComponent
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.mockito.Mockito.verify
 
 class GoogleLoginApplicationSettingsConfigurableUiTest {
   private val loginFeatureRule = LoginFeatureRule()
@@ -105,12 +102,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @RunsInEdt
   @Test
   fun testUserModel() {
-    val user1 = CredentialedUser.createPlaceholder("user1")
-    val user2 = CredentialedUser.createPlaceholder("user2")
-    val user3 = CredentialedUser.createPlaceholder("user3")
-
-    loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
-
+    loginUsersRule.setActiveUser("user1")
+    loginUsersRule.setActiveUser("user2")
     val list =
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
@@ -119,14 +112,16 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
 
     executeInModalDialog(list) {
       val model = list.model as DefaultListModel
-      assertThat(model.elements().toList()).containsExactly(user1, user2)
+      assertThat(model.elements().toList().map { it.email }).containsExactly("user1", "user2")
 
-      loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user3.email to user3)
+      loginUsersRule.logOut("user2")
+      loginUsersRule.setActiveUser("user3")
 
       waitForCondition(1, TimeUnit.SECONDS) {
-        (list.model as DefaultListModel).elements().toList().contains(user3)
+        (list.model as DefaultListModel).elements().toList().map { it.email }.contains("user3")
       }
-      assertThat((list.model as DefaultListModel).elements().toList()).containsExactly(user1, user3)
+      assertThat((list.model as DefaultListModel).elements().toList().map { it.email })
+        .containsExactly("user1", "user3")
     }
   }
 
@@ -157,13 +152,9 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @Test
   fun testSwitchUser() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
-    val user1 = CredentialedUser.createPlaceholder("user1")
-    val user2 = CredentialedUser.createPlaceholder("user2")
-    val user3 = CredentialedUser.createPlaceholder("user3")
-
-    loginUsersRule.allUsersFlow.value =
-      mapOf(user1.email to user1, user2.email to user2, user3.email to user3)
-    loginUsersRule.activeUserFlow.value = user2
+    loginUsersRule.setActiveUser("user1")
+    loginUsersRule.setActiveUser("user3")
+    loginUsersRule.setActiveUser("user2")
 
     val list: JBList<CredentialedUser> =
       GoogleLoginApplicationSettingsConfigurableUi()
@@ -197,7 +188,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       list.selectedIndex = 1 // select user1
       createEvent().also { event ->
         SwitchUserAction.actionPerformed(event)
-        verify(loginUsersRule.loginService).setActiveUser("user1")
+        assertThat(loginUsersRule.loginService.activeUserFlow.value!!.email).isEqualTo("user1")
       }
     }
   }
@@ -215,8 +206,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       addButton.actionPerformed(
         TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
       )
-      verify(loginUsersRule.loginService)
-        .logInAsync(eq(emptySet()), eq(PreferredUser.None), eq(null), any())
+      waitForCondition(1.seconds) { loginUsersRule.loginService.activeUserFlow.value != null }
     }
   }
 
@@ -249,10 +239,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         assertThat(selectionCount++).isEqualTo(0)
       }
 
-      val user1 = CredentialedUser.createPlaceholder("user1")
-      val user2 = CredentialedUser.createPlaceholder("user2")
-      loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
-      loginUsersRule.activeUserFlow.value = user2
+      loginUsersRule.setActiveUser("user1")
+      loginUsersRule.setActiveUser("user2")
 
       waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
       // Expected list content: user2, user1
@@ -268,7 +256,9 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       // Check that the action calls logout
       createEvent().also { event ->
         LogoutAction.actionPerformed(event)
-        verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
+        waitForCondition(1.seconds) {
+          "user2" !in loginUsersRule.loginService.allUsersFlow.value.keys
+        }
       }
     }
   }

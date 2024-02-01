@@ -15,68 +15,42 @@
  */
 package com.google.gct.login2
 
-import com.android.testutils.MockitoKt.any
-import com.android.testutils.MockitoKt.mock
-import com.android.testutils.MockitoKt.whenever
 import com.android.tools.idea.testing.NamedExternalResource
+import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.replaceService
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.Description
-import org.mockito.Mockito.doAnswer
-import org.mockito.Mockito.spy
 
 class LoginUsersRule : NamedExternalResource() {
-
-  lateinit var allUsersFlow: MutableStateFlow<Map<String, CredentialedUser>>
-  lateinit var activeUserFlow: MutableStateFlow<CredentialedUser?>
 
   lateinit var loginService: GoogleLoginService
   private lateinit var disposable: Disposable
 
-  private var latestUserIndex = 0
-
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
 
-    loginService = spy(GoogleLoginServiceImpl().also { Disposer.register(disposable, it) })
+    val oAuthServer = FakeOAuthServer()
+    val client = FakeGoogleAccountClient()
+    val uiFacade = FakeUiFacade(oAuthServer, client)
 
-    allUsersFlow = loginService.allUsersFlow as MutableStateFlow
-    activeUserFlow = loginService.activeUserFlow as MutableStateFlow
-    runBlocking {
-      doAnswer { answer ->
-          val user =
-            if (answer.arguments[1] == PreferredUser.ActiveUser) {
-              activeUserFlow.value as CredentialedUser
-            } else {
-              CredentialedUser(
-                "User ${++latestUserIndex}",
-                null,
-                "newuser$latestUserIndex",
-                (answer.arguments[0] as Set<LoginFeature>).associateWith { mock() },
-              )
-            }
-          runBlocking {
-            allUsersFlow.emit(allUsersFlow.value.plus(user.email to user))
-            activeUserFlow.emit(user)
-          }
-        }
-        .whenever(loginService)
-        .logIn(any(), any(), any())
-    }
+    loginService =
+      GoogleLoginServiceImpl(client, uiFacade, oAuthServer, GoogleLoginApplicationSettings()).also {
+        Disposer.register(disposable, it)
+      }
+
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
   }
 
   fun setActiveUser(email: String, features: Collection<LoginFeature>) {
-    val mock: GoogleLoginState = mock()
-    whenever(mock.isLoggedIn(any())).thenAnswer { it.arguments[0] in features }
-    val user = CredentialedUser(null, null, email, features.associateWith { mock })
-    activeUserFlow.value = user
-    allUsersFlow.value = allUsersFlow.value.plus("new_users@goo.com" to user)
+    runBlocking { loginService.logIn(features.toSet(), PreferredUser.User(email)) }
+  }
+
+  fun logOut(email: String) {
+    runBlocking { loginService.logOutSingleUser(loginService.allUsersFlow.value[email]!!) }
   }
 
   // logged in with all features
