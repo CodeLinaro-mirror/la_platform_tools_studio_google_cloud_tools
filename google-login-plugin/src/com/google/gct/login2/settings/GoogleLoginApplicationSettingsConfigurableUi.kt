@@ -177,7 +177,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       service.allUsersFlow
         .combine(service.activeUserFlow) { _, _ -> }
         .collect {
-          withContext(AndroidDispatchers.uiThread) {
+          withContext(AndroidDispatchers.uiThread(ModalityState.any())) {
             refreshUserListModel(list)
             result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
             result.revalidate()

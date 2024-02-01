@@ -23,6 +23,8 @@ import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
 import com.android.tools.adtui.stdui.EmptyStatePanel
+import com.android.tools.adtui.swing.HeadlessDialogRule
+import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
 import com.android.tools.adtui.swing.findDescendant
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
@@ -37,6 +39,7 @@ import com.intellij.ide.DataManager
 import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
@@ -57,6 +60,7 @@ import java.awt.image.BufferedImage
 import java.util.concurrent.TimeUnit
 import javax.swing.DefaultListModel
 import javax.swing.JButton
+import javax.swing.JComponent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -72,6 +76,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(EdtRule())
       .around(ApplicationRule())
+      .around(HeadlessDialogRule())
       .around(loginFeatureRule)
       .around(loginUsersRule)
       .around(disposableRule)!!
@@ -97,6 +102,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       )
   }
 
+  @RunsInEdt
   @Test
   fun testUserModel() {
     val user1 = CredentialedUser.createPlaceholder("user1")
@@ -110,15 +116,18 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
         .findDescendant<JBList<CredentialedUser>>()!!
-    val model = list.model as DefaultListModel
-    assertThat(model.elements().toList()).containsExactly(user1, user2)
 
-    loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user3.email to user3)
+    executeInModalDialog(list) {
+      val model = list.model as DefaultListModel
+      assertThat(model.elements().toList()).containsExactly(user1, user2)
 
-    waitForCondition(1, TimeUnit.SECONDS) {
-      (list.model as DefaultListModel).elements().toList().contains(user3)
+      loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user3.email to user3)
+
+      waitForCondition(1, TimeUnit.SECONDS) {
+        (list.model as DefaultListModel).elements().toList().contains(user3)
+      }
+      assertThat((list.model as DefaultListModel).elements().toList()).containsExactly(user1, user3)
     }
-    assertThat((list.model as DefaultListModel).elements().toList()).containsExactly(user1, user3)
   }
 
   @Test
@@ -162,32 +171,34 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .createUserListPanel()
         .findDescendant<JBList<CredentialedUser>> { true }!!
 
-    // Expected list content: user2, user1, user3
-    list.selectedIndex = 1 // select user1
-    waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user1" }
-    val createEvent = {
-      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
-    }
+    executeInModalDialog(list) {
+      // Expected list content: user2, user1, user3
+      list.selectedIndex = 1 // select user1
+      waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user1" }
+      val createEvent = {
+        TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
+      }
 
-    // Verify that the action is enabled if the inactive user is selected
-    createEvent().also { event ->
-      event.presentation.isEnabled = false
-      SwitchUserAction.update(event)
-      assertThat(event.presentation.isEnabled).isTrue()
-    }
+      // Verify that the action is enabled if the inactive user is selected
+      createEvent().also { event ->
+        event.presentation.isEnabled = false
+        SwitchUserAction.update(event)
+        assertThat(event.presentation.isEnabled).isTrue()
+      }
 
-    // Verify that the action is disabled if the active user is selected
-    list.selectedIndex = 0 // select user2
-    createEvent().also { event ->
-      SwitchUserAction.update(event)
-      assertThat(event.presentation.isEnabled).isFalse()
-    }
+      // Verify that the action is disabled if the active user is selected
+      list.selectedIndex = 0 // select user2
+      createEvent().also { event ->
+        SwitchUserAction.update(event)
+        assertThat(event.presentation.isEnabled).isFalse()
+      }
 
-    // Check that the action switches the active user
-    list.selectedIndex = 1 // select user1
-    createEvent().also { event ->
-      SwitchUserAction.actionPerformed(event)
-      verify(loginUsersRule.loginService).setActiveUser("user1")
+      // Check that the action switches the active user
+      list.selectedIndex = 1 // select user1
+      createEvent().also { event ->
+        SwitchUserAction.actionPerformed(event)
+        verify(loginUsersRule.loginService).setActiveUser("user1")
+      }
     }
   }
 
@@ -199,12 +210,14 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .createUserListPanel()
-    val addButton = ToolbarDecorator.findAddButton(panel)!!
-    addButton.actionPerformed(
-      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
-    )
-    verify(loginUsersRule.loginService)
-      .logInAsync(eq(emptySet()), eq(PreferredUser.None), eq(null), any())
+    executeInModalDialog(panel) {
+      val addButton = ToolbarDecorator.findAddButton(panel)!!
+      addButton.actionPerformed(
+        TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
+      )
+      verify(loginUsersRule.loginService)
+        .logInAsync(eq(emptySet()), eq(PreferredUser.None), eq(null), any())
+    }
   }
 
   @RunsInEdt
@@ -217,44 +230,46 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .createUserListPanel()
         .findDescendant<JBList<CredentialedUser>>()!!
 
-    val createEvent = {
-      TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
-    }
+    executeInModalDialog(list) {
+      val createEvent = {
+        TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(list))
+      }
 
-    // Verify that the action is disabled if there are no users logged in
-    createEvent().also { event ->
-      event.presentation.isEnabled = true
-      LogoutAction.update(event)
-      assertThat(event.presentation.isEnabled).isFalse()
-    }
+      // Verify that the action is disabled if there are no users logged in
+      createEvent().also { event ->
+        event.presentation.isEnabled = true
+        LogoutAction.update(event)
+        assertThat(event.presentation.isEnabled).isFalse()
+      }
 
-    var selectionCount = 0
-    list.addListSelectionListener { e ->
-      // If we're getting in here more than once it's a sign that there might be more flakiness
-      // coming
-      assertThat(selectionCount++).isEqualTo(0)
-    }
+      var selectionCount = 0
+      list.addListSelectionListener {
+        // If we're getting in here more than once it's a sign that there might be more flakiness
+        // coming
+        assertThat(selectionCount++).isEqualTo(0)
+      }
 
-    val user1 = CredentialedUser.createPlaceholder("user1")
-    val user2 = CredentialedUser.createPlaceholder("user2")
-    loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
-    loginUsersRule.activeUserFlow.value = user2
+      val user1 = CredentialedUser.createPlaceholder("user1")
+      val user2 = CredentialedUser.createPlaceholder("user2")
+      loginUsersRule.allUsersFlow.value = mapOf(user1.email to user1, user2.email to user2)
+      loginUsersRule.activeUserFlow.value = user2
 
-    waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
-    // Expected list content: user2, user1
-    list.selectedIndex = 0 // select user2
-    waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
+      waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
+      // Expected list content: user2, user1
+      list.selectedIndex = 0 // select user2
+      waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
-    // Verify that the action is enabled if there are users logged in
-    createEvent().also { event ->
-      LogoutAction.update(event)
-      assertThat(event.presentation.isEnabled).isTrue()
-    }
+      // Verify that the action is enabled if there are users logged in
+      createEvent().also { event ->
+        LogoutAction.update(event)
+        assertThat(event.presentation.isEnabled).isTrue()
+      }
 
-    // Check that the action calls logout
-    createEvent().also { event ->
-      LogoutAction.actionPerformed(event)
-      verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
+      // Check that the action calls logout
+      createEvent().also { event ->
+        LogoutAction.actionPerformed(event)
+        verify(loginUsersRule.loginService).logOutSingleUserAsync(user2)
+      }
     }
   }
 
@@ -282,39 +297,50 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     val feature1panel = component.flatten().single { it.name == "test_feature_1 panel" }
     val feature2panel = component.flatten().single { it.name == "test_feature_2 panel" }
 
-    val title = feature1panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
-    assertThat(title.toString()).isEqualTo("test_feature_1")
+    executeInModalDialog(component) {
+      val title = feature1panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
+      assertThat(title.toString()).isEqualTo("test_feature_1")
 
-    val description = feature1panel.flatten().filterIsInstance<JBLabel>().first()
-    // description text isn't set until there's a resize event
-    description.componentListeners.forEach { it.componentResized(null) }
-    assertThat(description.text)
-      .isEqualTo(
-        "<html><body><div style='color:#808080;width:250px'>this is test feature 1</div></body></html>"
-      )
+      val description = feature1panel.flatten().filterIsInstance<JBLabel>().first()
+      // description text isn't set until there's a resize event
+      description.componentListeners.forEach { it.componentResized(null) }
+      assertThat(description.text)
+        .isEqualTo(
+          "<html><body><div style='color:#808080;width:250px'>this is test feature 1</div></body></html>"
+        )
 
-    val enableButton1 = feature1panel.flatten().filterIsInstance<JButton>().first()
-    assertThat(enableButton1.text).isEqualTo("Allow")
+      val enableButton1 = feature1panel.flatten().filterIsInstance<JButton>().first()
+      assertThat(enableButton1.text).isEqualTo("Allow")
 
-    val feature1Link = feature1panel.flatten().filterIsInstance<BrowserLink>().first()
-    assertThat(feature1Link.text).isEqualTo("Here's URL 1")
-    assertThat(feature1Link.url).isEqualTo("http://example.com/feature1")
+      val feature1Link = feature1panel.flatten().filterIsInstance<BrowserLink>().first()
+      assertThat(feature1Link.text).isEqualTo("Here's URL 1")
+      assertThat(feature1Link.url).isEqualTo("http://example.com/feature1")
 
-    val title2 = feature2panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
-    assertThat(title2.toString()).isEqualTo("test_feature_2")
+      val title2 = feature2panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
+      assertThat(title2.toString()).isEqualTo("test_feature_2")
 
-    val description2 = feature2panel.flatten().filterIsInstance<JBLabel>().first()
-    // description text isn't set until there's a resize event
-    description2.componentListeners.forEach { it.componentResized(null) }
-    assertThat(description2.text)
-      .isEqualTo(
-        "<html><body><div style='color:#808080;width:250px'>this is test feature 2</div></body></html>"
-      )
+      val description2 = feature2panel.flatten().filterIsInstance<JBLabel>().first()
+      // description text isn't set until there's a resize event
+      description2.componentListeners.forEach { it.componentResized(null) }
+      assertThat(description2.text)
+        .isEqualTo(
+          "<html><body><div style='color:#808080;width:250px'>this is test feature 2</div></body></html>"
+        )
 
-    val enableButton2 = feature2panel.flatten().filterIsInstance<JButton>().first()
-    assertThat(enableButton2.text).isEqualTo("Allow")
+      val enableButton2 = feature2panel.flatten().filterIsInstance<JButton>().first()
+      assertThat(enableButton2.text).isEqualTo("Allow")
 
-    val feature2Link = feature2panel.flatten().filterIsInstance<AnActionLink>().first()
-    assertThat(feature2Link.text).isEqualTo("Feature 2 Action")
+      val feature2Link = feature2panel.flatten().filterIsInstance<AnActionLink>().first()
+      assertThat(feature2Link.text).isEqualTo("Feature 2 Action")
+    }
+  }
+
+  private fun executeInModalDialog(component: JComponent, body: () -> Unit) {
+    // Create a dialog so the code is executed in a modal context
+    val dialog =
+      object : DialogWrapper(true) {
+        override fun createCenterPanel() = component
+      }
+    createModalDialogAndInteractWithIt({ dialog.show() }) { body() }
   }
 }
