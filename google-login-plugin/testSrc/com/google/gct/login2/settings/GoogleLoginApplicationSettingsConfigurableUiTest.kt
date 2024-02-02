@@ -199,13 +199,6 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         assertThat(event.presentation.isEnabled).isFalse()
       }
 
-      var selectionCount = 0
-      list.addListSelectionListener {
-        // If we're getting in here more than once it's a sign that there might be more flakiness
-        // coming
-        assertThat(selectionCount++).isEqualTo(0)
-      }
-
       loginUsersRule.setActiveUser("user1")
       loginUsersRule.setActiveUser("user2")
 
@@ -227,6 +220,39 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
           "user2" !in loginUsersRule.loginService.allUsersFlow.value.keys
         }
       }
+    }
+  }
+
+  @RunsInEdt
+  @Test
+  fun testDefaultSelection() {
+    loginUsersRule.setActiveUser("user2", features = setOf(loginFeatureRule.FEATURE2))
+    loginUsersRule.setActiveUser("user1", features = setOf(loginFeatureRule.FEATURE1))
+
+    HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
+    val list: JBList<CredentialedUser> =
+      GoogleLoginApplicationSettingsConfigurableUi()
+        .also { Disposer.register(disposableRule.disposable, it) }
+        .createUserListPanel()
+        .findDescendant<JBList<CredentialedUser>>()!!
+
+    executeInModalDialog(list) {
+      UIUtil.dispatchAllInvocationEvents()
+      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedValue.email).isEqualTo("user1")
+
+      list.selectedIndex = 1
+      UIUtil.dispatchAllInvocationEvents()
+      loginUsersRule.setActiveUser("user2")
+      UIUtil.dispatchAllInvocationEvents()
+
+      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedValue.email).isEqualTo("user2")
+
+      loginUsersRule.logOut("user2")
+      UIUtil.dispatchAllInvocationEvents()
+      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedValue.email).isEqualTo("user1")
     }
   }
 

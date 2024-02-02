@@ -143,7 +143,6 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     }
 
     refreshUserListModel(list)
-
     val result =
       ToolbarDecorator.createDecorator(list)
         .apply {
@@ -190,10 +189,18 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
     synchronized(list) {
-      if ((list.model as DefaultListModel).elements().toList() != newModel.elements().toList()) {
-        val selected = list.selectedValue?.email
+      val oldList = (list.model as DefaultListModel).elements().toList()
+      if (!newModel.isEmpty && oldList != newModel.elements().toList()) {
+        val toSelect =
+          if (active.firstOrNull()?.email != oldList.firstOrNull()?.email) {
+            // If the active user is changed, select it
+            active.firstOrNull()
+          } else {
+            // Otherwise, select the same user as was selected previously
+            newModel.elements().toList().firstOrNull { it.email == list.selectedValue?.email }
+          }
         list.model = newModel
-        list.setSelectedValue(newModel.elements().toList().find { it.email == selected }, true)
+        list.setSelectedValue(toSelect, true)
       }
     }
   }

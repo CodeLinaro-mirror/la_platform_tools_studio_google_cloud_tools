@@ -60,6 +60,7 @@ class LoginUsersRule : NamedExternalResource() {
     client.picture = picture
 
     runBlocking { loginService.logIn(features.toSet(), PreferredUser.User(email)) }
+    loginService.setActiveUser(email)
   }
 
   fun logOut(email: String) {
