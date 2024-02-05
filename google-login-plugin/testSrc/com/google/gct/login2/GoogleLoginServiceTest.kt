@@ -19,6 +19,7 @@ import com.android.flags.junit.FlagRule
 import com.android.testutils.MockitoKt
 import com.android.testutils.MockitoKt.any
 import com.android.testutils.MockitoKt.eq
+import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.VirtualTimeScheduler
 import com.android.testutils.waitForCondition
 import com.android.tools.analytics.TestUsageTracker
@@ -32,12 +33,15 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login.GoogleLogin
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.replaceService
@@ -51,8 +55,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.mockito.Mockito
+import org.mockito.Mockito.isNotNull
+import org.mockito.Mockito.isNull
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
+import org.mockito.Mockito.verify
 
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
@@ -811,5 +819,55 @@ class GoogleLoginServiceTest {
         application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
         Disposer.register(projectRule.disposable, this)
       }
+  }
+}
+
+// Some basic tests to make sure the new APIs work in backward-compatible mode.
+class GoogleLoginServiceTestWithOldVersion {
+  private val projectRule = ProjectRule()
+  private val loginFeatureRule = LoginFeatureRule()
+
+  @get:Rule
+  val rules =
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, false))
+      .around(projectRule)
+      .around(loginFeatureRule)!!
+
+  private val oldLoginService: GoogleLogin = mock()
+
+  @Before
+  fun setUp() {
+    val application = ApplicationManager.getApplication()
+    application.replaceService(GoogleLogin::class.java, oldLoginService, projectRule.disposable)
+    val settings: GoogleLoginApplicationSettings = mock()
+    application.replaceService(
+      GoogleLoginApplicationSettings::class.java,
+      settings,
+      projectRule.disposable,
+    )
+    whenever(settings.activeUser).thenReturn("test@google.com")
+    whenever(settings.loadActiveUser()).thenReturn("test@google.com")
+  }
+
+  @Test
+  fun testFallbacks() {
+    val newService = service<GoogleLoginService>()
+    newService.isLoggedIn(loginFeatureRule.FEATURE1)
+    verify(oldLoginService).isLoggedIn
+
+    newService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
+    verify(oldLoginService).fetchOAuth2Token()
+
+    newService.setActiveUser("foo")
+    verify(oldLoginService).setActiveUser("foo")
+
+    val callback = LoginLogoutCompletedCallback {}
+    newService.logInAsync(
+      setOf(loginFeatureRule.FEATURE1),
+      PreferredUser.ActiveUser,
+      callback,
+      null,
+    )
+    verify(oldLoginService).logIn(isNull(), isNotNull())
   }
 }

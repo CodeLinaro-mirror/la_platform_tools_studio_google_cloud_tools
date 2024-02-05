@@ -149,9 +149,8 @@ internal class GoogleLoginServiceImpl(
       logger.info("Added fake Google user: $testModeUser")
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
       setActiveUser(testModeUser)
-    } else {
+    } else if (!useOldVersion) {
       initializeUsers()
-
       val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
       checkNotNull(enforcedFeature)
 
