@@ -55,11 +55,13 @@ interface LoginFeature {
   fun logInAsync(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     parentComponent: JComponent? = null,
+    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
     GoogleLoginService.instance.logInAsync(
       features = setOf(this),
       preferredUser = preferredUser,
       parentComponent = parentComponent,
+      loginCompletedCallback = loginCompletedCallback,
     )
 }
 
