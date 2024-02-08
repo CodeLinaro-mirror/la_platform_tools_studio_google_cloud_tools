@@ -55,8 +55,6 @@ internal class CredentialedUsersManager(private val settings: GoogleLoginApplica
           }
         }
       }
-
-      setActiveUser(user.email)
     }
   }
 

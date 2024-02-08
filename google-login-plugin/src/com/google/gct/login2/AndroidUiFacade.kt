@@ -21,6 +21,7 @@ import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.UiFacade
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.ui.MessageDialogBuilder
 import java.io.IOException
 
 /** An implementation of [UiFacade] using Swing dialogs and external browsers. */
@@ -79,6 +80,10 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
 
   override fun showErrorDialog(title: String, message: String) {
     GoogleLoginUtils.showErrorDialog(message, title)
+  }
+
+  override fun askYesOrNo(title: String, message: String): Boolean {
+    return MessageDialogBuilder.yesNo(title, message).guessWindowAndAsk()
   }
 
   private fun logErrorAndDisplayDialog(exception: Exception) {

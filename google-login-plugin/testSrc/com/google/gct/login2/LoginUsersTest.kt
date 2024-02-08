@@ -26,7 +26,6 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -43,6 +42,7 @@ import org.junit.rules.RuleChain
  * This is mainly for testing out [GoogleLoginService.activeUserFlow] and
  * [GoogleLoginService.allUsersFlow].
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LoginUsersTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
@@ -50,7 +50,7 @@ class LoginUsersTest {
   val rules =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(projectRule)
-      .around(loginFeatureRule)
+      .around(loginFeatureRule)!!
 
   private lateinit var settings: GoogleLoginApplicationSettings
   private lateinit var oAuthServer: FakeOAuthServer
@@ -167,12 +167,12 @@ class LoginUsersTest {
   fun `logOut active user updates status`() = runTest {
     val loginService = initGoogleLoginService()
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user1@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user2@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
@@ -187,12 +187,12 @@ class LoginUsersTest {
   fun `logOut inactive user updates status `() = runTest {
     val loginService = initGoogleLoginService()
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user1@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user2@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
@@ -206,12 +206,12 @@ class LoginUsersTest {
   fun `switch users results in LoggedIn update`() = runTest {
     val loginService = initGoogleLoginService()
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user1@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user1@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    oAuthServer.apply { setUserInfoResponse(Userinfo().setEmail("user2@bar.com")) }
+    oAuthServer.apply { userInfoResponse = userInfoResponse.setEmail("user2@bar.com") }
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")

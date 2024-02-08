@@ -44,6 +44,16 @@ public interface UiFacade {
   void showErrorDialog(String title, String message);
 
   /**
+   * Displays a question dialog with a specified title and yes/no question, blocks until the user
+   * responds, and returns the user's response.
+   *
+   * @param title the specified title
+   * @param message the specified yes/no question
+   * @return {@code true} for a yes response, {@code false} for a no response
+   */
+  boolean askYesOrNo(String title, String message);
+
+  /**
    * Stops the current login or logout process.
    */
   void stop();

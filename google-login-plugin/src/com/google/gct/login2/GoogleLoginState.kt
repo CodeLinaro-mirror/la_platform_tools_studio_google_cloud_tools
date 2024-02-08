@@ -278,8 +278,8 @@ class GoogleLoginState(
         NotificationAction.createExpiring("Log in...") { _, _ ->
           GoogleLoginService.instance.logInAsync(
             featureContext,
-            preferredUser = PreferredUser.ActiveUser,
-            null,
+            preferredUser = PreferredUser.User(email),
+            loginCompletedCallback = null,
           )
         }
       )

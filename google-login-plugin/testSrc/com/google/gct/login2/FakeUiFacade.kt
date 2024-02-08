@@ -30,5 +30,7 @@ class FakeUiFacade : UiFacade {
 
   override fun showErrorDialog(title: String?, message: String?) = Unit
 
+  override fun askYesOrNo(title: String?, message: String?) = true
+
   override fun stop() = Unit
 }

@@ -39,6 +39,7 @@ import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
 import java.io.IOException
+import javax.swing.JComponent
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +78,7 @@ interface GoogleLoginService {
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    parentComponent: JComponent? = null,
   )
 
   /** The non-coroutine async callback version of [logIn]. */
@@ -84,6 +86,7 @@ interface GoogleLoginService {
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    parentComponent: JComponent? = null,
   )
 
   /** Logs out the given [user]. */
@@ -145,9 +148,9 @@ internal class GoogleLoginServiceImpl(
     if (testModeUser != null) {
       logger.info("Added fake Google user: $testModeUser")
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
-    } else {
+      setActiveUser(testModeUser)
+    } else if (!useOldVersion) {
       initializeUsers()
-
       val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
       checkNotNull(enforcedFeature)
 
@@ -215,11 +218,12 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>,
     preferredUser: PreferredUser,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
+    parentComponent: JComponent?,
   ) {
     if (useOldVersion) GoogleLogin.instance.logIn(null) { loginCompletedCallback?.onCompleted() }
     else {
       scope
-        .launch { logIn(features, preferredUser) }
+        .launch { logIn(features, preferredUser, parentComponent) }
         .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
     }
   }
@@ -246,7 +250,11 @@ internal class GoogleLoginServiceImpl(
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
-  override suspend fun logIn(features: Set<LoginFeature>, preferredUser: PreferredUser) {
+  override suspend fun logIn(
+    features: Set<LoginFeature>,
+    preferredUser: PreferredUser,
+    parentComponent: JComponent?,
+  ) {
     if (useOldVersion) {
       GoogleLogin.instance.logIn()
       return
@@ -256,7 +264,8 @@ internal class GoogleLoginServiceImpl(
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
 
       val task =
-        object : Task.Modal(null, "Please sign in via the opened browser...", true) {
+        object :
+          Task.Modal(null, parentComponent, "Please sign in via the opened browser...", true) {
           private var loggedIn = false
 
           override fun run(indicator: ProgressIndicator) {
@@ -288,13 +297,34 @@ internal class GoogleLoginServiceImpl(
             if (loggedIn) {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
               userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
+
+              maybeSetActiveUser()
+
               cont.resume(Unit)
             } else {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
               cont.resume(Unit)
             }
           }
+
+          private fun maybeSetActiveUser() {
+            val userSwitchDuringTheFlow =
+              preferredUser.email != null && preferredUser.email != state.email
+            val shouldAsk = userSwitchDuringTheFlow && activeUserFlow.value?.email != state.email
+            if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
+
+            setActiveUser(state.email)
+          }
+
+          private fun askYesOrNoForSwitchAccountIntent(): Boolean {
+            return uiFacade.askYesOrNo(
+              "Confirm to use different Google account",
+              "You selected a different Google account to use in Android Studio, that hasn't been added before. \n\n" +
+                "Would you like to use this account and set it to be the currently active one?",
+            )
+          }
         }
+
       @Suppress("UnstableApiUsage") invokeAndWaitIfNeeded(ModalityState.any()) { task.queue() }
       cont.invokeOnCancellation { uiFacade.stop() }
     }
@@ -381,7 +411,10 @@ internal class GoogleLoginServiceImpl(
               loginApplicationSettings,
             )
 
-          state.createCredentialedUser()?.let { userManager.addOrUpdateUser(it) }
+          state.createCredentialedUser()?.let {
+            userManager.addOrUpdateUser(it)
+            setActiveUser(it.email)
+          }
         }
     }
 

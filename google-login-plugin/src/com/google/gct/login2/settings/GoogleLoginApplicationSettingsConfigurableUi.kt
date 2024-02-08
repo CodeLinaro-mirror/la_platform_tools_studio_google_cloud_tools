@@ -26,6 +26,7 @@ import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.PreferredUser
+import com.google.gct.login2.ui.UsersListCellRenderer
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -36,7 +37,6 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.application.ModalityState
-import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
@@ -50,40 +50,31 @@ import com.intellij.ui.components.AnActionLink
 import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
-import com.intellij.util.IconUtil
 import com.intellij.util.ui.JBUI
-import com.jetbrains.rd.util.concurrentMapOf
-import icons.GoogleLoginIcons
-import java.awt.AlphaComposite
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
 import java.awt.Font
-import java.awt.Image
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
-import java.awt.image.BufferedImage
-import java.awt.image.BufferedImage.TYPE_INT_ARGB
 import javax.swing.Box
 import javax.swing.DefaultListModel
-import javax.swing.Icon
-import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.ListSelectionModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
 
 internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.settings.selected.user")
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
-  private val avatars = concurrentMapOf<Image, Icon>()
-  private val scope = AndroidCoroutineScope(this)
+  private val scope = AndroidCoroutineScope(this, AndroidDispatchers.uiThread(ModalityState.any()))
   private val service = service<GoogleLoginService>()
+  private val selectedUserFlow: MutableStateFlow<CredentialedUser?> = MutableStateFlow(null)
 
   override fun reset(settings: Unit) {}
 
@@ -122,9 +113,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     component.add(emptyComponent, "empty")
     scope.launch {
       service<GoogleLoginService>().allUsersFlow.collect { users ->
-        invokeLater(ModalityState.any()) {
-          cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
-        }
+        cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
       }
     }
 
@@ -138,18 +127,22 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     val list =
       JBList<CredentialedUser>(DefaultListModel()).apply {
         selectionMode = ListSelectionModel.SINGLE_SELECTION
+        addListSelectionListener { event ->
+          if (!event.valueIsAdjusting) {
+            selectedUserFlow.value = this@apply.selectedValue
+          }
+        }
       }
 
     DataManager.registerDataProvider(list) { key ->
       if (SELECTED_USER_KEY.`is`(key)) list.selectedValue else null
     }
     list.apply {
-      installCellRenderer { createCellRenderer(it, list) }
+      cellRenderer = UsersListCellRenderer()
       background = JBColor.WHITE
     }
 
     refreshUserListModel(list)
-
     val result =
       ToolbarDecorator.createDecorator(list)
         .apply {
@@ -161,6 +154,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               features = emptySet(),
               preferredUser = PreferredUser.None,
               loginCompletedCallback = null,
+              list,
             )
           }
           addExtraActions(SwitchUserAction, LogoutAction)
@@ -176,73 +170,12 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       service.allUsersFlow
         .combine(service.activeUserFlow) { _, _ -> }
         .collect {
-          withContext(AndroidDispatchers.uiThread) {
-            refreshUserListModel(list)
-            result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
-            result.revalidate()
-          }
+          refreshUserListModel(list)
+          result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
+          result.revalidate()
         }
     }
     return result
-  }
-
-  private fun createCellRenderer(user: CredentialedUser, list: JComponent): JComponent {
-    return JPanel(BorderLayout()).apply {
-      add(JBLabel(getOrCreateAvatar(user.picture, list)), BorderLayout.WEST)
-      add(
-        JPanel(VerticalFlowLayout(VerticalFlowLayout.MIDDLE, 5, 0, true, false)).apply {
-          add(
-            SimpleColoredComponent().apply {
-              append(user.name ?: user.email, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
-              isOpaque = false
-            }
-          )
-          add(
-            SimpleColoredComponent().apply {
-              append(user.email, SimpleTextAttributes.GRAY_ATTRIBUTES)
-              isOpaque = false
-            }
-          )
-          if (service.activeUserFlow.value == user) {
-            add(
-              JPanel(BorderLayout()).apply {
-                add(
-                  SimpleColoredComponent().apply {
-                    append("Currently active")
-                    isOpaque = true
-                  },
-                  BorderLayout.WEST,
-                )
-                border = JBUI.Borders.empty(3)
-                isOpaque = false
-              }
-            )
-          }
-          isOpaque = false
-        },
-        BorderLayout.CENTER,
-      )
-      border = JBUI.Borders.empty(2, 3, 2, 0)
-    }
-  }
-
-  @VisibleForTesting
-  fun getOrCreateAvatar(picture: Image?, list: JComponent): Icon {
-    picture ?: return GoogleLoginIcons.LOGGED_OUT_USER_AVATAR
-
-    return avatars.computeIfAbsent(picture) {
-      picture.let { src ->
-        val width = src.getWidth(null)
-        val height = src.getHeight(null)
-        val dest = BufferedImage(width, height, TYPE_INT_ARGB)
-        dest.createGraphics().apply {
-          fillOval(0, 0, width, height)
-          composite = AlphaComposite.getInstance(AlphaComposite.SRC_IN)
-          drawImage(src, 0, 0, width, height, null)
-        }
-        IconUtil.scale(ImageIcon(dest), list, 0.5f)
-      }
-    }
   }
 
   private fun refreshUserListModel(list: JBList<CredentialedUser>) {
@@ -256,10 +189,18 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     // Synchronized in case we happen to get two refreshes at once and the selection gets messed up
     // (it turns out this happens in tests).
     synchronized(list) {
-      if ((list.model as DefaultListModel).elements().toList() != newModel.elements().toList()) {
-        val selected = list.selectedValue?.email
+      val oldList = (list.model as DefaultListModel).elements().toList()
+      if (!newModel.isEmpty && oldList != newModel.elements().toList()) {
+        val toSelect =
+          if (active.firstOrNull()?.email != oldList.firstOrNull()?.email) {
+            // If the active user is changed, select it
+            active.firstOrNull()
+          } else {
+            // Otherwise, select the same user as was selected previously
+            newModel.elements().toList().firstOrNull { it.email == list.selectedValue?.email }
+          }
         list.model = newModel
-        list.setSelectedValue(newModel.elements().toList().find { it.email == selected }, true)
+        list.setSelectedValue(toSelect, true)
       }
     }
   }
@@ -298,6 +239,17 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         myBorder = JBUI.Borders.empty(0, 1)
         append(feature.name, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
       }
+    val allowButton =
+      JButton().apply {
+        addActionListener {
+          feature.logInAsync(
+            selectedUserFlow.value?.email?.let { PreferredUser.User(it) } ?: PreferredUser.None,
+            parentComponent = this@apply,
+          )
+        }
+      }
+    updateAllowButton(feature, allowButton)
+    scope.launch { selectedUserFlow.collect { updateAllowButton(feature, allowButton) } }
     val renderer =
       JPanel(BorderLayout()).apply {
         border = JBUI.Borders.empty(0, 8)
@@ -310,8 +262,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         )
         add(
           JPanel(BorderLayout()).apply {
-            // TODO: hook up button
-            add(JButton("Allow"), BorderLayout.NORTH)
+            add(allowButton, BorderLayout.NORTH)
             add(Box.createVerticalGlue(), BorderLayout.CENTER)
           },
           BorderLayout.EAST,
@@ -339,6 +290,16 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       }
     )
     return renderer
+  }
+
+  private fun updateAllowButton(feature: LoginFeature, button: JButton) {
+    if (selectedUserFlow.value?.isLoggedIn(feature) == true) {
+      button.text = "Allowed"
+      button.isEnabled = false
+    } else {
+      button.isEnabled = selectedUserFlow.value != null
+      button.text = "Allow"
+    }
   }
 }
 

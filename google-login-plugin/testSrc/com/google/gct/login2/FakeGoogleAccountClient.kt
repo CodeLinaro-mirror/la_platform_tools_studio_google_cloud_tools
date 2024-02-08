@@ -17,9 +17,13 @@ package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
+import java.awt.Image
 
 class FakeGoogleAccountClient : GoogleAccountClient {
-  override fun getUserPicture(userInfo: Userinfo) = null
+  var userInfo: Userinfo = Userinfo()
+  var picture: Image? = null
 
-  override fun getUserInfo(credential: Credential) = null
+  override fun getUserPicture(userInfo: Userinfo) = picture
+
+  override fun getUserInfo(credential: Credential) = userInfo
 }
