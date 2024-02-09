@@ -818,6 +818,7 @@ class GoogleLoginServiceTest {
       .apply {
         application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
         Disposer.register(projectRule.disposable, this)
+        waitForCondition(1.seconds) { isInitialized }
       }
   }
 }

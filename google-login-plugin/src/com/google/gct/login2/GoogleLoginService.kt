@@ -42,6 +42,7 @@ import java.io.IOException
 import javax.swing.JComponent
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -53,6 +54,7 @@ const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 interface GoogleLoginService {
   val allUsersFlow: StateFlow<Map<String, CredentialedUser>>
   val activeUserFlow: StateFlow<CredentialedUser?>
+  val isInitialized: Boolean
 
   val useOldVersion: Boolean
     get() = !StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()
@@ -137,10 +139,10 @@ internal class GoogleLoginServiceImpl(
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
-
   @VisibleForTesting internal val userManager = CredentialedUsersManager(loginApplicationSettings)
-
   private val scope = AndroidCoroutineScope(this)
+  override var isInitialized = false
+    private set
 
   init {
     // For use in integration test to bypass Google Login.
@@ -150,12 +152,15 @@ internal class GoogleLoginServiceImpl(
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
       setActiveUser(testModeUser)
     } else if (!useOldVersion) {
-      initializeUsers()
-      val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
-      checkNotNull(enforcedFeature)
+      scope.launch(context = Dispatchers.Default) {
+        initializeUsers()
+        val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
+        checkNotNull(enforcedFeature)
+        isInitialized = true
 
-      if (isLoggedIn(enforcedFeature)) {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+        if (isLoggedIn(enforcedFeature)) {
+          trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+        }
       }
     }
   }
@@ -164,13 +169,13 @@ internal class GoogleLoginServiceImpl(
     get() =
       if (useOldVersion)
         throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else userManager.getAllUsersFlow()
+      else if (!isInitialized) MutableStateFlow(mapOf()) else userManager.getAllUsersFlow()
 
   override val activeUserFlow: StateFlow<CredentialedUser?>
     get() =
       if (useOldVersion)
         throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else userManager.getActiveUserFlow()
+      else if (!isInitialized) MutableStateFlow(null) else userManager.getActiveUserFlow()
 
   // (TODO b/271283740) remove special handling for test users.
   override fun isLoggedIn(feature: LoginFeature): Boolean {
@@ -418,7 +423,7 @@ internal class GoogleLoginServiceImpl(
         }
     }
 
-    val allUsers = allUsersFlow.value
+    val allUsers = userManager.getAllUsersFlow().value
     if (allUsers.containsKey(activeUserString)) {
       setActiveUser(activeUserString)
     } else if (allUsers.isNotEmpty()) {
