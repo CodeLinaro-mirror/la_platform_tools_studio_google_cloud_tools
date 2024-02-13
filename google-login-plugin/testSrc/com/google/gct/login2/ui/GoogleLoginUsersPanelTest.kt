@@ -99,8 +99,7 @@ class GoogleLoginUsersPanelTest {
   fun testNotLoggedIn() = validateSettingsOpenedTest { panel ->
     val learnMore = panel.flatten().filterIsInstance<BrowserLink>().first()
     assertThat(learnMore.text).isEqualTo("Learn more")
-    // TODO
-    assertThat(learnMore.url).isEqualTo("http://example.com")
+    assertThat(learnMore.url).isEqualTo("https://d.android.com/r/studio-ui/sign-in/help")
 
     val settingsButton =
       panel.flatten().find { (it as? JButton)?.text == "Manage Accounts" } as JButton
