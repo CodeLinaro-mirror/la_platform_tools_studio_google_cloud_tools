@@ -106,7 +106,8 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         ),
         actionData =
           ActionData("Add an account...") {
-            service<GoogleLoginService>().logInAsync(preferredUser = PreferredUser.None)
+            service<GoogleLoginService>()
+              .logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
           },
       )
     component.add(mainComponent, "main")
@@ -154,7 +155,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
               features = emptySet(),
               preferredUser = PreferredUser.None,
               loginCompletedCallback = null,
-              list,
+              parentComponent = list,
             )
           }
           addExtraActions(SwitchUserAction, LogoutAction)
