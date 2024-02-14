@@ -47,6 +47,7 @@ import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.replaceService
 import com.intellij.util.application
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
@@ -55,7 +56,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.mockito.Mockito.*
+import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.isNotNull
+import org.mockito.Mockito.isNull
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.spy
+import org.mockito.Mockito.verify
 
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
@@ -823,6 +830,38 @@ class GoogleLoginServiceTest {
     waitForCondition(1.seconds) { allUsersFlow.value.containsKey("test_user@gmail.com") }
   }
 
+  @Test
+  fun `test vetoable listener returning true`() {
+    val loginService = initGoogleLoginService()
+    val countDownLatch = CountDownLatch(1)
+    val logoutListener = createVetoableLogoutListener(true) { countDownLatch.countDown() }
+    loginService.addVetoableLogoutListener(logoutListener)
+    loginService.logOutAllUsersAsync()
+    assertThat(countDownLatch.count).isEqualTo(0)
+  }
+
+  @Test
+  fun `test vetoable listener returning false`() {
+    val loginService = initGoogleLoginService()
+    val countDownLatch = CountDownLatch(1)
+    val logoutListener = createVetoableLogoutListener(false) { countDownLatch.countDown() }
+    loginService.addVetoableLogoutListener(logoutListener)
+    loginService.logOutAllUsersAsync()
+    assertThat(countDownLatch.count).isEqualTo(1)
+  }
+
+  @Test
+  fun `test atleast one vetoable listener returning false`() {
+    val loginService = initGoogleLoginService()
+    val countDownLatch = CountDownLatch(5)
+    repeat(countDownLatch.count.toInt()) {
+      val logoutListener = createVetoableLogoutListener(it % 2 == 0) { countDownLatch.countDown() }
+      loginService.addVetoableLogoutListener(logoutListener)
+    }
+    loginService.logOutAllUsersAsync()
+    assertThat(countDownLatch.count).isEqualTo(5)
+  }
+
   private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
     assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
     assertThat(googleLoginEvent.event).isEqualTo(event)
@@ -839,6 +878,13 @@ class GoogleLoginServiceTest {
         waitForCondition(1.seconds) { isInitialized }
       }
   }
+
+  private fun createVetoableLogoutListener(canLogout: Boolean, logOut: () -> Unit) =
+    object : VetoableLogoutListener {
+      override fun canLogout() = canLogout
+
+      override fun isLoggingOut() = logOut()
+    }
 }
 
 // Some basic tests to make sure the new APIs work in backward-compatible mode.
