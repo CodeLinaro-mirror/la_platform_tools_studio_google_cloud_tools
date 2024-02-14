@@ -42,7 +42,6 @@ import java.io.IOException
 import javax.swing.JComponent
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -156,6 +155,7 @@ internal class GoogleLoginServiceImpl(
         initializeUsers()
         val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
         checkNotNull(enforcedFeature)
+
         isInitialized = true
 
         if (isLoggedIn(enforcedFeature)) {
@@ -169,13 +169,13 @@ internal class GoogleLoginServiceImpl(
     get() =
       if (useOldVersion)
         throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else if (!isInitialized) MutableStateFlow(mapOf()) else userManager.getAllUsersFlow()
+      else userManager.getAllUsersFlow()
 
   override val activeUserFlow: StateFlow<CredentialedUser?>
     get() =
       if (useOldVersion)
         throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else if (!isInitialized) MutableStateFlow(null) else userManager.getActiveUserFlow()
+      else userManager.getActiveUserFlow()
 
   // (TODO b/271283740) remove special handling for test users.
   override fun isLoggedIn(feature: LoginFeature): Boolean {

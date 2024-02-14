@@ -47,6 +47,7 @@ import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.replaceService
 import com.intellij.util.application
 import java.io.IOException
+import java.util.concurrent.Semaphore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,13 +55,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.mockito.Mockito
-import org.mockito.Mockito.isNotNull
-import org.mockito.Mockito.isNull
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.never
-import org.mockito.Mockito.spy
-import org.mockito.Mockito.verify
+import org.mockito.Mockito.*
 
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
@@ -700,7 +695,7 @@ class GoogleLoginServiceTest {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
     }
 
-    Mockito.verify(spyUiFacade)
+    verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null),
@@ -708,42 +703,42 @@ class GoogleLoginServiceTest {
 
     waitForCondition(5.seconds) { loginService.activeUserFlow.value?.email == TEST_EMAIL }
     // check login hint
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     runBlocking {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
     }
 
-    Mockito.verify(spyUiFacade)
+    verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL),
       )
 
     // check no login hint
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     runBlocking {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
     }
 
-    Mockito.verify(spyUiFacade)
+    verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null),
       )
 
     // check login hint
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     runBlocking {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
     }
-    Mockito.verify(spyUiFacade)
+    verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL),
       )
 
     // check login hint
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
@@ -751,7 +746,7 @@ class GoogleLoginServiceTest {
       )
     }
 
-    Mockito.verify(spyUiFacade)
+    verify(spyUiFacade)
       .obtainAuthorizationCode(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq("user2@gmail.com"),
@@ -771,13 +766,13 @@ class GoogleLoginServiceTest {
       )
     }
     val (email1, user1) = loginService.allUsersFlow.value.entries.single()
-    Mockito.verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
     assertThat(email1).isEqualTo("user1@gmail.com")
     assertThat(loginService.activeUserFlow.value).isEqualTo(user1)
     assertThat(user1.email).isEqualTo("user1@gmail.com")
 
     // Has prompt as there's user switch during the authorization flow.
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
     runBlocking {
       loginService.logIn(
@@ -785,13 +780,13 @@ class GoogleLoginServiceTest {
         preferredUser = PreferredUser.User("user1@gmail.com"),
       )
     }
-    Mockito.verify(spyUiFacade).askYesOrNo(any(), any())
+    verify(spyUiFacade).askYesOrNo(any(), any())
     assertThat(loginService.allUsersFlow.value.keys)
       .containsExactly("user1@gmail.com", "user2@gmail.com")
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@gmail.com")
 
     // No prompt as the active user is not really switched from AS's perspective.
-    Mockito.clearInvocations(spyUiFacade)
+    clearInvocations(spyUiFacade)
     oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
     runBlocking {
       loginService.logIn(
@@ -799,10 +794,33 @@ class GoogleLoginServiceTest {
         preferredUser = PreferredUser.User("user3@gmail.com"),
       )
     }
-    Mockito.verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
     assertThat(loginService.allUsersFlow.value.keys)
       .containsExactly("user1@gmail.com", "user2@gmail.com")
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@gmail.com")
+  }
+
+  @Test
+  fun `flows work after initialize`() {
+    val lock = Semaphore(0)
+    settings = spy(GoogleLoginApplicationSettings())
+    whenever(settings.loadActiveUser()).thenAnswer {
+      lock.acquire()
+      null
+    }
+    val service =
+      GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings).apply {
+        application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
+        Disposer.register(projectRule.disposable, this)
+      }
+    val activeUserFlow = service.activeUserFlow
+    val allUsersFlow = service.allUsersFlow
+    assertThat(activeUserFlow.value).isNull()
+    assertThat(allUsersFlow.value).isEmpty()
+    lock.release()
+    service.logInAsync()
+    waitForCondition(1.seconds) { activeUserFlow.value?.email == "test_user@gmail.com" }
+    waitForCondition(1.seconds) { allUsersFlow.value.containsKey("test_user@gmail.com") }
   }
 
   private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
