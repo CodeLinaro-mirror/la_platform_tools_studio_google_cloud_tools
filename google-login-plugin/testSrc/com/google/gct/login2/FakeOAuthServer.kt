@@ -28,7 +28,7 @@ internal const val TEST_EMAIL = "test_user@gmail.com"
 open class FakeOAuthServer : OAuthServer {
   var userInfoResponse = Userinfo().setEmail(TEST_EMAIL)
 
-  private var tokenResponse =
+  var tokenResponse =
     GoogleTokenResponse().apply {
       refreshToken = "refreshToken"
       accessToken = "accessToken"
@@ -56,8 +56,4 @@ open class FakeOAuthServer : OAuthServer {
     jsonFactory: JsonFactory,
     credential: HttpRequestInitializer,
   ): Userinfo = userInfoResponse
-
-  fun setTokenResponse(token: GoogleTokenResponse) {
-    this.tokenResponse = token
-  }
 }

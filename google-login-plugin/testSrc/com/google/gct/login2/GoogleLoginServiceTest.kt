@@ -285,25 +285,23 @@ class GoogleLoginServiceTest {
   fun `refresh access token`() {
     val server =
       FakeOAuthServer().apply {
-        setTokenResponse(
+        tokenResponse =
           GoogleTokenResponse().apply {
             refreshToken = "refreshToken"
             accessToken = "accessToken"
             expiresInSeconds = 0 // Make it expire instantly
           }
-        )
       }
     val loginService = initGoogleLoginService(oAuthServer = server)
 
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
-    server.setTokenResponse(
+    server.tokenResponse =
       GoogleTokenResponse().apply {
         refreshToken = "refreshToken"
         accessToken = "new accessToken"
         expiresInSeconds = 100
       }
-    )
     val token = loginService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
     assertThat(token).isEqualTo("new accessToken")
   }
@@ -383,7 +381,7 @@ class GoogleLoginServiceTest {
     }
 
     prepareInitialState()
-
+    var initialized = false
     val errorOAuthServer =
       object : FakeOAuthServer() {
         override fun refreshToken(
@@ -392,11 +390,21 @@ class GoogleLoginServiceTest {
           clientSecrets: GoogleClientSecrets,
           refreshToken: String,
         ): GoogleTokenResponse {
-          throw MockitoKt.mock<TokenResponseException>()
+          if (initialized) {
+            // If we're in the body of the test, throw
+            throw MockitoKt.mock<TokenResponseException>()
+          } else
+            return GoogleTokenResponse().apply {
+              // If we're in setup, return a token that's already expired.
+              this@apply.refreshToken = "refreshToken"
+              accessToken = "accessToken"
+              expiresInSeconds = -1
+            }
         }
       }
 
     val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
+    initialized = true
 
     // refresh token1 and fail, we clean up the stored oAuth data.
     try {
