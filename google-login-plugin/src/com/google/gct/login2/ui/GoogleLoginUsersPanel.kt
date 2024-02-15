@@ -213,9 +213,10 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
             font = DEFAULT_FONT.deriveFont(font.size.toFloat())
           }
       )
-      // TODO: link target
       add(
-        BrowserLink("Learn more", "http://example.com").apply { border = JBUI.Borders.emptyLeft(2) }
+        BrowserLink("Learn more", "https://d.android.com/r/studio-ui/sign-in/help").apply {
+          border = JBUI.Borders.emptyLeft(2)
+        }
       )
       add(
         panel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {

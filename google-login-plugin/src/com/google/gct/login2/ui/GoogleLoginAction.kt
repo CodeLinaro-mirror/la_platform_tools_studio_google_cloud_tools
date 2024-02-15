@@ -73,13 +73,14 @@ class GoogleLoginAction : AnAction(), RightAlignedToolbarAction {
     }
 
     val presentation = e.presentation
+    val service = service<GoogleLoginService>()
     // Disable the action if the frame is null, since we don't have a good place to put the popup
-    // then.
-    presentation.isEnabled = e.dataContext.getData(IdeFrame.KEY) != null
+    // then. Also, the service can take some time to initialize; until it is, stay disabled.
+    presentation.isEnabled = e.dataContext.getData(IdeFrame.KEY) != null && service.isInitialized
 
-    val activeUser = service<GoogleLoginService>().activeUserFlow.value
+    val activeUser = service.activeUserFlow.value
     if (activeUser == null) {
-      presentation.text = SIGN_IN_MESSAGE
+      presentation.text = if (service.isInitialized) SIGN_IN_MESSAGE else "Initializing..."
       presentation.icon = GoogleLoginIcons.LOGGED_OUT_USER_AVATAR
     } else {
       presentation.text = activeUser.email

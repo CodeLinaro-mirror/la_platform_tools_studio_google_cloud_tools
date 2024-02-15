@@ -53,6 +53,8 @@ const val TEST_GOOGLE_LOGIN_USER_KEY = "GOOGLE_LOGIN_USER"
 interface GoogleLoginService {
   val allUsersFlow: StateFlow<Map<String, CredentialedUser>>
   val activeUserFlow: StateFlow<CredentialedUser?>
+  val isInitialized: Boolean
+  val vetoableLogoutListeners: MutableList<VetoableLogoutListener>
 
   val useOldVersion: Boolean
     get() = !StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()
@@ -120,6 +122,10 @@ interface GoogleLoginService {
   /** Gets a gRpc interceptor that will insert the active user's authorization header. */
   fun getActiveUserAuthInterceptor(feature: LoginFeature): ClientInterceptor
 
+  fun addVetoableLogoutListener(l: VetoableLogoutListener) = vetoableLogoutListeners.add(l)
+
+  fun removeVetoableLogoutListener(l: VetoableLogoutListener) = vetoableLogoutListeners.remove(l)
+
   companion object {
     @JvmStatic
     val instance: GoogleLoginService
@@ -137,10 +143,12 @@ internal class GoogleLoginServiceImpl(
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
-
   @VisibleForTesting internal val userManager = CredentialedUsersManager(loginApplicationSettings)
-
   private val scope = AndroidCoroutineScope(this)
+  override var isInitialized = false
+    private set
+
+  override val vetoableLogoutListeners = mutableListOf<VetoableLogoutListener>()
 
   init {
     // For use in integration test to bypass Google Login.
@@ -150,12 +158,16 @@ internal class GoogleLoginServiceImpl(
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
       setActiveUser(testModeUser)
     } else if (!useOldVersion) {
-      initializeUsers()
-      val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
-      checkNotNull(enforcedFeature)
+      scope.launch(context = Dispatchers.Default) {
+        initializeUsers()
+        val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
+        checkNotNull(enforcedFeature)
 
-      if (isLoggedIn(enforcedFeature)) {
-        trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+        isInitialized = true
+
+        if (isLoggedIn(enforcedFeature)) {
+          trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+        }
       }
     }
   }
@@ -183,7 +195,8 @@ internal class GoogleLoginServiceImpl(
 
   override fun isLoggedIn(): Boolean {
     if (useOldVersion) return GoogleLogin.instance.isLoggedIn
-    return activeUserFlow.value != null
+    return activeUserFlow.value != null ||
+      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
 
   override fun fetchOAuth2Token(feature: LoginFeature): String? {
@@ -232,6 +245,9 @@ internal class GoogleLoginServiceImpl(
     user: CredentialedUser,
     logoutCompletedCallback: LoginLogoutCompletedCallback?,
   ) {
+    if (!shouldLogOut()) {
+      return
+    }
     if (useOldVersion) {
       // not supported, just log out completely
       GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
@@ -243,6 +259,9 @@ internal class GoogleLoginServiceImpl(
   }
 
   override fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback?) {
+    if (!shouldLogOut()) {
+      return
+    }
     if (useOldVersion) {
       GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
       return
@@ -418,7 +437,7 @@ internal class GoogleLoginServiceImpl(
         }
     }
 
-    val allUsers = allUsersFlow.value
+    val allUsers = userManager.getAllUsersFlow().value
     if (allUsers.containsKey(activeUserString)) {
       setActiveUser(activeUserString)
     } else if (allUsers.isNotEmpty()) {
@@ -453,6 +472,14 @@ internal class GoogleLoginServiceImpl(
         .setKind(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
         .setGoogleLoginEvent(GoogleLoginPluginEvent.newBuilder().setEvent(eventKind).build())
     )
+  }
+
+  private fun shouldLogOut(): Boolean {
+    val shouldLogOut = vetoableLogoutListeners.all { it.canLogout() }
+    if (shouldLogOut) {
+      vetoableLogoutListeners.forEach { it.isLoggingOut() }
+    }
+    return shouldLogOut
   }
 }
 

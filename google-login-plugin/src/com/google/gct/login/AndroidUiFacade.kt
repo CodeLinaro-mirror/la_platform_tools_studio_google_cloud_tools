@@ -69,7 +69,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
   }
 
   override fun showErrorDialog(title: String, message: String) {
-    Messages.showErrorDialog(message, title)
+    GoogleLoginUtils.showErrorDialog(message, title)
   }
 
   // TODO: update code to specify parent

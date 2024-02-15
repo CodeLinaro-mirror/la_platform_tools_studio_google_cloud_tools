@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import com.android.testutils.waitForCondition
 import com.android.tools.idea.testing.NamedExternalResource
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -23,6 +24,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.replaceService
 import java.awt.Image
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.Description
 
@@ -42,7 +44,7 @@ class LoginUsersRule : NamedExternalResource() {
       GoogleLoginServiceImpl(client, uiFacade, oAuthServer, GoogleLoginApplicationSettings()).also {
         Disposer.register(disposable, it)
       }
-
+    waitForCondition(1.seconds) { loginService.isInitialized }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
   }

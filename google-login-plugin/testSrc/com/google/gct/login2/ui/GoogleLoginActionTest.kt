@@ -17,21 +17,28 @@ package com.google.gct.login2.ui
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
+import com.android.testutils.MockitoKt.mock
+import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.TestUtils
 import com.android.tools.adtui.swing.popup.JBPopupRule
 import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginUsersRule
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
+import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.TestActionEvent
+import com.intellij.testFramework.replaceService
 import icons.GoogleLoginIcons
 import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -95,5 +102,31 @@ class GoogleLoginActionTest {
       1.0,
       0,
     )
+  }
+}
+
+@RunsInEdt
+class GoogleLoginActionWithUninitializedServiceTest {
+  private val disposableRule = DisposableRule()
+
+  @get:Rule
+  val ruleChain =
+    RuleChain.outerRule(EdtRule())
+      .around(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(disposableRule)
+      .around(ApplicationRule())
+
+  @Test
+  fun testPresentation() {
+    val service: GoogleLoginService = mock()
+    whenever(service.isInitialized).thenReturn(false)
+    whenever(service.activeUserFlow).thenReturn(MutableStateFlow(null))
+    ApplicationManager.getApplication()
+      .replaceService(GoogleLoginService::class.java, service, disposableRule.disposable)
+    val action = GoogleLoginAction()
+    val testEvent = TestActionEvent.createTestEvent()
+    action.update(testEvent)
+    assertThat(testEvent.presentation.text).isEqualTo("Initializing...")
+    assertThat(testEvent.presentation.icon).isSameAs(GoogleLoginIcons.LOGGED_OUT_USER_AVATAR)
   }
 }
