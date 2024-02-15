@@ -188,7 +188,8 @@ internal class GoogleLoginServiceImpl(
 
   override fun isLoggedIn(): Boolean {
     if (useOldVersion) return GoogleLogin.instance.isLoggedIn
-    return activeUserFlow.value != null
+    return activeUserFlow.value != null ||
+      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
 
   override fun fetchOAuth2Token(feature: LoginFeature): String? {

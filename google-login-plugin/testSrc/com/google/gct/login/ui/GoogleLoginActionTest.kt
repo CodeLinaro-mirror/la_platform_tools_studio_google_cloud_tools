@@ -15,10 +15,12 @@
  */
 package com.google.gct.login.ui
 
+import com.android.flags.junit.FlagRule
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
 import com.android.tools.adtui.swing.popup.FakeJBPopup
 import com.android.tools.adtui.swing.popup.JBPopupRule
+import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.wm.IdeFrame
@@ -35,7 +37,11 @@ import org.junit.rules.RuleChain
 
 class GoogleLoginActionTest {
   private val popupRule = JBPopupRule()
-  @get:Rule val chain: RuleChain = RuleChain.outerRule(ApplicationRule()).around(popupRule)
+  @get:Rule
+  val chain: RuleChain =
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, false))
+      .around(ApplicationRule())
+      .around(popupRule)
 
   @Test
   fun testPopupLocation() {
