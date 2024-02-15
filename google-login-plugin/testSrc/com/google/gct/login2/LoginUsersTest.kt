@@ -223,6 +223,7 @@ class LoginUsersTest {
 
   @Test
   fun `error when refreshing token results in LoggedIn update`() = runTest {
+    var shouldThrow = false
     val errorOAuthServer =
       object : FakeOAuthServer() {
           override fun refreshToken(
@@ -231,22 +232,24 @@ class LoginUsersTest {
             clientSecrets: GoogleClientSecrets,
             refreshToken: String,
           ): GoogleTokenResponse {
-            throw MockitoKt.mock<TokenResponseException>()
+            if (shouldThrow) {
+              // If we're in the body of the test, throw
+              throw MockitoKt.mock<TokenResponseException>()
+            } else return tokenResponse
           }
         }
         .apply {
-          setTokenResponse(
+          tokenResponse =
             GoogleTokenResponse().apply {
               refreshToken = "refreshToken"
               accessToken = "accessToken"
               expiresInSeconds = 0 // Make it expire instantly
             }
-          )
         }
 
     val loginService = initGoogleLoginService(errorOAuthServer)
-
     loginService.logIn(features = setOf(loginFeatureRule.FEATURE1))
+    shouldThrow = true
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
     assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())

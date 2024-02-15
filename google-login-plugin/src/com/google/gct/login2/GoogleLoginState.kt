@@ -224,7 +224,7 @@ class GoogleLoginState(
         .setClientSecrets(clientSecrets)
         .build()
 
-    cred.setAccessToken(accessToken)
+    cred.setAccessToken(fetchAccessToken())
     cred.setRefreshToken(refreshToken)
 
     return cred
