@@ -16,6 +16,7 @@
 package com.google.gct.login2.ui
 
 import com.android.tools.adtui.common.AdtUiUtils.DEFAULT_FONT
+import com.android.tools.adtui.common.ColoredIconGenerator
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
@@ -32,8 +33,11 @@ import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBTextArea
+import com.intellij.ui.components.panels.HorizontalLayout
 import com.intellij.util.IconUtil
+import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import icons.GoogleLoginIcons
 import icons.StudioIcons
 import java.awt.AlphaComposite
@@ -60,10 +64,10 @@ import javax.swing.SwingConstants
  * and sign out a logged-in user.
  */
 class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
-  private fun panel(layout: LayoutManager) = JPanel(layout).apply { isOpaque = false }
+  private fun panel(layout: LayoutManager) = JPanel(layout).apply { isOpaque = true }
 
   init {
-    background = JBColor.WHITE
+    background = UIUtil.getPanelBackground()
     add(
       if (service<GoogleLoginService>().allUsersFlow.value.isEmpty()) createLoggedOutPanel()
       else createMainPanel()
@@ -79,7 +83,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
     // TODO: maybe it would be easier if this were just regular components rather than a list.
     // TODO: maybe add a hover state indicating that clicking will switch users?
     list.selectionMode = ListSelectionModel.SINGLE_SELECTION
-    list.setCellRenderer(UsersListCellRenderer())
+    list.setCellRenderer(UsersListCellRenderer(list))
 
     list.addMouseListener(
       object : MouseAdapter() {
@@ -120,37 +124,63 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
       }
 
     val signOutPanel =
-      panel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
-        border = JBUI.Borders.empty()
-        add(
-          JBLabel("Sign Out", AllIcons.Actions.Exit, SwingConstants.LEFT).apply {
-            cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-            addMouseListener(
-              object : MouseAdapter() {
-                override fun mouseClicked(e: MouseEvent) {
-                  service.logOutAllUsersAsync()
-                  closePopup()
-                }
-              }
-            )
+      panel(FlowLayout(FlowLayout.LEFT, 0, 0)).also { p ->
+        p.border = JBEmptyBorder(4)
+        p.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        val label = JBLabel("Sign Out", AllIcons.Actions.Exit, SwingConstants.LEFT)
+        p.add(label)
+        p.addMouseListener(
+          object : MouseAdapter() {
+            override fun mouseClicked(e: MouseEvent) {
+              service.logOutAllUsersAsync()
+              closePopup()
+            }
+
+            override fun mouseEntered(e: MouseEvent?) {
+              label.icon =
+                ColoredIconGenerator.generateColoredIcon(
+                  AllIcons.Actions.Exit,
+                  UIUtil.getLabelForeground(),
+                )
+              p.background = UIUtil.getListSelectionBackground(true)
+            }
+
+            override fun mouseExited(e: MouseEvent?) {
+              label.icon = AllIcons.Actions.Exit
+              p.background = UIUtil.getPanelBackground()
+            }
           }
         )
       }
     val managePanel =
-      panel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
-        border = JBUI.Borders.empty()
-        add(JBLabel("Manage Accounts...", StudioIcons.Common.SETTINGS, SwingConstants.LEFT)).apply {
-          cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-          addMouseListener(
-            object : MouseAdapter() {
-              override fun mouseClicked(e: MouseEvent) {
-                closePopup()
-                ShowSettingsUtil.getInstance()
-                  .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
-              }
+      panel(HorizontalLayout(0)).also { p ->
+        p.border = JBEmptyBorder(4)
+        p.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        val label = JBLabel("Manage Accounts...", StudioIcons.Common.SETTINGS, SwingConstants.LEFT)
+        p.add(label)
+        p.addMouseListener(
+          object : MouseAdapter() {
+            override fun mouseClicked(e: MouseEvent) {
+              closePopup()
+              ShowSettingsUtil.getInstance()
+                .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
             }
-          )
-        }
+
+            override fun mouseEntered(e: MouseEvent?) {
+              label.icon =
+                ColoredIconGenerator.generateColoredIcon(
+                  StudioIcons.Common.SETTINGS,
+                  UIUtil.getLabelForeground(),
+                )
+              p.background = UIUtil.getListSelectionBackground(true)
+            }
+
+            override fun mouseExited(e: MouseEvent?) {
+              label.icon = StudioIcons.Common.SETTINGS
+              p.background = UIUtil.getPanelBackground()
+            }
+          }
+        )
       }
 
     val mainPanel =

@@ -7,22 +7,27 @@ import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
+import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import java.awt.BorderLayout
 import java.awt.Component
+import java.awt.Cursor
 import java.awt.Image
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import javax.swing.Icon
 import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.ListCellRenderer
 import org.jetbrains.annotations.VisibleForTesting
 
-internal class UsersListCellRenderer : ListCellRenderer<CredentialedUser> {
+internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
+  ListCellRenderer<CredentialedUser> {
   private val avatars = mutableMapOf<Image?, Icon>()
 
   private val avatarLabel = JBLabel()
   private val nameComponent = SimpleColoredComponent().apply { isOpaque = false }
-
   private val emailComponent = SimpleColoredComponent().apply { isOpaque = false }
 
   private val activeLabel =
@@ -56,8 +61,35 @@ internal class UsersListCellRenderer : ListCellRenderer<CredentialedUser> {
         },
         BorderLayout.CENTER,
       )
-      border = JBUI.Borders.empty(2, 3, 2, 0)
+      border = JBEmptyBorder(4)
     }
+
+  private var hoverIdx = -1
+
+  init {
+    list?.let {
+      val mouseAdapter =
+        object : MouseAdapter() {
+          override fun mouseMoved(e: MouseEvent) {
+            var idx = list.locationToIndex(e.point)
+            // Set idx to -1 if cursor is not over any cell
+            if (idx < 0 || !list.getCellBounds(idx, idx).contains(e.point)) {
+              idx = -1
+            }
+            hoverIdx = idx
+            list.repaint()
+          }
+
+          override fun mouseExited(e: MouseEvent?) {
+            hoverIdx = -1
+            list.repaint()
+          }
+        }
+
+      list.addMouseListener(mouseAdapter)
+      list.addMouseMotionListener(mouseAdapter)
+    }
+  }
 
   override fun getListCellRendererComponent(
     list: JList<out CredentialedUser>,
@@ -72,11 +104,17 @@ internal class UsersListCellRenderer : ListCellRenderer<CredentialedUser> {
     emailComponent.append(value.email, SimpleTextAttributes.GRAY_ATTRIBUTES)
     avatarLabel.icon = getOrCreateAvatar(value.picture, index == 0)
     activeLabel.isVisible = service<GoogleLoginService>().activeUserFlow.value == value
-    if (isSelected) {
+    if (hoverIdx != -1) {
+      list.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+    } else {
+      list.cursor = Cursor.getDefaultCursor()
+    }
+    if (index == hoverIdx || isSelected) {
       renderer.setBackground(list.selectionBackground)
       renderer.setForeground(list.selectionForeground)
     } else {
-      renderer.setBackground(list.background)
+      // Match the background of panel to avoid difference in color
+      renderer.setBackground(UIUtil.getPanelBackground())
       renderer.setForeground(list.foreground)
     }
 
