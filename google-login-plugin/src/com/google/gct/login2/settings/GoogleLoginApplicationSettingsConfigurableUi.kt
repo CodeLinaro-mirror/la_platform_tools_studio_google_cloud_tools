@@ -73,7 +73,9 @@ internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.setting
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
   private val scope = AndroidCoroutineScope(this, AndroidDispatchers.uiThread(ModalityState.any()))
-  private val service = service<GoogleLoginService>()
+  private val service: GoogleLoginService
+    get() = GoogleLoginService.instance
+
   private val selectedUserFlow: MutableStateFlow<CredentialedUser?> = MutableStateFlow(null)
 
   override fun reset(settings: Unit) {}
@@ -104,14 +106,13 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         ),
         actionData =
           ActionData("Add an account...") {
-            service<GoogleLoginService>()
-              .logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
+            service.logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
           },
       )
     component.add(mainComponent, "main")
     component.add(emptyComponent, "empty")
     scope.launch {
-      service<GoogleLoginService>().allUsersFlow.collect { users ->
+      service.allUsersFlow.collect { users ->
         cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
       }
     }
@@ -148,6 +149,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableUpAction()
           disableDownAction()
           disableRemoveAction()
+          setAddActionName("Add new account")
           setAddAction {
             service.logInAsync(
               features = emptySet(),
@@ -303,7 +305,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
 }
 
 internal object SwitchUserAction :
-  AnAction(null, "Switch active user", AllIcons.Diff.ArrowLeftRight) {
+  AnAction("Set selected account as active", null, AllIcons.Diff.ArrowLeftRight) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
@@ -318,7 +320,8 @@ internal object SwitchUserAction :
   }
 }
 
-internal object LogoutAction : AnAction(AllIcons.Actions.Exit) {
+internal object LogoutAction :
+  AnAction("Sign out of selected account", null, AllIcons.Actions.Exit) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
