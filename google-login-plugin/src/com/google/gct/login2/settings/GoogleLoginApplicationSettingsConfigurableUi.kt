@@ -100,7 +100,9 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         LabelData(
           TextChunk("No Google accounts added"),
           NewLineChunk,
-          TextChunk("Add a Google account to start using features like Gemini, Firebase Direct"),
+          TextChunk(
+            "Add a Google account to start using features like Studio Bot, Firebase Direct"
+          ),
           NewLineChunk,
           TextChunk("Access, and App Quality Insights with Crashlytics."),
         ),
