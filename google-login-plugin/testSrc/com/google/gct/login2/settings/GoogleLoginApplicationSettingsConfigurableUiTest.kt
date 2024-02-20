@@ -84,7 +84,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     assertThat(panel.reasonText)
       .isEqualTo(
         "No Google accounts added " +
-          "Add a Google account to start using features like Studio Bot, Firebase Direct " +
+          "Add a Google account to start using features like Gemini, Firebase Direct " +
           "Access, and App Quality Insights with Crashlytics."
       )
   }
@@ -140,6 +140,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       // Verify that the action is enabled if the inactive user is selected
       createEvent().also { event ->
         event.presentation.isEnabled = false
+        assertThat(SwitchUserAction.templateText).isEqualTo("Set selected account as active")
         SwitchUserAction.update(event)
         assertThat(event.presentation.isEnabled).isTrue()
       }
@@ -195,6 +196,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       // Verify that the action is disabled if there are no users logged in
       createEvent().also { event ->
         event.presentation.isEnabled = true
+        assertThat(LogoutAction.templateText).isEqualTo("Sign out of selected account")
         LogoutAction.update(event)
         assertThat(event.presentation.isEnabled).isFalse()
       }
@@ -238,7 +240,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
 
     executeInModalDialog(list) {
       UIUtil.dispatchAllInvocationEvents()
-      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedIndex).isEqualTo(0)
       assertThat(list.selectedValue.email).isEqualTo("user1")
 
       list.selectedIndex = 1
@@ -246,12 +248,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
       loginUsersRule.setActiveUser("user2")
       UIUtil.dispatchAllInvocationEvents()
 
-      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedIndex).isEqualTo(0)
       assertThat(list.selectedValue.email).isEqualTo("user2")
 
       loginUsersRule.logOut("user2")
       UIUtil.dispatchAllInvocationEvents()
-      assertThat(list.selectedIndex == 0)
+      assertThat(list.selectedIndex).isEqualTo(0)
       assertThat(list.selectedValue.email).isEqualTo("user1")
     }
   }

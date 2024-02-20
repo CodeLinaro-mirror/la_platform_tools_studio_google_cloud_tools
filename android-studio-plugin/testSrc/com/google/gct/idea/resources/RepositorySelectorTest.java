@@ -21,7 +21,7 @@ import com.google.api.services.sourcerepo.v1.model.Repo;
 import com.google.gct.idea.git.CloudRepositoryService;
 import com.google.gct.login.CredentialedUser;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.testFramework.PlatformTestCase;
+import com.intellij.testFramework.HeavyPlatformTestCase;
 import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.ui.awt.RelativePoint;
 
@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 /**
  * Tests for {@link RepositorySelector}.
  */
-public class RepositorySelectorTest extends PlatformTestCase {
+public class RepositorySelectorTest extends HeavyPlatformTestCase {
 
   private CloudRepositoryService repositoryService;
 
