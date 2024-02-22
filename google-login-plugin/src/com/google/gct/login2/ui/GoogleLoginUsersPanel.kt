@@ -142,12 +142,12 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
                   AllIcons.Actions.Exit,
                   UIUtil.getLabelForeground(),
                 )
-              p.background = UIUtil.getListSelectionBackground(true)
+              p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
               label.icon = AllIcons.Actions.Exit
-              p.background = UIUtil.getPanelBackground()
+              p.hideHoverEffect()
             }
           }
         )
@@ -172,12 +172,12 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
                   StudioIcons.Common.SETTINGS,
                   UIUtil.getLabelForeground(),
                 )
-              p.background = UIUtil.getListSelectionBackground(true)
+              p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
               label.icon = StudioIcons.Common.SETTINGS
-              p.background = UIUtil.getPanelBackground()
+              p.hideHoverEffect()
             }
           }
         )
