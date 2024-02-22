@@ -51,6 +51,7 @@ import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
@@ -100,7 +101,9 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         LabelData(
           TextChunk("No Google accounts added"),
           NewLineChunk,
-          TextChunk("Add a Google account to start using features like Gemini, Firebase Direct"),
+          TextChunk(
+            "Add a Google account to start using features like Studio Bot, Firebase Direct"
+          ),
           NewLineChunk,
           TextChunk("Access, and App Quality Insights with Crashlytics."),
         ),
@@ -138,8 +141,9 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       if (SELECTED_USER_KEY.`is`(key)) list.selectedValue else null
     }
     list.apply {
-      cellRenderer = UsersListCellRenderer()
-      background = JBColor.WHITE
+      cellRenderer = UsersListCellRenderer(null)
+      // Match the background of panel to avoid difference in color
+      background = UIUtil.getPanelBackground()
     }
 
     refreshUserListModel(list)

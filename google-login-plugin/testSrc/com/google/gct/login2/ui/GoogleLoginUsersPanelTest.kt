@@ -122,7 +122,7 @@ class GoogleLoginUsersPanelTest {
     loginUsersRule.setActiveUser("foo@example.com", features = listOf())
     validateSettingsOpenedTest { panel ->
       val link = panel.flatten().find { (it as? JLabel)?.text == "Manage Accounts..." } as JLabel
-      { link.mouseListeners.forEach { it.mouseClicked(mock()) } }
+      { link.parent.mouseListeners.forEach { it.mouseClicked(mock()) } }
     }
   }
 
@@ -132,7 +132,7 @@ class GoogleLoginUsersPanelTest {
     loginUsersRule.setActiveUser("bar@example.com")
     val panel = GoogleLoginUsersPanel {}
     val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out" } as JLabel
-    link.mouseListeners.forEach { it.mouseClicked(mock()) }
+    link.parent.mouseListeners.forEach { it.mouseClicked(mock()) }
     UIUtil.dispatchAllInvocationEvents()
     waitForCondition(1.seconds) { loginUsersRule.loginService.allUsersFlow.value.isEmpty() }
   }
