@@ -233,7 +233,6 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
           add(JBLabel(GoogleLoginIcons.GOOGLE_LOGO))
         }
       )
-      // TODO: text
       add(
         JBTextArea(
             "Sign in to access Google services that\naccelerate your daily developer workflow."
@@ -241,6 +240,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
           .apply {
             border = JBUI.Borders.emptyLeft(2)
             font = DEFAULT_FONT.deriveFont(font.size.toFloat())
+            isOpaque = false
           }
       )
       add(
