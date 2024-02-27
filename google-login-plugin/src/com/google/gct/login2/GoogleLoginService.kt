@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import com.android.annotations.concurrency.Slow
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.flags.StudioFlags
@@ -405,6 +406,7 @@ internal class GoogleLoginServiceImpl(
     }
   }
 
+  @Slow
   private fun initializeUsers() {
     val activeUserString = loginApplicationSettings.loadActiveUser() ?: return
     val user2OAuthDataStoreMap: Map<String, Map<LoginFeature, OAuthDataStore>> =
