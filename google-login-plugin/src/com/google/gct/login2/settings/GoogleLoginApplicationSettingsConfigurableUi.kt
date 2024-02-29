@@ -27,12 +27,12 @@ import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.PreferredUser
+import com.google.gct.login2.ui.GoogleLoginUI
 import com.google.gct.login2.ui.UsersListCellRenderer
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionPlaces
-import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
@@ -52,7 +52,7 @@ import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.util.ui.JBUI
-import com.intellij.util.ui.UIUtil
+import icons.StudioIcons
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
@@ -144,7 +144,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     list.apply {
       cellRenderer = UsersListCellRenderer(null)
       // Match the background of panel to avoid difference in color
-      background = UIUtil.getPanelBackground()
+      background = GoogleLoginUI.Colors.SettingsPanel.listBackground
     }
 
     refreshUserListModel(list)
@@ -166,12 +166,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           addExtraActions(SwitchUserAction, LogoutAction)
         }
         .createPanel()
-        .apply {
-          preferredSize = Dimension(list.preferredSize.width + 4, 0)
-          background = JBColor.white
-          (this.getClientProperty(ActionToolbar.ACTION_TOOLBAR_PROPERTY_KEY) as JComponent)
-            .background = JBColor.white
-        }
+        .apply { preferredSize = Dimension(list.preferredSize.width + 4, 0) }
     scope.launch {
       service.allUsersFlow
         .combine(service.activeUserFlow) { _, _ -> }
@@ -327,7 +322,7 @@ internal object SwitchUserAction :
 }
 
 internal object LogoutAction :
-  AnAction("Sign out of selected account", null, AllIcons.Actions.Exit) {
+  AnAction("Sign out of selected account", null, StudioIcons.Common.LOGOUT) {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {

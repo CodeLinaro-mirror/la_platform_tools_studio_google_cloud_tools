@@ -20,7 +20,6 @@ import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.MacUIUtil
-import com.intellij.util.ui.UIUtil
 import java.awt.Color
 import java.awt.Component
 import java.awt.Graphics
@@ -80,16 +79,14 @@ private class RoundedCornerBorder(
   override fun getBorderInsets(c: Component?) = JBUI.insets(4)
 }
 
-internal fun JPanel.showHoverEffect() =
-  if (NewUI.isEnabled()) {
-    border = RoundedCornerBorder(8f, UIUtil.getListSelectionBackground(true))
-  } else {
-    background = UIUtil.getListSelectionBackground(true)
-  }
+internal fun JPanel.showHoverEffect() = apply {
+  border =
+    RoundedCornerBorder(
+      if (NewUI.isEnabled()) 8f else 0f,
+      GoogleLoginUI.Colors.PopupMenu.selectedBackground,
+    )
+}
 
-internal fun JPanel.hideHoverEffect() =
-  if (NewUI.isEnabled()) {
-    border = JBEmptyBorder(4)
-  } else {
-    background = UIUtil.getPanelBackground()
-  }
+internal fun JPanel.hideHoverEffect(parentBackground: Color) = apply {
+  border = JBEmptyBorder(4).apply { background = parentBackground }
+}
