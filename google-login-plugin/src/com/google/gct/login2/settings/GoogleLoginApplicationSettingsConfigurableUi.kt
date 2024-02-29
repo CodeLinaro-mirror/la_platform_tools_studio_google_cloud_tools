@@ -20,6 +20,7 @@ import com.android.tools.adtui.stdui.EmptyStatePanel
 import com.android.tools.adtui.stdui.LabelData
 import com.android.tools.adtui.stdui.NewLineChunk
 import com.android.tools.adtui.stdui.TextChunk
+import com.android.tools.adtui.ui.DynamicRendererList
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.google.gct.login2.CredentialedUser
@@ -128,7 +129,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
   @VisibleForTesting
   fun createUserListPanel(): JComponent {
     val list =
-      JBList<CredentialedUser>(DefaultListModel()).apply {
+      DynamicRendererList.createDynamicRendererList(DefaultListModel<CredentialedUser>()).apply {
         selectionMode = ListSelectionModel.SINGLE_SELECTION
         addListSelectionListener { event ->
           if (!event.valueIsAdjusting) {
@@ -178,6 +179,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           refreshUserListModel(list)
           result.preferredSize = Dimension(list.preferredSize.width + 4, 0)
           result.revalidate()
+          list.repaint()
         }
     }
     return result
@@ -198,8 +200,8 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       if (!newModel.isEmpty && oldList != newModel.elements().toList()) {
         val toSelect =
           if (active.firstOrNull()?.email != oldList.firstOrNull()?.email) {
-            // If the active user is changed, select it
-            active.firstOrNull()
+            // If the active user is changed, select it (the new first user)
+            newModel.elements().nextElement()
           } else {
             // Otherwise, select the same user as was selected previously
             newModel.elements().toList().firstOrNull { it.email == list.selectedValue?.email }
