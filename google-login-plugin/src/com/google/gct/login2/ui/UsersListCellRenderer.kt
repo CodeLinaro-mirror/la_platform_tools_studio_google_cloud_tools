@@ -1,5 +1,6 @@
 package com.google.gct.login2.ui
 
+import com.github.weisj.jsvg.e
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.intellij.openapi.components.service
@@ -109,13 +110,19 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     } else {
       list.cursor = Cursor.getDefaultCursor()
     }
-    if (index == hoverIdx || isSelected) {
-      renderer.setBackground(list.selectionBackground)
-      renderer.setForeground(list.selectionForeground)
-    } else {
-      // Match the background of panel to avoid difference in color
-      renderer.setBackground(UIUtil.getPanelBackground())
-      renderer.setForeground(list.foreground)
+    when {
+      isSelected -> {
+        renderer.setBackground(list.selectionBackground)
+        renderer.setForeground(list.selectionForeground)
+      }
+      index == hoverIdx -> {
+        renderer.showHoverEffect()
+      }
+      else -> {
+        renderer.hideHoverEffect()
+        renderer.setBackground(UIUtil.getPanelBackground())
+        renderer.setForeground(list.foreground)
+      }
     }
 
     return renderer

@@ -142,12 +142,12 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
                   AllIcons.Actions.Exit,
                   UIUtil.getLabelForeground(),
                 )
-              p.background = UIUtil.getListSelectionBackground(true)
+              p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
               label.icon = AllIcons.Actions.Exit
-              p.background = UIUtil.getPanelBackground()
+              p.hideHoverEffect()
             }
           }
         )
@@ -172,12 +172,12 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
                   StudioIcons.Common.SETTINGS,
                   UIUtil.getLabelForeground(),
                 )
-              p.background = UIUtil.getListSelectionBackground(true)
+              p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
               label.icon = StudioIcons.Common.SETTINGS
-              p.background = UIUtil.getPanelBackground()
+              p.hideHoverEffect()
             }
           }
         )
@@ -233,7 +233,6 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
           add(JBLabel(GoogleLoginIcons.GOOGLE_LOGO))
         }
       )
-      // TODO: text
       add(
         JBTextArea(
             "Sign in to access Google services that\naccelerate your daily developer workflow."
@@ -241,6 +240,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
           .apply {
             border = JBUI.Borders.emptyLeft(2)
             font = DEFAULT_FONT.deriveFont(font.size.toFloat())
+            isOpaque = false
           }
       )
       add(
