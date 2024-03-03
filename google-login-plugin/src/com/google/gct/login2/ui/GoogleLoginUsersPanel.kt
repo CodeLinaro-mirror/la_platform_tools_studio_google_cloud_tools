@@ -127,7 +127,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
       panel(FlowLayout(FlowLayout.LEFT, 0, 0)).also { p ->
         p.border = JBEmptyBorder(4)
         p.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        val label = JBLabel("Sign Out", AllIcons.Actions.Exit, SwingConstants.LEFT)
+        val label = JBLabel("Sign Out All", AllIcons.Actions.Exit, SwingConstants.LEFT)
         p.add(label)
         p.addMouseListener(
           object : MouseAdapter() {

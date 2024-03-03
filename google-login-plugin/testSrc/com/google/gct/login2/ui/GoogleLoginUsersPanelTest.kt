@@ -131,7 +131,7 @@ class GoogleLoginUsersPanelTest {
     loginUsersRule.setActiveUser("foo@example.com")
     loginUsersRule.setActiveUser("bar@example.com")
     val panel = GoogleLoginUsersPanel {}
-    val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out" } as JLabel
+    val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out All" } as JLabel
     link.parent.mouseListeners.forEach { it.mouseClicked(mock()) }
     UIUtil.dispatchAllInvocationEvents()
     waitForCondition(1.seconds) { loginUsersRule.loginService.allUsersFlow.value.isEmpty() }
