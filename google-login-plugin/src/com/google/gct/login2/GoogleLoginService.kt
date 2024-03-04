@@ -260,7 +260,7 @@ internal class GoogleLoginServiceImpl(
   }
 
   override fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback?) {
-    if (!shouldLogOut()) {
+    if (!(confirmLogOut() && shouldLogOut())) {
       return
     }
     if (useOldVersion) {
@@ -269,6 +269,12 @@ internal class GoogleLoginServiceImpl(
     }
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
+
+  private fun confirmLogOut() =
+    uiFacade.askYesOrNo(
+      "Sign out?",
+      "Are you sure you want to sign out? This will sign out all logged in users.",
+    )
 
   override suspend fun logIn(
     features: Set<LoginFeature>,

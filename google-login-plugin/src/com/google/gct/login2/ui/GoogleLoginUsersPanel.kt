@@ -134,8 +134,8 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
         p.addMouseListener(
           object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
-              service.logOutAllUsersAsync()
               closePopup()
+              service.logOutAllUsersAsync()
             }
 
             override fun mouseEntered(e: MouseEvent?) {
