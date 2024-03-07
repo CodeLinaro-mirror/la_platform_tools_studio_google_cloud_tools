@@ -875,6 +875,20 @@ class GoogleLoginServiceTest {
     assertThat(googleLoginEvent.event).isEqualTo(event)
   }
 
+  @Test
+  fun `test signout prompt when logging out all users`() {
+    val spyUiFacade = spy(FakeUiFacade())
+    val service = initGoogleLoginService(spyUiFacade)
+
+    service.logOutAllUsersAsync(null)
+
+    verify(spyUiFacade)
+      .askYesOrNo(
+        eq("Sign out?"),
+        eq("Are you sure you want to sign out? This will sign out all logged in users."),
+      )
+  }
+
   private fun initGoogleLoginService(
     uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer,

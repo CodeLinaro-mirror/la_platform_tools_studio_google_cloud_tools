@@ -131,7 +131,7 @@ class GoogleLoginUsersPanelTest {
     loginUsersRule.setActiveUser("foo@example.com")
     loginUsersRule.setActiveUser("bar@example.com")
     val panel = GoogleLoginUsersPanel {}
-    val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out" } as JLabel
+    val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out All" } as JLabel
     link.parent.mouseListeners.forEach { it.mouseClicked(mock()) }
     UIUtil.dispatchAllInvocationEvents()
     waitForCondition(1.seconds) { loginUsersRule.loginService.allUsersFlow.value.isEmpty() }
@@ -251,10 +251,10 @@ class GoogleLoginUsersPanelTest {
         2 -> Color.YELLOW to Color.RED
         else -> throw Exception("add more colors")
       }
-    val userImage = BufferedImage(220, 220, BufferedImage.TYPE_INT_ARGB)
+    val userImage = BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB)
     (userImage.graphics as Graphics2D).run {
-      paint = GradientPaint(0f, 0f, c1, 220f, 220f, c2)
-      fillRect(0, 0, 220, 220)
+      paint = GradientPaint(0f, 0f, c1, 64f, 64f, c2)
+      fillRect(0, 0, 64, 64)
     }
     imageCount++
     return userImage

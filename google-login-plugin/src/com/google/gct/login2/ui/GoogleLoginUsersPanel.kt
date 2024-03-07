@@ -20,12 +20,11 @@ import com.android.tools.adtui.common.ColoredIconGenerator
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
-import com.intellij.icons.AllIcons
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI.DEFAULT_STYLE_KEY
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.ui.VerticalFlowLayout
-import com.intellij.ui.JBColor
+import com.intellij.ui.NewUI
 import com.intellij.ui.RelativeFont
 import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
@@ -37,7 +36,6 @@ import com.intellij.ui.components.panels.HorizontalLayout
 import com.intellij.util.IconUtil
 import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
-import com.intellij.util.ui.UIUtil
 import icons.GoogleLoginIcons
 import icons.StudioIcons
 import java.awt.AlphaComposite
@@ -64,10 +62,14 @@ import javax.swing.SwingConstants
  * and sign out a logged-in user.
  */
 class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
-  private fun panel(layout: LayoutManager) = JPanel(layout).apply { isOpaque = true }
+  private fun panel(layout: LayoutManager) =
+    JPanel(layout).apply {
+      isOpaque = true
+      background = GoogleLoginUI.Colors.PopupMenu.background
+    }
 
   init {
-    background = UIUtil.getPanelBackground()
+    background = GoogleLoginUI.Colors.PopupMenu.background
     add(
       if (service<GoogleLoginService>().allUsersFlow.value.isEmpty()) createLoggedOutPanel()
       else createMainPanel()
@@ -78,10 +80,9 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
     val service = service<GoogleLoginService>()
 
     val listModel: DefaultListModel<CredentialedUser> = DefaultListModel()
-    val list = JBList(listModel).apply { background = JBColor.WHITE }
+    val list = JBList(listModel).apply { background = GoogleLoginUI.Colors.PopupMenu.background }
 
     // TODO: maybe it would be easier if this were just regular components rather than a list.
-    // TODO: maybe add a hover state indicating that clicking will switch users?
     list.selectionMode = ListSelectionModel.SINGLE_SELECTION
     list.setCellRenderer(UsersListCellRenderer(list))
 
@@ -106,7 +107,8 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
       JLabel(activeUser.name ?: activeUser.email).apply {
         font = RelativeFont.LARGE.derive(font.deriveFont(Font.BOLD))
       }
-    val activeUserEmail = JLabel(activeUser.email).apply { foreground = JBColor.GRAY }
+    val activeUserEmail =
+      JLabel(activeUser.email).apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
 
     val activeUserPanel =
       panel(BorderLayout()).apply {
@@ -127,27 +129,27 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
       panel(FlowLayout(FlowLayout.LEFT, 0, 0)).also { p ->
         p.border = JBEmptyBorder(4)
         p.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        val label = JBLabel("Sign Out", AllIcons.Actions.Exit, SwingConstants.LEFT)
+        val label = JBLabel("Sign Out All", StudioIcons.Common.LOGOUT, SwingConstants.LEFT)
         p.add(label)
         p.addMouseListener(
           object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
-              service.logOutAllUsersAsync()
               closePopup()
+              service.logOutAllUsersAsync()
             }
 
             override fun mouseEntered(e: MouseEvent?) {
-              label.icon =
-                ColoredIconGenerator.generateColoredIcon(
-                  AllIcons.Actions.Exit,
-                  UIUtil.getLabelForeground(),
-                )
+              if (!NewUI.isEnabled()) {
+                label.icon = ColoredIconGenerator.generateWhiteIcon(StudioIcons.Common.LOGOUT)
+                label.foreground = GoogleLoginUI.Colors.PopupMenu.hoveredForeground
+              }
               p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
-              label.icon = AllIcons.Actions.Exit
-              p.hideHoverEffect()
+              label.icon = StudioIcons.Common.LOGOUT
+              label.foreground = GoogleLoginUI.Colors.foreground
+              p.hideHoverEffect(GoogleLoginUI.Colors.PopupMenu.background)
             }
           }
         )
@@ -167,17 +169,17 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
             }
 
             override fun mouseEntered(e: MouseEvent?) {
-              label.icon =
-                ColoredIconGenerator.generateColoredIcon(
-                  StudioIcons.Common.SETTINGS,
-                  UIUtil.getLabelForeground(),
-                )
+              if (!NewUI.isEnabled()) {
+                label.icon = ColoredIconGenerator.generateWhiteIcon(StudioIcons.Common.SETTINGS)
+                label.foreground = GoogleLoginUI.Colors.PopupMenu.hoveredForeground
+              }
               p.showHoverEffect()
             }
 
             override fun mouseExited(e: MouseEvent?) {
               label.icon = StudioIcons.Common.SETTINGS
-              p.hideHoverEffect()
+              label.foreground = GoogleLoginUI.Colors.foreground
+              p.hideHoverEffect(GoogleLoginUI.Colors.PopupMenu.background)
             }
           }
         )
@@ -189,7 +191,8 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
         val features = activeUser.getAllowedFeatures().filterNot { it.isInternal }
         if (features.isNotEmpty()) {
           val scopesPanel = panel(FlowLayout(FlowLayout.LEFT)).apply { name = "ScopesPanel" }
-          val scopesLabel = JLabel("Integrations").apply { foreground = JBColor.GRAY }
+          val scopesLabel =
+            JLabel("Integrations").apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
           features.forEach {
             scopesPanel.add(
               RoundRectPanel().apply {
@@ -212,7 +215,9 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
 
         if (!listModel.isEmpty) {
           add(TitledSeparator().apply { border = JBUI.Borders.emptyBottom(5) })
-          add(JLabel("Other accounts").apply { foreground = JBColor.GRAY })
+          add(
+            JLabel("Other accounts").apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
+          )
           add(list)
         }
 
@@ -268,8 +273,8 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
 
 internal fun createAvatar(picture: Image?, scale: Float = 1f, isLoggedIn: Boolean) =
   picture?.let { src ->
-    val width = src.getWidth(null)
-    val height = src.getHeight(null)
+    val width = 64
+    val height = 64
     val dest = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
     val g2d = dest.createGraphics()
     g2d.setRenderingHint(

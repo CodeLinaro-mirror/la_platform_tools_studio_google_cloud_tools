@@ -1,6 +1,5 @@
 package com.google.gct.login2.ui
 
-import com.github.weisj.jsvg.e
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.intellij.openapi.components.service
@@ -10,7 +9,6 @@ import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
-import com.intellij.util.ui.UIUtil
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Cursor
@@ -63,6 +61,7 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
         BorderLayout.CENTER,
       )
       border = JBEmptyBorder(4)
+      list?.let { background = list.background }
     }
 
   private var hoverIdx = -1
@@ -102,7 +101,9 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     nameComponent.clear()
     nameComponent.append(value.name ?: value.email, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
     emailComponent.clear()
-    emailComponent.append(value.email, SimpleTextAttributes.GRAY_ATTRIBUTES)
+    emailComponent.append(value.email).apply {
+      foreground = GoogleLoginUI.Colors.secondaryForeground
+    }
     avatarLabel.icon = getOrCreateAvatar(value.picture, index == 0)
     activeLabel.isVisible = service<GoogleLoginService>().activeUserFlow.value == value
     if (hoverIdx != -1) {
@@ -112,16 +113,21 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     }
     when {
       isSelected -> {
-        renderer.setBackground(list.selectionBackground)
-        renderer.setForeground(list.selectionForeground)
+        renderer.background = list.selectionBackground
+        renderer.foreground = list.selectionForeground
+        nameComponent.foreground = list.selectionForeground
+        emailComponent.foreground = list.selectionForeground
       }
       index == hoverIdx -> {
         renderer.showHoverEffect()
+        nameComponent.foreground = list.selectionForeground
+        emailComponent.foreground = list.selectionForeground
       }
       else -> {
-        renderer.hideHoverEffect()
-        renderer.setBackground(UIUtil.getPanelBackground())
+        renderer.hideHoverEffect(list.background)
         renderer.setForeground(list.foreground)
+        nameComponent.foreground = list.foreground
+        emailComponent.foreground = GoogleLoginUI.Colors.secondaryForeground
       }
     }
 
