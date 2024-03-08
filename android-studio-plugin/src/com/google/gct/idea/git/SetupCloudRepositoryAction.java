@@ -131,7 +131,13 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
 
     final GitRepository gitRepository = getGitRepository(project, file);
     final boolean gitDetected = gitRepository != null;
-    final VirtualFile root = gitDetected ? gitRepository.getRoot() : project.getBaseDir();
+    if (!gitDetected) {
+      Messages.showErrorDialog(project, "Git has not been set up for this project.\n" +
+                                        "Create a git repository locally first, then try uploading again.",
+                               "Git Repository Not Available");
+      return;
+    }
+    final VirtualFile root = gitRepository.getRoot();
 
     SetupCloudRepositoryDialog dialog =
       new SetupCloudRepositoryDialog(project, gitRepository, GctBundle.message("uploadtogcp.title"),
@@ -144,7 +150,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
 
     String remoteName = dialog.getRemoteName();
 
-    if (gitRepository != null && hasRemote(gitRepository.getRemotes(), remoteName)) {
+    if (hasRemote(gitRepository.getRemotes(), remoteName)) {
       Notification notification = new Notification(
         NOTIFICATION_GROUP_ID,
         GctBundle.message("uploadtogcp.remotename.collision.title"),
@@ -164,13 +170,6 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
       public void run(@NotNull ProgressIndicator indicator) {
         // creating empty git repo if git is not initialized
         LOG.info("Binding local project with Git");
-        if (!gitDetected) {
-          LOG.info("No git detected, creating empty git repo");
-          indicator.setText(GctBundle.message("uploadtogcp.indicatorinit"));
-          if (!createEmptyGitRepository(project, root, indicator)) {
-            return;
-          }
-        }
 
         GitRepositoryManager repositoryManager = GitUtil.getRepositoryManager(project);
         final GitRepository repository = repositoryManager.getRepositoryForRoot(root);
@@ -287,43 +286,6 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
       Messages.showWarningDialog(project, GctBundle
                                    .message("uploadtogcp.git.unsupported.message", version.toString(), GitVersion.MIN),
                                  GctBundle.message("uploadtogcp.giterror"));
-      return false;
-    }
-    return true;
-  }
-
-  private static boolean createEmptyGitRepository(@NotNull final Project project,
-                                                  @NotNull VirtualFile root,
-                                                  @NotNull ProgressIndicator indicator) {
-    final GitLineHandler gitLineHandler = new GitLineHandler(project, root, GitCommand.INIT);
-    gitLineHandler.setStdoutSuppressed(false);
-    GitHandlerUtil.runInCurrentThread(gitLineHandler, indicator, true,
-                                      GitBundle.getString("initializing.title"));
-    if (!gitLineHandler.errors().isEmpty()) {
-      GitUIUtil.showOperationErrors(project, gitLineHandler.errors(), "git init");
-      LOG.info("Failed to create empty git repo: " + gitLineHandler.errors());
-      return false;
-    }
-    try {
-      GitConfigUtil
-        .setValue(project, root, "credential.https://source.developers.google.com.useHttpPath",
-                  "true");
-    } catch (VcsException ex) {
-      LOG.error(
-        "VcsException while setting up credential parameters (credentials will be not be cached "
-        + "per project url)" + ex.toString());
-    }
-    GitInit.refreshAndConfigureVcsMappings(project, root, root.getPath());
-    try {
-      ApplicationManager.getApplication().invokeAndWait(new Runnable() {
-        @Override
-        public void run() {
-          project.save();
-        }
-      }, indicator.getModalityState());
-    } catch (ProcessCanceledException ex) {
-      Thread.currentThread().interrupt();
-      LOG.error("ProcessCanceledException while saving project: " + ex.toString());
       return false;
     }
     return true;
