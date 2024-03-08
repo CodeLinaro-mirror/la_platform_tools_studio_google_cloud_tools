@@ -22,6 +22,7 @@ import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.gct.login.GoogleLogin
+import com.google.gct.login.GoogleLoginPrefs
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -141,6 +142,7 @@ internal class GoogleLoginServiceImpl(
   private val oAuthServer: OAuthServer = GoogleOAuthServer,
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
     service<GoogleLoginApplicationSettings>(),
+  private val oldLoginApplicationSettings: GoogleLoginPrefs = GoogleLoginPrefs.INSTANCE,
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
@@ -414,9 +416,13 @@ internal class GoogleLoginServiceImpl(
 
   @Slow
   private fun initializeUsers() {
-    val activeUserString = loginApplicationSettings.loadActiveUser() ?: return
+    val activeUserString =
+      loginApplicationSettings.loadActiveUser()
+        ?: oldLoginApplicationSettings.getActiveUser()
+        ?: return
     val user2OAuthDataStoreMap: Map<String, Map<LoginFeature, OAuthDataStore>> =
-      loginApplicationSettings.loadOAuthData()
+      loginApplicationSettings.loadOAuthData().takeUnless { it.isEmpty() }
+        ?: restoreOAuthDataFromV1(oldLoginApplicationSettings)
 
     user2OAuthDataStoreMap.forEach { (user, feature2OAuthData) ->
       feature2OAuthData
