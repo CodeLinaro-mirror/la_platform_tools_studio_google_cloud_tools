@@ -115,11 +115,11 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       )
     component.add(mainComponent, "main")
     component.add(emptyComponent, "empty")
-    scope.launch {
-      service.allUsersFlow.collect { users ->
-        cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
-      }
+    fun updateCard(users: Map<String, CredentialedUser>) {
+      cardLayout.show(component, if (users.isEmpty()) "empty" else "main")
     }
+    updateCard(service.allUsersFlow.value)
+    scope.launch { service.allUsersFlow.collect(::updateCard) }
 
     return component
   }
