@@ -22,6 +22,7 @@ iml_module(
     # do not sort: must match IML order
     deps = [
         "//prebuilts/studio/intellij-sdk:studio-sdk",
+        "//prebuilts/studio/intellij-sdk:studio-sdk-plugin-java",
         "//tools/adt/idea/.idea/libraries:mockito[test]",
         "//prebuilts/tools/common/m2:javax-servlet",
         "//prebuilts/tools/common/m2:jsr305-2.0.1",
