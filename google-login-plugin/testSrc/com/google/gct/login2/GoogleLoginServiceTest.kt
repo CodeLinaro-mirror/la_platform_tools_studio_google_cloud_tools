@@ -462,6 +462,51 @@ class GoogleLoginServiceTest {
   }
 
   @Test
+  fun `refresh access token and fail when initializing users`() {
+    fun prepareInitialState() {
+      settings.saveIncrementalOAuthData(
+        OAuthDataStore(
+          userEmail = TEST_EMAIL,
+          refreshToken = "refresh_token1",
+          setOf(loginFeatureRule.ENFORCED),
+        )
+      )
+
+      settings.saveActiveUser(TEST_EMAIL)
+
+      assertThat(settings.loadOAuthData())
+        .containsExactly(
+          TEST_EMAIL,
+          mapOf(
+            loginFeatureRule.ENFORCED to
+              OAuthDataStore(
+                userEmail = TEST_EMAIL,
+                refreshToken = "refresh_token1",
+                setOf(loginFeatureRule.ENFORCED),
+              )
+          ),
+        )
+    }
+
+    prepareInitialState()
+    val errorOAuthServer =
+      object : FakeOAuthServer() {
+        override fun refreshToken(
+          transport: HttpTransport,
+          jsonFactory: JsonFactory,
+          clientSecrets: GoogleClientSecrets,
+          refreshToken: String,
+        ): GoogleTokenResponse {
+          throw MockitoKt.mock<TokenResponseException>()
+        }
+      }
+
+    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
+
+    assertThat(loginService.activeUserFlow.value).isNull()
+  }
+
+  @Test
   fun `initialize from persistence, single token case`() {
     fun prepareInitialState() {
       settings.saveIncrementalOAuthData(
