@@ -19,7 +19,6 @@ import static com.google.common.util.concurrent.MoreExecutors.directExecutor;
 
 import com.android.tools.idea.gradle.project.build.invoker.AssembleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
-import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
 import com.google.common.base.Strings;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
@@ -112,7 +111,7 @@ class AppEngineUpdater {
   }
 
   private void compileAndUpload() {
-    Futures.addCallback(GradleBuildInvoker.getInstance(myProject).assemble(new Module[]{myModule}, TestCompileType.ALL),
+    Futures.addCallback(GradleBuildInvoker.getInstance(myProject).assemble(new Module[]{myModule}),
                         new FutureCallback<AssembleInvocationResult>() {
                           @Override
                           public void onSuccess(@Nullable AssembleInvocationResult result) {

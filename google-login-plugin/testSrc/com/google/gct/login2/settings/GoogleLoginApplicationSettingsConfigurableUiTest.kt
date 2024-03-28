@@ -261,6 +261,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @RunsInEdt
   @Test
   fun testFeaturePanel() {
+    loginUsersRule.setActiveUser("bob@example.com", features = setOf())
     (LoginFeature.getExtensionByName("test_feature_1") as FakeLoginFeature).apply {
       description = "this is test feature 1"
       infoUrl = "http://example.com/feature1"
