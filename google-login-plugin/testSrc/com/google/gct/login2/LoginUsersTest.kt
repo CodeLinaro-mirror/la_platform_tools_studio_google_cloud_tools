@@ -72,7 +72,7 @@ class LoginUsersTest {
   @Test
   fun `initialization with saved user`() = runTest {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = "test_user@gmail.com",
           refreshToken = "refresh_token",

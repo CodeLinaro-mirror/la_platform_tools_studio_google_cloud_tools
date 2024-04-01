@@ -138,7 +138,7 @@ class GoogleLoginState(
             accessTokenExpiryTime =
               (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds),
           )
-        settings.saveOAuthData(newOAuthData.toOAuthDataStore())
+        settings.saveIncrementalOAuthData(newOAuthData.toOAuthDataStore())
 
         newOAuthData
       }
@@ -256,7 +256,9 @@ class GoogleLoginState(
       oAuthServer.retrieveUserInfo(transport, jsonFactory, newOAuthData.makeCredential()).email
         ?: error("No email fetched.")
 
-    oAuthData.updateAndGet { newOAuthData.also { settings.saveOAuthData(it.toOAuthDataStore()) } }
+    oAuthData.updateAndGet {
+      newOAuthData.also { settings.saveIncrementalOAuthData(it.toOAuthDataStore()) }
+    }
   }
 
   private fun isAccessTokenExpired(expirationTimeInSeconds: Long): Boolean {
