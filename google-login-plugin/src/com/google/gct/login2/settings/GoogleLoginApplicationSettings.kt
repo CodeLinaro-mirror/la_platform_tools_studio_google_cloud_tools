@@ -17,6 +17,7 @@ package com.google.gct.login2.settings
 
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.common.OAuthDataStore
+import com.google.gson.Gson
 import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
@@ -42,21 +43,45 @@ class GoogleLoginApplicationSettings(
   }
 
   /**
-   * Saves oAuth data. Note it's always adding up or replacing the existing data.
+   * Saves all oAuth data for the given [userEmail]. Tokens are stored as secrets under the hood.
    *
-   * We also make sure tokens are stored as secrets.
+   * Note the existing associated oAuth data will be cleared up first.
    */
-  fun saveOAuthData(oAuthData: OAuthDataStore) {
-    val emailKey = oAuthData.userEmail
-    val existingFeatures = userEmail2FeaturesStore[emailKey] ?: emptySet()
+  fun saveAllOAuthDataByUser(userEmail: String, oAuthDataList: List<OAuthDataStore>) {
+    clearStoredOAuthData(userEmail)
+
+    if (oAuthDataList.isEmpty()) return
+
+    val features = oAuthDataList.flatMap { it.allowedFeatures }.map { it.name }.toSet()
+
+    val feature2RefreshToken: Map<String, String> =
+      oAuthDataList
+        .filterNot { it.refreshToken.isNullOrBlank() }
+        .flatMap { oAuthDataStore ->
+          oAuthDataStore.allowedFeatures.map { it.name to oAuthDataStore.refreshToken!! }
+        }
+        .toMap()
 
     // Save secrets (refresh tokens)
-    oAuthData.allowedFeatures.forEach { feature ->
-      val secret = oAuthData.refreshToken ?: return@forEach
-      secretStore.save(getRefreshTokenKey(emailKey, feature.name), secret)
-    }
+    secretStore.save(
+      getRefreshTokenKey(userEmail, features),
+      Feature2Token(feature2RefreshToken).serialize(),
+    )
+    userEmail2FeaturesStore[userEmail] = features
+  }
 
-    userEmail2FeaturesStore[emailKey] = existingFeatures + oAuthData.allowedFeatures.map { it.name }
+  /**
+   * Saves incremental oAuth data. Tokens are stored as secrets under the hood.
+   *
+   * Consider using [saveAllOAuthDataByUser] is possible.
+   */
+  fun saveIncrementalOAuthData(oAuthData: OAuthDataStore) {
+    val emailKey = oAuthData.userEmail
+
+    val previouslySavedOAuthData = loadOAuthData()[oAuthData.userEmail] ?: emptyMap()
+    val newOAuthData = previouslySavedOAuthData + oAuthData.allowedFeatures.map { it to oAuthData }
+
+    saveAllOAuthDataByUser(emailKey, newOAuthData.values.toList())
   }
 
   /**
@@ -65,6 +90,9 @@ class GoogleLoginApplicationSettings(
    */
   fun loadOAuthData(): Map<String, Map<LoginFeature, OAuthDataStore>> {
     return userEmail2FeaturesStore.mapValues { (user, features) ->
+      val feature2Token: Feature2Token =
+        Feature2Token.deserialize(secretStore.retrieve(getRefreshTokenKey(user, features)) ?: "")
+
       features
         .mapNotNull {
           // It can be null if the associated plugin is turned off.
@@ -72,7 +100,7 @@ class GoogleLoginApplicationSettings(
         }
         .associateWith { loginFeature ->
           val refreshToken =
-            secretStore.retrieve(getRefreshTokenKey(user, loginFeature.name))
+            feature2Token.value[loginFeature.name]
               ?: run {
                 thisLogger()
                   .warn(
@@ -99,10 +127,9 @@ class GoogleLoginApplicationSettings(
    * We also make sure the underlying secrets are cleared.
    */
   fun clearStoredOAuthData(user: String) {
-    userEmail2FeaturesStore[user]?.onEach { feature ->
-      secretStore.clear(getRefreshTokenKey(user, feature))
-    }
+    val features = userEmail2FeaturesStore[user] ?: return
 
+    secretStore.clear(getRefreshTokenKey(user, features))
     userEmail2FeaturesStore.remove(user)
   }
 
@@ -113,7 +140,7 @@ class GoogleLoginApplicationSettings(
    */
   fun clearAllStoredOAuthData() {
     userEmail2FeaturesStore.onEach { (user, features) ->
-      features.onEach { feature -> secretStore.clear(getRefreshTokenKey(user, feature)) }
+      secretStore.clear(getRefreshTokenKey(user, features))
     }
 
     userEmail2FeaturesStore.clear()
@@ -136,8 +163,31 @@ class GoogleLoginApplicationSettings(
   }
 
   companion object {
-    fun getRefreshTokenKey(user: String, feature: String): String {
+    fun getRefreshTokenKey(user: String, features: Set<String>): String {
+      val feature = features.toSortedSet().joinToString(separator = "&")
       return "${user}_${feature}_refresh_token_key"
+    }
+  }
+
+  class Feature2Token(val value: Map<String, String>) {
+    fun serialize(): String {
+      return Gson().toJson(value)
+    }
+
+    companion object {
+      fun deserialize(string: String): Feature2Token {
+        if (string.isEmpty()) return Feature2Token(emptyMap())
+
+        val deserialized =
+          try {
+            Gson().fromJson(string, HashMap<String, String>()::class.java)
+          } catch (e: RuntimeException) {
+            thisLogger().warn("Error parsing $string: $e")
+            emptyMap()
+          }
+
+        return Feature2Token(deserialized)
+      }
     }
   }
 }

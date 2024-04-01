@@ -99,7 +99,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `track logged in on start`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token",
@@ -309,7 +309,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `get access token on start`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token",
@@ -342,7 +342,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `refresh access token and fail`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
@@ -350,7 +350,7 @@ class GoogleLoginServiceTest {
         )
       )
 
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token2",
@@ -436,7 +436,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `initialize from persistence, single token case`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = "test_user@gmail.com",
           refreshToken = "refresh_token",
@@ -485,7 +485,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `initialize from persistence, separate token case`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
@@ -493,7 +493,7 @@ class GoogleLoginServiceTest {
         )
       )
 
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token2",
@@ -541,7 +541,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `initialize from persistence, invalid token case`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
@@ -549,7 +549,7 @@ class GoogleLoginServiceTest {
         )
       )
 
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
@@ -588,7 +588,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `initialize from persistence, partial invalid token case`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
@@ -596,7 +596,7 @@ class GoogleLoginServiceTest {
         )
       )
 
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = null,
@@ -641,7 +641,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `initialize from persistence, active user is switched case`() {
     fun prepareInitialState() {
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
           refreshToken = "refresh_token1",
@@ -649,7 +649,7 @@ class GoogleLoginServiceTest {
         )
       )
 
-      settings.saveOAuthData(
+      settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = "user1@foo.com",
           refreshToken = null,

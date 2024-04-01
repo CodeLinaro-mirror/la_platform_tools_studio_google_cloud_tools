@@ -78,11 +78,11 @@ internal class CredentialedUsersManager(private val settings: GoogleLoginApplica
         }
       }
 
-      settings.clearStoredOAuthData(userEmail)
-      allUsersFlow.value[userEmail]?.getLoginStates()?.forEach { state ->
-        state.makeOAuthDataStore()?.let { settings.saveOAuthData(it) }
-      }
+      val newOAuthData =
+        allUsersFlow.value[userEmail]?.getLoginStates()?.mapNotNull { it.makeOAuthDataStore() }
+          ?: emptyList()
 
+      settings.saveAllOAuthDataByUser(userEmail, newOAuthData)
       setActiveUser(userEmail)
     }
   }
