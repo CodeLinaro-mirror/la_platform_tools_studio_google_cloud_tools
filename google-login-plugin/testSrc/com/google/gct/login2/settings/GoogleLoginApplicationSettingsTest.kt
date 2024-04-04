@@ -72,8 +72,13 @@ class GoogleLoginApplicationSettingsTest {
           userEmail2FeaturesStore[USER1] =
             setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)
 
-          secretStore.save(getKey(USER1, loginFeatureRule.FEATURE1.name), "1")
-          secretStore.save(getKey(USER1, loginFeatureRule.FEATURE2.name), "1")
+          secretStore.save(
+            getKey(USER1, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)),
+            """
+              {"${loginFeatureRule.FEATURE1.name}":"test_refresh_token_1","${loginFeatureRule.FEATURE2.name}":"test_refresh_token_2"}
+            """
+              .trimIndent(),
+          )
         }
 
       settings.loadState(state)
@@ -87,8 +92,12 @@ class GoogleLoginApplicationSettingsTest {
       assertThat(activeUser).isNull()
       assertThat(userEmail2FeaturesStore).isEmpty()
 
-      assertThat(secretStore.retrieve(getKey(USER1, loginFeatureRule.FEATURE1.name))).isNull()
-      assertThat(secretStore.retrieve(getKey(USER1, loginFeatureRule.FEATURE2.name))).isNull()
+      assertThat(
+          secretStore.retrieve(
+            getKey(USER1, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name))
+          )
+        )
+        .isNull()
     }
   }
 
@@ -104,10 +113,20 @@ class GoogleLoginApplicationSettingsTest {
           userEmail2FeaturesStore[USER2] =
             setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)
 
-          secretStore.save(getKey(USER1, loginFeatureRule.FEATURE1.name), "1.1")
-          secretStore.save(getKey(USER1, loginFeatureRule.FEATURE2.name), "1.2")
-          secretStore.save(getKey(USER2, loginFeatureRule.FEATURE1.name), "2.1")
-          secretStore.save(getKey(USER2, loginFeatureRule.FEATURE2.name), "2.2")
+          secretStore.save(
+            getKey(USER1, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)),
+            """
+              {"${loginFeatureRule.FEATURE1.name}":"1.1","${loginFeatureRule.FEATURE2.name}":"1.2"}
+            """
+              .trimIndent(),
+          )
+          secretStore.save(
+            getKey(USER2, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)),
+            """
+              {"${loginFeatureRule.FEATURE1.name}":"1.1","${loginFeatureRule.FEATURE2.name}":"1.2"}
+            """
+              .trimIndent(),
+          )
         }
 
       settings.loadState(state)
@@ -124,26 +143,88 @@ class GoogleLoginApplicationSettingsTest {
         .containsExactlyEntriesIn(
           mapOf(USER1 to setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name))
         )
-      assertThat(secretStore.retrieve(getKey(USER2, loginFeatureRule.FEATURE1.name))).isNull()
-      assertThat(secretStore.retrieve(getKey(USER2, loginFeatureRule.FEATURE2.name))).isNull()
-      assertThat(secretStore.retrieve(getKey(USER1, loginFeatureRule.FEATURE1.name)))
-        .isEqualTo("1.1")
-      assertThat(secretStore.retrieve(getKey(USER1, loginFeatureRule.FEATURE2.name)))
-        .isEqualTo("1.2")
+
+      assertThat(
+          secretStore.retrieve(
+            getKey(USER2, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name))
+          )
+        )
+        .isNull()
+      assertThat(
+          secretStore.retrieve(
+            getKey(USER1, setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name))
+          )
+        )
+        .isEqualTo(
+          """
+          {"test_feature_1":"1.1","test_feature_2":"1.2"}
+        """
+            .trimIndent()
+        )
     }
   }
 
   @Test
   fun `test save and load oAuth data for a single user`() {
     ensureInitialEmptyState()
-    settings.saveOAuthData(
+    settings.saveAllOAuthDataByUser(
+      USER1,
+      listOf(
+        OAuthDataStore(
+          userEmail = USER1,
+          refreshToken = REFRESH_TOKEN_1,
+          setOf(loginFeatureRule.FEATURE1),
+        ),
+        OAuthDataStore(
+          userEmail = USER1,
+          refreshToken = REFRESH_TOKEN_1,
+          setOf(loginFeatureRule.FEATURE2),
+        ),
+      ),
+    )
+
+    settings.saveActiveUser(USER1)
+
+    with(settings.state) {
+      assertThat(activeUser).isEqualTo(USER1)
+      assertThat(userEmail2FeaturesStore)
+        .containsExactly(
+          USER1,
+          setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name),
+        )
+    }
+
+    assertThat(settings.loadOAuthData())
+      .containsExactly(
+        USER1,
+        mapOf(
+          loginFeatureRule.FEATURE1 to
+            OAuthDataStore(
+              userEmail = USER1,
+              refreshToken = REFRESH_TOKEN_1,
+              setOf(loginFeatureRule.FEATURE1),
+            ),
+          loginFeatureRule.FEATURE2 to
+            OAuthDataStore(
+              userEmail = USER1,
+              refreshToken = REFRESH_TOKEN_1,
+              setOf(loginFeatureRule.FEATURE2),
+            ),
+        ),
+      )
+  }
+
+  @Test
+  fun `test save and load incremental oAuth data for a single user`() {
+    ensureInitialEmptyState()
+    settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
         setOf(loginFeatureRule.FEATURE1),
       )
     )
-    settings.saveOAuthData(
+    settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
@@ -184,14 +265,14 @@ class GoogleLoginApplicationSettingsTest {
   @Test
   fun `test save and load oAuth data for multiple users`() {
     ensureInitialEmptyState()
-    settings.saveOAuthData(
+    settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
         setOf(loginFeatureRule.FEATURE1),
       )
     )
-    settings.saveOAuthData(
+    settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER2,
         refreshToken = REFRESH_TOKEN_2,
@@ -237,18 +318,16 @@ class GoogleLoginApplicationSettingsTest {
   @Test
   fun `test no oAuth data restored for no longer available feature`() {
     ensureInitialEmptyState()
-    val feature = FakeLoginFeature("no_longer_available_feature", setOf("scope"))
 
-    settings.saveOAuthData(
-      OAuthDataStore(userEmail = USER1, refreshToken = REFRESH_TOKEN_1, setOf(feature))
-    )
-    settings.saveOAuthData(
+    val noLongerAvailableFeature = FakeLoginFeature("no_longer_available_feature", setOf("scope"))
+    settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER1,
         refreshToken = REFRESH_TOKEN_1,
-        setOf(loginFeatureRule.FEATURE2),
+        setOf(noLongerAvailableFeature, loginFeatureRule.FEATURE2),
       )
     )
+
     settings.saveActiveUser(USER1)
 
     with(settings.state) {
@@ -279,7 +358,7 @@ class GoogleLoginApplicationSettingsTest {
     settings.loadState(GoogleLoginApplicationSettings())
   }
 
-  private fun getKey(user: String, feature: String): String {
-    return GoogleLoginApplicationSettings.getRefreshTokenKey(user, feature)
+  private fun getKey(user: String, features: Set<String>): String {
+    return GoogleLoginApplicationSettings.getRefreshTokenKey(user, features)
   }
 }
