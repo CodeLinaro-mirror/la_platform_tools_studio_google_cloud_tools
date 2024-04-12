@@ -20,9 +20,12 @@ import com.android.testutils.ImageDiffUtil
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
+import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
+import com.android.tools.adtui.swing.enableHeadlessDialogs
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
+import com.google.gct.login2.GoogleLoginBundle.Companion.message
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
@@ -53,10 +56,17 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import org.mockito.Mockito
 
+@RunWith(Parameterized::class)
 @RunsInEdt
-class GoogleLoginUsersPanelTest {
+class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
+  companion object {
+    @JvmStatic @Parameterized.Parameters(name = "{0}") fun data() = listOf(true, false)
+  }
+
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
@@ -67,6 +77,7 @@ class GoogleLoginUsersPanelTest {
   @get:Rule
   val ruleChain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
       .around(disposableRule)
       .around(ApplicationRule())
       .around(EdtRule())
@@ -95,16 +106,40 @@ class GoogleLoginUsersPanelTest {
     assertThat(SearchUtil.expandGroup(groups).map { it.displayName }).contains("Google Accounts")
   }
 
+  private fun validateCombinedLoginUiOpenedTest(testBody: (GoogleLoginUsersPanel) -> (() -> Unit)) {
+    enableHeadlessDialogs(disposableRule.disposable)
+    var closeInvoked = false
+    val panel = GoogleLoginUsersPanel { closeInvoked = true }
+
+    val invokeAction = testBody(panel)
+
+    assertThat(closeInvoked).isFalse()
+    createModalDialogAndInteractWithIt(dialogTrigger = { invokeAction() }) { dialogWrapper ->
+      assertThat(dialogWrapper.title).isEqualTo(message("google.sign.in.wizard.title"))
+      dialogWrapper.rootPane
+        .flatten()
+        .filterIsInstance<JButton>()
+        .single { it.text == "Cancel" }
+        .doClick()
+    }
+    assertThat(closeInvoked).isTrue()
+  }
+
   @Test
-  fun testNotLoggedIn() = validateSettingsOpenedTest { panel ->
-    val learnMore = panel.flatten().filterIsInstance<BrowserLink>().first()
-    assertThat(learnMore.text).isEqualTo("Learn more")
-    assertThat(learnMore.url).isEqualTo("https://d.android.com/r/studio-ui/sign-in/help")
+  fun testNotLoggedIn() {
+    val testBody = { panel: GoogleLoginUsersPanel ->
+      val learnMore = panel.flatten().filterIsInstance<BrowserLink>().first()
+      assertThat(learnMore.text).isEqualTo("Learn more")
+      assertThat(learnMore.url).isEqualTo("https://d.android.com/r/studio-ui/sign-in/help")
 
-    val settingsButton =
-      panel.flatten().find { (it as? JButton)?.text == "Manage Accounts" } as JButton
+      val settingsButton =
+        panel.flatten().find { (it as? JButton)?.text == "Manage Accounts" } as JButton
 
-    { settingsButton.doClick() }
+      { settingsButton.doClick() }
+    }
+
+    if (combinedLoginFlagOnOff) validateCombinedLoginUiOpenedTest(testBody)
+    else validateSettingsOpenedTest(testBody)
   }
 
   @Test

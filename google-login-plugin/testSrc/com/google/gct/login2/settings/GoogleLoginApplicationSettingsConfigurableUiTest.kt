@@ -26,6 +26,7 @@ import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.FakeLoginFeature
+import com.google.gct.login2.GoogleLoginBundle.Companion.message
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
@@ -55,8 +56,17 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
-class GoogleLoginApplicationSettingsConfigurableUiTest {
+@RunWith(Parameterized::class)
+class GoogleLoginApplicationSettingsConfigurableUiTest(
+  private val combinedLoginFlagOnOff: Boolean
+) {
+  companion object {
+    @JvmStatic @Parameterized.Parameters(name = "{0}") fun data() = listOf(true, false)
+  }
+
   private val loginFeatureRule = LoginFeatureRule()
   private val disposableRule = DisposableRule()
   private val loginUsersRule = LoginUsersRule()
@@ -64,6 +74,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
   @get:Rule
   val chain =
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
+      .around(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
       .around(EdtRule())
       .around(ApplicationRule())
       .around(HeadlessDialogRule())
@@ -84,8 +95,8 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
     assertThat(panel.reasonText)
       .isEqualTo(
         "No Google accounts added " +
-          "Add a Google account to start using features like Gemini, Firebase Direct " +
-          "Access, and App Quality Insights with Crashlytics."
+          "Add a Google account to start using features like Gemini, Device " +
+          "Streaming, and App Quality Insights with Crashlytics."
       )
   }
 
@@ -171,10 +182,26 @@ class GoogleLoginApplicationSettingsConfigurableUiTest {
         .createUserListPanel()
     executeInModalDialog(panel) {
       val addButton = ToolbarDecorator.findAddButton(panel)!!
-      addButton.actionPerformed(
-        TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
-      )
-      waitForCondition(1.seconds) { loginUsersRule.loginService.activeUserFlow.value != null }
+
+      val clickAddAction = {
+        addButton.actionPerformed(
+          TestActionEvent.createTestEvent(DataManager.getInstance().getDataContext(panel))
+        )
+      }
+
+      if (combinedLoginFlagOnOff) {
+        createModalDialogAndInteractWithIt(dialogTrigger = clickAddAction) { dialogWrapper ->
+          assertThat(dialogWrapper.title).isEqualTo(message("google.sign.in.wizard.title"))
+          dialogWrapper.rootPane
+            .flatten()
+            .filterIsInstance<JButton>()
+            .single { it.text == "Cancel" }
+            .doClick()
+        }
+      } else {
+        clickAddAction()
+        waitForCondition(1.seconds) { loginUsersRule.loginService.activeUserFlow.value != null }
+      }
     }
   }
 

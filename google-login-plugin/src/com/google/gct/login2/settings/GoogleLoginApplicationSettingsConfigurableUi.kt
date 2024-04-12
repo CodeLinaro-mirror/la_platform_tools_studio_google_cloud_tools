@@ -23,12 +23,14 @@ import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.adtui.ui.DynamicRendererList
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
+import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.PreferredUser
 import com.google.gct.login2.ui.GoogleLoginUI
 import com.google.gct.login2.ui.UsersListCellRenderer
+import com.google.gct.login2.ui.onboarding.GoogleSignInWizard
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.openapi.Disposable
@@ -102,15 +104,14 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         LabelData(
           TextChunk("No Google accounts added"),
           NewLineChunk,
-          TextChunk(
-            "Add a Google account to start using features like Gemini, Firebase Direct"
-          ),
+          TextChunk("Add a Google account to start using features like Gemini, Device"),
           NewLineChunk,
-          TextChunk("Access, and App Quality Insights with Crashlytics."),
+          TextChunk("Streaming, and App Quality Insights with Crashlytics."),
         ),
         actionData =
           ActionData("Add an account...") {
-            service.logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
+            if (StudioFlags.ENABLE_COMBINED_LOGIN_UI.get()) GoogleSignInWizard().show()
+            else service.logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
           },
       )
     component.add(mainComponent, "main")
@@ -156,12 +157,16 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableRemoveAction()
           setAddActionName("Add new account")
           setAddAction {
-            service.logInAsync(
-              features = emptySet(),
-              preferredUser = PreferredUser.None,
-              loginCompletedCallback = null,
-              parentComponent = list,
-            )
+            if (StudioFlags.ENABLE_COMBINED_LOGIN_UI.get()) {
+              GoogleSignInWizard().show()
+            } else {
+              service.logInAsync(
+                features = emptySet(),
+                preferredUser = PreferredUser.None,
+                loginCompletedCallback = null,
+                parentComponent = list,
+              )
+            }
           }
           addExtraActions(SwitchUserAction, LogoutAction)
         }
