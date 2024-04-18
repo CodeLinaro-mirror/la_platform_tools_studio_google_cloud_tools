@@ -15,22 +15,36 @@
  */
 package com.google.gct.login2
 
+import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.AuthorizationCodeHolder
+import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.login2.common.UiFacade
+import com.intellij.openapi.diagnostic.thisLogger
+import java.io.IOException
 
 class FakeUiFacade : UiFacade {
-  private val authorizationCodeHolder = AuthorizationCodeHolder("code", "url", "code_verifier")
-
-  override fun obtainAuthorizationCode(
-    scopes: MutableCollection<String>,
+  override fun interactWithBrowser(
+    scopes: Collection<String>,
     preferredUser: String?,
-  ): AuthorizationCodeHolder {
-    return authorizationCodeHolder
+    featureHandlers: List<LoginCallbackHandler>,
+    authorizationCodeCallback: (AuthorizationCodeHolder) -> Credential?,
+  ): Boolean {
+    try {
+      authorizationCodeCallback(AuthorizationCodeHolder("code", "url", "code_verifier"))
+    } catch (e: IOException) {
+      showErrorDialog(
+        "Error while signing in",
+        "An error occurred while trying to sign in: " + e.message,
+      )
+      thisLogger().warn("Could not sign in", e)
+      return false
+    }
+    return true
   }
 
-  override fun showErrorDialog(title: String?, message: String?) = Unit
+  override fun showErrorDialog(title: String, message: String) = Unit
 
-  override fun askYesOrNo(title: String?, message: String?) = true
+  override fun askYesOrNo(title: String, message: String) = true
 
   override fun stop() = Unit
 }

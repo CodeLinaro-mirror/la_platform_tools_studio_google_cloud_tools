@@ -739,9 +739,11 @@ class GoogleLoginServiceTest {
     }
 
     verify(spyUiFacade)
-      .obtainAuthorizationCode(
+      .interactWithBrowser(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null),
+        eq(listOf()),
+        any(),
       )
 
     waitForCondition(5.seconds) { loginService.activeUserFlow.value?.email == TEST_EMAIL }
@@ -752,9 +754,11 @@ class GoogleLoginServiceTest {
     }
 
     verify(spyUiFacade)
-      .obtainAuthorizationCode(
+      .interactWithBrowser(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL),
+        eq(listOf()),
+        any(),
       )
 
     // check no login hint
@@ -764,9 +768,11 @@ class GoogleLoginServiceTest {
     }
 
     verify(spyUiFacade)
-      .obtainAuthorizationCode(
+      .interactWithBrowser(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(null),
+        eq(listOf()),
+        any(),
       )
 
     // check login hint
@@ -775,9 +781,11 @@ class GoogleLoginServiceTest {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
     }
     verify(spyUiFacade)
-      .obtainAuthorizationCode(
+      .interactWithBrowser(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq(TEST_EMAIL),
+        eq(listOf()),
+        any(),
       )
 
     // check login hint
@@ -790,9 +798,11 @@ class GoogleLoginServiceTest {
     }
 
     verify(spyUiFacade)
-      .obtainAuthorizationCode(
+      .interactWithBrowser(
         eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
         eq("user2@gmail.com"),
+        eq(listOf()),
+        any(),
       )
   }
 
