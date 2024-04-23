@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2.ui.onboarding
 
+import com.android.tools.idea.wizard.model.ModelWizard
 import com.android.tools.idea.wizard.model.ModelWizardStep
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
@@ -39,13 +40,15 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
   override fun onProceeding() {
     dialogPanel.apply()
 
-    runBlocking {
+    val loggedIn = runBlocking {
       GoogleLoginService.instance.logIn(
         features = model.requiredIntegrations,
         preferredUser = PreferredUser.None,
         parentComponent = dialogPanel,
       )
     }
+
+    if (!loggedIn) throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)
   }
 
   private fun Panel.featureListPanel() {

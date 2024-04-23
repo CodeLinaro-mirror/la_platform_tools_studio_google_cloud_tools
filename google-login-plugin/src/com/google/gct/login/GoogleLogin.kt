@@ -66,9 +66,9 @@ interface GoogleLogin {
    * API services. It should say something like "Importing a project from Google Project Hosting
    * requires signing in."
    *
-   * Returns once the login process completes.
+   * Returns result once the login process completes.
    */
-  suspend fun logIn(message: String? = null)
+  suspend fun logIn(message: String? = null): Boolean
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logIn(message: String? = null, loginCompletedCallback: IGoogleLoginCompletedCallback? = null)
@@ -180,7 +180,7 @@ constructor(
   }
 
   override suspend fun logIn(message: String?) =
-    suspendCancellableCoroutine<Unit> { cont ->
+    suspendCancellableCoroutine<Boolean> { cont ->
       val lastActiveUser = users.activeUser
       users.removeActiveUser()
       val state =
@@ -232,12 +232,12 @@ constructor(
               scope.launch(Dispatchers.IO) {
                 users.addUser(state.createCredentialedUser())
                 service<LoginState>().updateStatus(LoginStatus.LoggedIn(state.email))
-                cont.resume(Unit)
+                cont.resume(true)
               }
             } else {
               // Login failed (or aborted), so restore the last active user, if any
               restoreLastActiveUser()
-              cont.resume(Unit)
+              cont.resume(false)
             }
           }
 

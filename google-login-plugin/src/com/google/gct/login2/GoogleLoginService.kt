@@ -77,13 +77,13 @@ interface GoogleLoginService {
    * notify the user. If the login process succeeds, the user's account credentials are updated in
    * the [CredentialedUsersManager].
    *
-   * Returns once the login process completes.
+   * Returns result once the login process completes.
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     parentComponent: JComponent? = null,
-  )
+  ): Boolean
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
@@ -282,12 +282,12 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>,
     preferredUser: PreferredUser,
     parentComponent: JComponent?,
-  ) {
+  ): Boolean {
     if (useOldVersion) {
-      GoogleLogin.instance.logIn()
-      return
+      return GoogleLogin.instance.logIn()
     }
-    suspendCancellableCoroutine { cont ->
+
+    return suspendCancellableCoroutine<Boolean> { cont ->
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
 
@@ -328,10 +328,10 @@ internal class GoogleLoginServiceImpl(
 
               maybeSetActiveUser()
 
-              cont.resume(Unit)
+              cont.resume(true)
             } else {
               trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
-              cont.resume(Unit)
+              cont.resume(false)
             }
           }
 
