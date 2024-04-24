@@ -258,7 +258,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
       add(
         panel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
           add(
-            JButton("Manage Accounts").apply {
+            JButton("Log In").apply {
               isOpaque = false
               putClientProperty(DEFAULT_STYLE_KEY, true)
               addActionListener {

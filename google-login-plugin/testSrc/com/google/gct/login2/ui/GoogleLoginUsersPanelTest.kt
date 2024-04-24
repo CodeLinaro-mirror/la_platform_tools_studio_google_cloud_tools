@@ -132,8 +132,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
       assertThat(learnMore.text).isEqualTo("Learn more")
       assertThat(learnMore.url).isEqualTo("https://d.android.com/r/studio-ui/sign-in/help")
 
-      val settingsButton =
-        panel.flatten().find { (it as? JButton)?.text == "Manage Accounts" } as JButton
+      val settingsButton = panel.flatten().find { (it as? JButton)?.text == "Log In" } as JButton
 
       { settingsButton.doClick() }
     }
