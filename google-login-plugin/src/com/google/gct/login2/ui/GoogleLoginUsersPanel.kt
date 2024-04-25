@@ -17,9 +17,11 @@ package com.google.gct.login2.ui
 
 import com.android.tools.adtui.common.AdtUiUtils.DEFAULT_FONT
 import com.android.tools.adtui.common.ColoredIconGenerator
+import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
+import com.google.gct.login2.ui.onboarding.GoogleSignInWizard
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI.DEFAULT_STYLE_KEY
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ShowSettingsUtil
@@ -261,8 +263,12 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
               putClientProperty(DEFAULT_STYLE_KEY, true)
               addActionListener {
                 closePopup()
-                ShowSettingsUtil.getInstance()
-                  .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
+                if (StudioFlags.ENABLE_COMBINED_LOGIN_UI.get()) {
+                  GoogleSignInWizard().show()
+                } else {
+                  ShowSettingsUtil.getInstance()
+                    .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
+                }
               }
             }
           )

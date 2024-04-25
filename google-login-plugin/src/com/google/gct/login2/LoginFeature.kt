@@ -18,6 +18,7 @@ package com.google.gct.login2
 import com.google.api.client.auth.oauth2.Credential
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
+import javax.swing.Icon
 import javax.swing.JComponent
 
 /**
@@ -45,6 +46,7 @@ interface LoginFeature {
   val infoUrlDisplayText: String?
   val settingsAction: AnAction?
   val oAuthScopes: Collection<String>
+  val onboardingWizardEntry: OnboardingWizardEntry?
   val isInternal: Boolean
     get() = false
 
@@ -63,6 +65,13 @@ interface LoginFeature {
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,
     )
+
+  /** Data provided for onboarding users via the [GoogleSignInWizard]. */
+  interface OnboardingWizardEntry {
+    val icon: Icon
+    val name: String
+    val description: String
+  }
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
@@ -83,6 +92,9 @@ class UserInfoEnforcedFeature : LoginFeature {
 
   override val oAuthScopes: Collection<String>
     get() = setOf("https://www.googleapis.com/auth/userinfo.email")
+
+  override val onboardingWizardEntry: LoginFeature.OnboardingWizardEntry
+    get() = throw IllegalStateException("Shouldn't reach this since it's an internal feature.")
 
   override val isInternal = true
 
