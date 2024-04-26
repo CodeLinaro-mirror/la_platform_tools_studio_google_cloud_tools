@@ -47,20 +47,20 @@ class GoogleSignInWizardTest {
       assertThat(dialogWrapper.title).isEqualTo("Android Studio Sign-in Wizard")
 
       with(dialogWrapper.contentPanel.flatten()) {
-        val labels = filterIsInstance<JLabel>().mapNotNull { it.text }
-        assertThat(labels).containsExactly("Sign In", "Choose cloud services")
+        val titles =
+          filterIsInstance<JLabel>().mapNotNull { it.text }.map { extractTextFromHtml(it) }
+        assertThat(titles)
+          .containsExactly("Sign In", "Choose cloud services", "test_feature_1", "test_feature_2")
 
-        val features =
+        val descriptions =
           filterIsInstance<JEditorPane>().mapNotNull {
             val html = it.text
             extractTextFromHtml(html) ?: extractDivFromHtml(html) ?: extractIconTextFromHtml(html)
           }
-        assertThat(features)
+        assertThat(descriptions)
           .containsExactly(
             "Please choose the services and features you'd like to enable when you sign into Android Studio with your Google account.",
-            "test_feature_1",
             "description of test_feature_1",
-            "test_feature_2",
             "description of test_feature_2",
           )
       }

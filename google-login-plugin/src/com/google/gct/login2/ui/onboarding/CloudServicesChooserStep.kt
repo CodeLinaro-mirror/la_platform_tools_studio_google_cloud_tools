@@ -26,7 +26,10 @@ import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.panel
+import com.intellij.ui.dsl.builder.selected
 import com.intellij.util.ui.JBUI
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import javax.swing.JComponent
 import kotlinx.coroutines.runBlocking
 
@@ -68,21 +71,35 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
           model.requiredIntegrations.add(feature)
 
           row {
-            checkBox("")
-              .bindSelected(
-                { model.requiredIntegrations.contains(feature) },
-                { isSelected ->
-                  if (isSelected) {
-                    model.requiredIntegrations.add(feature)
-                  } else {
-                    model.requiredIntegrations.remove(feature)
-                  }
-                },
-              )
-              .gap(RightGap.SMALL)
+            val checkBox =
+              checkBox("")
+                .bindSelected(
+                  { model.requiredIntegrations.contains(feature) },
+                  { isSelected ->
+                    if (isSelected) {
+                      model.requiredIntegrations.add(feature)
+                    } else {
+                      model.requiredIntegrations.remove(feature)
+                    }
+                  },
+                )
+                .gap(RightGap.SMALL)
 
-            icon(onboardingWizardEntry.icon).gap(RightGap.SMALL)
-            text(onboardingWizardEntry.name)
+            val onMouseClicked =
+              object : MouseAdapter() {
+                override fun mouseClicked(e: MouseEvent?) {
+                  toggleCheckBox()
+                }
+
+                private fun toggleCheckBox() = checkBox.selected(!checkBox.component.isSelected)
+              }
+
+            icon(onboardingWizardEntry.icon)
+              .applyToComponent { addMouseListener(onMouseClicked) }
+              .gap(RightGap.SMALL)
+            label("<html>${onboardingWizardEntry.name}</html>").applyToComponent {
+              addMouseListener(onMouseClicked)
+            }
           }
 
           indent {
