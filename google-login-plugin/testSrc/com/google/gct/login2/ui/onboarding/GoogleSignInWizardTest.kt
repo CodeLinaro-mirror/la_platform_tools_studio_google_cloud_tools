@@ -16,7 +16,6 @@ import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.ui.components.JBCheckBox
 import icons.StudioIcons
-import javax.swing.Icon
 import javax.swing.JButton
 import javax.swing.JEditorPane
 import javax.swing.JLabel
@@ -120,30 +119,20 @@ class GoogleSignInWizardTest {
   private fun LoginFeatureRule.prepareFeatures() {
     FEATURE1.apply {
       onboardingWizardEntry =
-        object : LoginFeature.OnboardingWizardEntry {
-          override val icon: Icon
-            get() = StudioIcons.Common.ANDROID_HEAD
-
-          override val name: String
-            get() = this@apply.featureName
-
-          override val description: String
-            get() = "description of ${this@apply.featureName}"
-        }
+        LoginFeature.OnboardingWizardEntry(
+          icon = StudioIcons.Common.ANDROID_HEAD,
+          name = featureName,
+          description = "description of $featureName",
+        )
     }
 
     FEATURE2.apply {
       onboardingWizardEntry =
-        object : LoginFeature.OnboardingWizardEntry {
-          override val icon: Icon
-            get() = StudioIcons.Common.ANDROID_HEAD
-
-          override val name: String
-            get() = this@apply.featureName
-
-          override val description: String
-            get() = "description of ${this@apply.featureName}"
-        }
+        LoginFeature.OnboardingWizardEntry(
+          icon = StudioIcons.Common.ANDROID_HEAD,
+          name = featureName,
+          description = "description of $featureName",
+        )
     }
 
     // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.

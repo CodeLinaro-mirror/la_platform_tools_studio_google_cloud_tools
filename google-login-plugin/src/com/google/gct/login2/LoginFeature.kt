@@ -67,11 +67,7 @@ interface LoginFeature {
     )
 
   /** Data provided for onboarding users via the [GoogleSignInWizard]. */
-  interface OnboardingWizardEntry {
-    val icon: Icon
-    val name: String
-    val description: String
-  }
+  data class OnboardingWizardEntry(val icon: Icon, val name: String, val description: String)
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
