@@ -33,9 +33,9 @@ import com.intellij.ide.ui.search.SearchUtil
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.options.ex.ConfigurableExtensionPointUtil
-import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.EdtRule
+import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.testFramework.replaceService
 import com.intellij.ui.components.ActionLink
@@ -70,6 +70,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
+  private val projectRule = ProjectRule()
   private val disposableRule = DisposableRule()
   private val loginUsersRule = LoginUsersRule()
   private val loginFeatureRule = LoginFeatureRule()
@@ -79,7 +80,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
     RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
       .around(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
       .around(disposableRule)
-      .around(ApplicationRule())
+      .around(projectRule)
       .around(EdtRule())
       .around(loginFeatureRule)
       .around(loginUsersRule)!!
@@ -90,7 +91,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
       .replaceService(ShowSettingsUtil::class.java, settingsUtil, disposableRule.disposable)
 
     var closeInvoked = false
-    val panel = GoogleLoginUsersPanel { closeInvoked = true }
+    val panel = GoogleLoginUsersPanel(projectRule.project) { closeInvoked = true }
 
     val invokeAction = testBody(panel)
 
@@ -99,7 +100,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
     assertThat(closeInvoked).isTrue()
 
     // validate that we're trying to show the correct configurable
-    Mockito.verify(settingsUtil).showSettingsDialog(null, "Google Accounts")
+    Mockito.verify(settingsUtil).showSettingsDialog(projectRule.project, "Google Accounts")
 
     // validate that the accounts configurable actually exists
     val groups = ConfigurableExtensionPointUtil.getConfigurableGroup(null, true)
@@ -109,7 +110,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
   private fun validateCombinedLoginUiOpenedTest(testBody: (GoogleLoginUsersPanel) -> (() -> Unit)) {
     enableHeadlessDialogs(disposableRule.disposable)
     var closeInvoked = false
-    val panel = GoogleLoginUsersPanel { closeInvoked = true }
+    val panel = GoogleLoginUsersPanel(projectRule.project) { closeInvoked = true }
 
     val invokeAction = testBody(panel)
 
@@ -164,7 +165,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
   fun testSignOut() {
     loginUsersRule.setActiveUser("foo@example.com")
     loginUsersRule.setActiveUser("bar@example.com")
-    val panel = GoogleLoginUsersPanel {}
+    val panel = GoogleLoginUsersPanel(projectRule.project) {}
     val link = panel.flatten().find { (it as? JLabel)?.text == "Sign Out All" } as JLabel
     link.parent.mouseListeners.forEach { it.mouseClicked(mock()) }
     UIUtil.dispatchAllInvocationEvents()
@@ -182,7 +183,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
     )
     loginUsersRule.setActiveUser("mainUser@example.com")
 
-    val panel = GoogleLoginUsersPanel {}
+    val panel = GoogleLoginUsersPanel(projectRule.project) {}
     val list = panel.flatten().filterIsInstance<JBList<*>>().first()
     val foo = loginUsersRule.getUser("foo@example.com")
     assertThat((list.model as DefaultListModel<*>).elements().toList())
@@ -223,7 +224,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
       picture = createUserImage(),
       features = listOf(loginFeatureRule.FEATURE2),
     )
-    val panel = GoogleLoginUsersPanel {}
+    val panel = GoogleLoginUsersPanel(projectRule.project) {}
 
     val panelContents = panel.flatten()
     val activeUserPanelContents = panelContents.single { it.name == "ActiveUserPanel" }.flatten()
@@ -245,7 +246,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
       .isTrue()
 
     loginUsersRule.setActiveUser("u2@example.com", features = listOf())
-    val panel2 = GoogleLoginUsersPanel {}
+    val panel2 = GoogleLoginUsersPanel(projectRule.project) {}
 
     val panel2Contents = panel2.flatten()
     val activeUserPanel2Contents = panel2Contents.single { it.name == "ActiveUserPanel" }.flatten()

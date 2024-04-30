@@ -47,6 +47,9 @@ interface LoginFeature {
   val settingsAction: AnAction?
   val oAuthScopes: Collection<String>
   val onboardingWizardEntry: OnboardingWizardEntry?
+  val onLoginCompleted: LoginLogoutCompletedCallback?
+    get() = null
+
   val isInternal: Boolean
     get() = false
 

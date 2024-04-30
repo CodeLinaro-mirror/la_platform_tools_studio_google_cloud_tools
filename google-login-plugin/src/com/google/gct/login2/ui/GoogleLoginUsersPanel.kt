@@ -25,6 +25,7 @@ import com.google.gct.login2.ui.onboarding.GoogleSignInWizard
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI.DEFAULT_STYLE_KEY
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ShowSettingsUtil
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.ui.NewUI
 import com.intellij.ui.RelativeFont
@@ -63,7 +64,8 @@ import javax.swing.SwingConstants
  * The Google Login Panel that displays the currently logged-in users and buttons to add a new user
  * and sign out a logged-in user.
  */
-class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
+class GoogleLoginUsersPanel(private val project: Project?, private val closePopup: () -> Unit) :
+  JPanel() {
   private fun panel(layout: LayoutManager) =
     JPanel(layout).apply {
       isOpaque = true
@@ -167,7 +169,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
             override fun mouseClicked(e: MouseEvent) {
               closePopup()
               ShowSettingsUtil.getInstance()
-                .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
+                .showSettingsDialog(project, GOOGLE_LOGIN_CONFIGURABLE_NAME)
             }
 
             override fun mouseEntered(e: MouseEvent?) {
@@ -209,7 +211,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
             ActionLink("Enable integrations...") {
                 closePopup()
                 ShowSettingsUtil.getInstance()
-                  .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
+                  .showSettingsDialog(project, GOOGLE_LOGIN_CONFIGURABLE_NAME)
               }
               .apply { border = JBUI.Borders.emptyLeft(19) }
           )
@@ -267,7 +269,7 @@ class GoogleLoginUsersPanel(private val closePopup: () -> Unit) : JPanel() {
                   GoogleSignInWizard().show()
                 } else {
                   ShowSettingsUtil.getInstance()
-                    .showSettingsDialog(null, GOOGLE_LOGIN_CONFIGURABLE_NAME)
+                    .showSettingsDialog(project, GOOGLE_LOGIN_CONFIGURABLE_NAME)
                 }
               }
             }

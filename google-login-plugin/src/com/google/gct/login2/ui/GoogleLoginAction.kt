@@ -45,7 +45,7 @@ class GoogleLoginAction : AnAction(), RightAlignedToolbarAction {
   override fun actionPerformed(event: AnActionEvent) {
     lateinit var popup: JBPopup
     val closePopup = { popup.closeOk(null) }
-    val usersPanel = GoogleLoginUsersPanel(closePopup)
+    val usersPanel = GoogleLoginUsersPanel(event.project, closePopup)
     val popupBuilder = JBPopupFactory.getInstance().createComponentPopupBuilder(usersPanel, null)
     popup = popupBuilder.setCancelOnWindowDeactivation(true).createPopup()
     val inputEvent = event.inputEvent

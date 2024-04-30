@@ -250,7 +250,9 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
       JButton().apply {
         addActionListener {
           feature.logInAsync(
-            selectedUserFlow.value?.email?.let { PreferredUser.User(it) } ?: PreferredUser.None,
+            preferredUser =
+              selectedUserFlow.value?.email?.let { PreferredUser.User(it) } ?: PreferredUser.None,
+            loginCompletedCallback = feature.onLoginCompleted,
             parentComponent = this@apply,
           )
         }

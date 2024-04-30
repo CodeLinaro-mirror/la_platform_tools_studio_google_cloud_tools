@@ -49,6 +49,7 @@ import com.intellij.util.application
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -189,6 +190,33 @@ class GoogleLoginServiceTest {
     assertThat(logoutUsage.size).isEqualTo(1)
     val logoutStudioEvent = logoutUsage[0].studioEvent
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+  }
+
+  @Test
+  fun `can have custom task performed on login completed, log in synchronously`() {
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
+
+    val loginService = initGoogleLoginService()
+    runBlocking {
+      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), loginCompletedCallback = task)
+    }
+    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
+  }
+
+  @Test
+  fun `can have custom task performed on login completed, log in asynchronously`() {
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
+
+    val loginService = initGoogleLoginService()
+    loginService.logInAsync(
+      features = setOf(loginFeatureRule.FEATURE1),
+      loginCompletedCallback = task,
+    )
+    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
+    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
   }
 
   @Test
@@ -948,7 +976,7 @@ class GoogleLoginServiceTestWithOldVersion {
     newService.setActiveUser("foo")
     verify(oldLoginService).setActiveUser("foo")
 
-    val callback = LoginLogoutCompletedCallback {}
+    val callback = LoginLogoutCompletedCallback.EMPTY
     newService.logInAsync(
       setOf(loginFeatureRule.FEATURE1),
       PreferredUser.ActiveUser,

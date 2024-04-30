@@ -19,6 +19,7 @@ import com.android.tools.idea.wizard.model.ModelWizard
 import com.android.tools.idea.wizard.model.ModelWizardStep
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
+import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.JBColor
@@ -47,6 +48,10 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
       GoogleLoginService.instance.logIn(
         features = model.requiredIntegrations,
         preferredUser = PreferredUser.None,
+        loginCompletedCallback =
+          model.requiredIntegrations
+            .map { it.onLoginCompleted }
+            .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
         parentComponent = dialogPanel,
       )
     }
