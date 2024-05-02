@@ -13,14 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login2;
+package com.google.gct.login2
 
-/**
- * Callback for when a login or a logout is completed.
- */
-public interface LoginLogoutCompletedCallback {
-  /**
-   * Called when log in is complete.
-   */
-  void onCompleted();
+/** Callback for when a login or a logout is completed. */
+fun interface LoginLogoutCompletedCallback {
+  /** Called when log in is complete. */
+  fun onCompleted()
+
+  operator fun plus(other: LoginLogoutCompletedCallback?): LoginLogoutCompletedCallback {
+    return LoginLogoutCompletedCallback {
+      onCompleted()
+      other?.onCompleted()
+    }
+  }
+
+  companion object {
+    val EMPTY = LoginLogoutCompletedCallback {}
+  }
 }

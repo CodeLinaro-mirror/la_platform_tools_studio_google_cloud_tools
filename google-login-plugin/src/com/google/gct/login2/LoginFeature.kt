@@ -47,6 +47,9 @@ interface LoginFeature {
   val settingsAction: AnAction?
   val oAuthScopes: Collection<String>
   val onboardingWizardEntry: OnboardingWizardEntry?
+  val onLoginCompleted: LoginLogoutCompletedCallback?
+    get() = null
+
   val isInternal: Boolean
     get() = false
 
@@ -67,11 +70,7 @@ interface LoginFeature {
     )
 
   /** Data provided for onboarding users via the [GoogleSignInWizard]. */
-  interface OnboardingWizardEntry {
-    val icon: Icon
-    val name: String
-    val description: String
-  }
+  data class OnboardingWizardEntry(val icon: Icon, val name: String, val description: String)
 }
 
 class UserInfoEnforcedFeature : LoginFeature {

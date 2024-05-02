@@ -16,7 +16,6 @@ import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.ui.components.JBCheckBox
 import icons.StudioIcons
-import javax.swing.Icon
 import javax.swing.JButton
 import javax.swing.JEditorPane
 import javax.swing.JLabel
@@ -48,20 +47,20 @@ class GoogleSignInWizardTest {
       assertThat(dialogWrapper.title).isEqualTo("Android Studio Sign-in Wizard")
 
       with(dialogWrapper.contentPanel.flatten()) {
-        val labels = filterIsInstance<JLabel>().mapNotNull { it.text }
-        assertThat(labels).containsExactly("Sign In", "Choose cloud services")
+        val titles =
+          filterIsInstance<JLabel>().mapNotNull { it.text }.map { extractTextFromHtml(it) }
+        assertThat(titles)
+          .containsExactly("Sign In", "Choose cloud services", "test_feature_1", "test_feature_2")
 
-        val features =
+        val descriptions =
           filterIsInstance<JEditorPane>().mapNotNull {
             val html = it.text
             extractTextFromHtml(html) ?: extractDivFromHtml(html) ?: extractIconTextFromHtml(html)
           }
-        assertThat(features)
+        assertThat(descriptions)
           .containsExactly(
             "Please choose the services and features you'd like to enable when you sign into Android Studio with your Google account.",
-            "test_feature_1",
             "description of test_feature_1",
-            "test_feature_2",
             "description of test_feature_2",
           )
       }
@@ -120,30 +119,20 @@ class GoogleSignInWizardTest {
   private fun LoginFeatureRule.prepareFeatures() {
     FEATURE1.apply {
       onboardingWizardEntry =
-        object : LoginFeature.OnboardingWizardEntry {
-          override val icon: Icon
-            get() = StudioIcons.Common.ANDROID_HEAD
-
-          override val name: String
-            get() = this@apply.featureName
-
-          override val description: String
-            get() = "description of ${this@apply.featureName}"
-        }
+        LoginFeature.OnboardingWizardEntry(
+          icon = StudioIcons.Common.ANDROID_HEAD,
+          name = featureName,
+          description = "description of $featureName",
+        )
     }
 
     FEATURE2.apply {
       onboardingWizardEntry =
-        object : LoginFeature.OnboardingWizardEntry {
-          override val icon: Icon
-            get() = StudioIcons.Common.ANDROID_HEAD
-
-          override val name: String
-            get() = this@apply.featureName
-
-          override val description: String
-            get() = "description of ${this@apply.featureName}"
-        }
+        LoginFeature.OnboardingWizardEntry(
+          icon = StudioIcons.Common.ANDROID_HEAD,
+          name = featureName,
+          description = "description of $featureName",
+        )
     }
 
     // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.

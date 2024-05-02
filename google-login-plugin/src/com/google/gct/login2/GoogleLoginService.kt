@@ -82,6 +82,7 @@ interface GoogleLoginService {
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
   ): Boolean
 
@@ -238,9 +239,7 @@ internal class GoogleLoginServiceImpl(
   ) {
     if (useOldVersion) GoogleLogin.instance.logIn(null) { loginCompletedCallback?.onCompleted() }
     else {
-      scope
-        .launch { logIn(features, preferredUser, parentComponent) }
-        .invokeOnCompletion { loginCompletedCallback?.onCompleted() }
+      scope.launch { logIn(features, preferredUser, loginCompletedCallback, parentComponent) }
     }
   }
 
@@ -281,6 +280,7 @@ internal class GoogleLoginServiceImpl(
   override suspend fun logIn(
     features: Set<LoginFeature>,
     preferredUser: PreferredUser,
+    loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ): Boolean {
     if (useOldVersion) {
@@ -327,6 +327,7 @@ internal class GoogleLoginServiceImpl(
               userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
 
               maybeSetActiveUser()
+              loginCompletedCallback?.onCompleted()
 
               cont.resume(true)
             } else {
