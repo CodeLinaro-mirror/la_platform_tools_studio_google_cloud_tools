@@ -20,6 +20,7 @@ import com.google.api.client.util.Throwables
 import com.google.common.annotations.VisibleForTesting
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.intellij.ide.BrowserUtil
+import com.intellij.openapi.diagnostic.Logger
 import java.io.IOException
 import java.net.Socket
 import java.util.concurrent.locks.Condition
@@ -32,6 +33,7 @@ import org.mortbay.jetty.Server
 import org.mortbay.jetty.handler.AbstractHandler
 
 private const val REQUEST_CANCELLED_STRING = "Request cancelled."
+private val log = Logger.getInstance(CancellableRedirectServer::class.java)
 
 /** A server class to open a page in the browser and process its callbacks with its handlers. */
 class CancellableRedirectServer(
@@ -69,7 +71,10 @@ class CancellableRedirectServer(
           val firstHandler = handlers[0]
           it.addHandler(CallbackHandler(handlers.listIterator()))
           it.start()
-          firstHandler.getUrl("localhost", port, -1, null)?.let { BrowserUtil.browse(it) }
+
+          val url = firstHandler.getUrl("localhost", port, -1, null) ?: error("Url is null.")
+          BrowserUtil.browse(url)
+          log.info("Opened url is $url.")
         }
   }
 
@@ -78,6 +83,7 @@ class CancellableRedirectServer(
     lock.lock()
     try {
       while (!success && error == null) {
+        log.info("Listening on port $port: wait until all handlers are processed or error occurs.")
         callbackHandled.awaitUninterruptibly()
       }
       if (error != null) {
@@ -152,10 +158,9 @@ class CancellableRedirectServer(
                 nextRedirectUrl = currentHandler?.getUrl("localhost", port, authUser, credential)
               }
 
-              (nextRedirectUrl ?: authSuccessLandingPage)?.let {
-                response.sendRedirect(it)
-                response.flushBuffer()
-              }
+              (nextRedirectUrl ?: authSuccessLandingPage)?.let { response.sendRedirect(it) }
+
+              response.flushBuffer()
 
               // Mark the end of process when all handlers are applied.
               if (nextRedirectUrl == null) {

@@ -345,6 +345,7 @@ internal class GoogleLoginServiceImpl(
               maybeSetActiveUser()
               loginCompletedCallback?.onCompleted()
 
+              thisLogger().info("Login succeeded.")
               cont.resume(true)
             } else {
               trackEvent(
@@ -352,6 +353,8 @@ internal class GoogleLoginServiceImpl(
                 loginType,
                 buildLoginFeatures(features),
               )
+
+              thisLogger().info("Login cancelled or failed.")
               cont.resume(false)
             }
           }

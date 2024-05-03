@@ -21,15 +21,12 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.components.service
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.wm.IdeFrame
 import com.intellij.ui.NewUI
 import com.intellij.ui.RoundedIcon
-import com.intellij.ui.awt.RelativePoint
 import com.intellij.ui.scale.JBUIScale.scale
 import com.intellij.util.ui.ImageUtil
 import com.intellij.util.ui.JBImageIcon
@@ -53,13 +50,7 @@ class GoogleLoginAction : DumbAwareAction(), RightAlignedToolbarAction {
       val source = inputEvent.source as JComponent
       popup.showUnderneathOf(source)
     } else {
-      val frame = event.dataContext.getData(IdeFrame.KEY)
-      if (frame != null) {
-        popup.show(RelativePoint.getCenterOf(frame.component))
-      } else {
-        // shouldn't happen, since we'll be disabled if the IdeFrame is null.
-        Logger.getInstance(GoogleLoginAction::class.java).warn("Failed to get login popup location")
-      }
+      popup.showInFocusCenter()
     }
   }
 
