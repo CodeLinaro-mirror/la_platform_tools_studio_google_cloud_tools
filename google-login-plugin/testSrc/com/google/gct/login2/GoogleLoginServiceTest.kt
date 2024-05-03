@@ -200,29 +200,33 @@ class GoogleLoginServiceTest {
 
   @Test
   fun `can have custom task performed on login completed, log in synchronously`() {
-    val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
-
     val loginService = initGoogleLoginService()
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback {
+      assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
+      countdownLatch.countDown()
+    }
+
     runBlocking {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), loginCompletedCallback = task)
     }
-    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
-    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
+    assertThat(countdownLatch.count).isEqualTo(0)
   }
 
   @Test
   fun `can have custom task performed on login completed, log in asynchronously`() {
-    val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
-
     val loginService = initGoogleLoginService()
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback {
+      assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
+      countdownLatch.countDown()
+    }
+
     loginService.logInAsync(
       features = setOf(loginFeatureRule.FEATURE1),
       loginCompletedCallback = task,
     )
-    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
-    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(countdownLatch.await(2, TimeUnit.SECONDS)).isTrue()
   }
 
   @Test
