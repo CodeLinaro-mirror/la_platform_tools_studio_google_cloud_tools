@@ -18,6 +18,7 @@ package com.google.gct.login2
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.common.annotations.VisibleForTesting
 import com.google.gct.login2.GoogleLoginUtils.showErrorDialog
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.LoginCallbackHandler
@@ -27,6 +28,11 @@ import com.intellij.openapi.ui.MessageDialogBuilder
 import java.io.IOException
 import javax.servlet.http.HttpServletRequest
 import javax.servlet.http.HttpServletResponse
+
+private const val AUTH_SUCCESS_LANDING_PAGE =
+  "https://developer.android.com/studio/login.html?success=true"
+private const val AUTH_FAILURE_LANDING_PAGE =
+  "https://developer.android.com/studio/login.html?success=false"
 
 /** An implementation of [UiFacade] using Swing dialogs and external browsers. */
 internal class AndroidUiFacade(private val clientId: String) : UiFacade {
@@ -45,15 +51,42 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     preferredUser: String?,
     featureHandlers: List<LoginCallbackHandler>,
     authorizationCodeCallback: (AuthorizationCodeHolder) -> Credential?,
+  ) =
+    interactWithBrowser(
+      scopes,
+      preferredUser,
+      featureHandlers,
+      AUTH_SUCCESS_LANDING_PAGE,
+      AUTH_FAILURE_LANDING_PAGE,
+      authorizationCodeCallback,
+    )
+
+  @VisibleForTesting
+  fun interactWithBrowser(
+    scopes: Collection<String>,
+    preferredUser: String?,
+    featureHandlers: List<LoginCallbackHandler>,
+    authSuccessLandingPage: String?,
+    authFailureLandingPage: String?,
+    authorizationCodeCallback: (AuthorizationCodeHolder) -> Credential?,
   ): Boolean {
     val handler =
       AuthorizationCodeLoginCallbackHandler(clientId, scopes, preferredUser) {
         authorizationCodeCallback(it).also { credential -> server?.credential = credential }
       }
     val handlers = listOf(handler) + featureHandlers
-    server = CancellableRedirectServer(handlers = handlers)
-    server?.start()
-    server?.await()
+    server = CancellableRedirectServer(-1, handlers, authSuccessLandingPage, authFailureLandingPage)
+    try {
+      server?.start()
+      server?.await()
+    } catch (e: RequestCancelledException) {
+      return false
+    } catch (e: IOException) {
+      logErrorAndDisplayDialog(e)
+      return false
+    } finally {
+      server = null
+    }
     return true
   }
 
@@ -100,15 +133,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     override fun handle(request: HttpServletRequest, response: HttpServletResponse): Boolean {
       val authorizationCodeHolder =
         AuthorizationCodeHolder(request.getParameter("code"), redirectUri, pkce.getCodeVerifier())
-      try {
-        authorizationCodeCallback(authorizationCodeHolder)
-      } catch (e: IOException) {
-        showErrorDialog(
-          "Error while signing in",
-          "An error occurred while trying to sign in: " + e.message,
-        )
-        thisLogger().warn("Could not sign in", e)
-      }
+      authorizationCodeCallback(authorizationCodeHolder)
       return true
     }
   }

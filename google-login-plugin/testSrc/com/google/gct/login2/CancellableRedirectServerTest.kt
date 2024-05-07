@@ -33,6 +33,12 @@ import java.nio.file.Path
 import javax.servlet.http.HttpServletRequest
 import javax.servlet.http.HttpServletResponse
 import kotlin.io.path.absolutePathString
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -44,23 +50,23 @@ class CancellableRedirectServerTest {
 
   class FakeBrowser : BrowserLauncher() {
     companion object {
-      var latestUrl: String? = null
+      val latestUrl = MutableStateFlow<String?>(null)
     }
 
     override fun open(url: String) {
-      latestUrl = url
+      latestUrl.value = url
     }
 
     override fun browse(file: File) {
-      latestUrl = file.absolutePath
+      latestUrl.value = file.absolutePath
     }
 
     override fun browse(file: Path) {
-      latestUrl = file.absolutePathString()
+      latestUrl.value = file.absolutePathString()
     }
 
     override fun browse(url: String, browser: WebBrowser?, project: Project?) {
-      latestUrl = url
+      latestUrl.value = url
     }
   }
 
@@ -122,11 +128,12 @@ class CancellableRedirectServerTest {
     server = CancellableRedirectServer(-1, listOf(handler, featureHandler), null, null)
     server.start()
     // Browser opened the initial redirectUrl after server started.
-    assertThat(FakeBrowser.latestUrl).isEqualTo(handler.getUrl("localhost", server.port, 0, null))
+    assertThat(FakeBrowser.latestUrl.value)
+      .isEqualTo(handler.getUrl("localhost", server.port, 0, null))
 
     // Start a login request with code and auth user.
     val httpTransport = NetHttpTransport()
-    val credentialUrl = FakeBrowser.latestUrl
+    val credentialUrl = FakeBrowser.latestUrl.value
     httpTransport
       .createRequestFactory()
       .buildGetRequest(
@@ -138,5 +145,31 @@ class CancellableRedirectServerTest {
       .execute()
 
     server.await()
+  }
+
+  @Test
+  fun throwExceptionsWhenGettingAuthCode() = runBlocking {
+    val scope = CoroutineScope(Job())
+    val uiFacade = AndroidUiFacade("testClient")
+    var error: Exception? = null
+    FakeBrowser.latestUrl.value = null
+    val job =
+      scope.launch {
+        try {
+          assertThat(uiFacade.interactWithBrowser(listOf(), null, listOf(), null, null) { null })
+            .isFalse()
+        } catch (e: Exception) {
+          error = e
+        }
+      }
+    val httpTransport = NetHttpTransport()
+    val credentialUrl = FakeBrowser.latestUrl.first { it != null }
+    val callbackUri = (GenericUrl(credentialUrl)["redirect_uri"] as ArrayList<*>)[0] as String
+    httpTransport
+      .createRequestFactory()
+      .buildGetRequest(GenericUrl(callbackUri).apply { put("error", "Request cancelled.") })
+      .execute()
+    job.join()
+    assertThat(error).isNull()
   }
 }

@@ -31,18 +31,14 @@ import org.mortbay.jetty.Request
 import org.mortbay.jetty.Server
 import org.mortbay.jetty.handler.AbstractHandler
 
-private const val AUTH_SUCCESS_LANDING_PAGE =
-  "https://developer.android.com/studio/login.html?success=true"
-private const val AUTH_FAILURE_LANDING_PAGE =
-  "https://developer.android.com/studio/login.html?success=false"
 private const val REQUEST_CANCELLED_STRING = "Request cancelled."
 
 /** A server class to open a page in the browser and process its callbacks with its handlers. */
 class CancellableRedirectServer(
   @VisibleForTesting var port: Int = -1,
   private val handlers: List<LoginCallbackHandler>,
-  private val authSuccessLandingPage: String? = AUTH_SUCCESS_LANDING_PAGE,
-  private val authFailureLandingPage: String? = AUTH_FAILURE_LANDING_PAGE,
+  private val authSuccessLandingPage: String?,
+  private val authFailureLandingPage: String?,
 ) {
   private var server: Server? = null
   private var authUser = -1
@@ -132,6 +128,8 @@ class CancellableRedirectServer(
       val activeHandler = currentHandler ?: return
 
       if (activeHandler.canHandle(target)) {
+        // Process the request and update auth user for future handlers.
+        (request as? Request)?.isHandled = true
         // Stops the process if there are errors in the request.
         error = request.getParameter("error")
         if (error != null) {
@@ -148,10 +146,7 @@ class CancellableRedirectServer(
           }
         } else {
           if (activeHandler.handle(request, response)) {
-            // Process the request and update auth user for future handlers.
-            (request as? Request)?.isHandled = true
             request.getParameter("authuser")?.toIntOrNull()?.let { authUser = it }
-
             // Find the next active handler to redirect and its redirect URL.
             var nextRedirectUrl: String? = null
             while (handlerIterator.hasNext() && nextRedirectUrl == null) {
