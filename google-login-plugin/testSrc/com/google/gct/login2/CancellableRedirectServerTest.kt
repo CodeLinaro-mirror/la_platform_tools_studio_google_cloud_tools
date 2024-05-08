@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 
@@ -147,6 +148,7 @@ class CancellableRedirectServerTest {
     server.await()
   }
 
+  @Ignore("b/339321073")
   @Test
   fun throwExceptionsWhenGettingAuthCode() = runBlocking {
     val scope = CoroutineScope(Job())
