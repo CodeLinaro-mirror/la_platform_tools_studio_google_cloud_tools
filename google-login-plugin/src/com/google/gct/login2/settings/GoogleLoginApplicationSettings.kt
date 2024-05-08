@@ -47,7 +47,11 @@ class GoogleLoginApplicationSettings(
    *
    * Note the existing associated oAuth data will be cleared up first.
    */
-  fun saveAllOAuthDataByUser(userEmail: String, oAuthDataList: List<OAuthDataStore>) {
+  fun saveAllOAuthDataByUser(
+    userEmail: String,
+    oAuthDataList: List<OAuthDataStore>,
+    isStaleKey: Boolean = false,
+  ) {
     clearStoredOAuthData(userEmail)
 
     if (oAuthDataList.isEmpty()) return
@@ -64,7 +68,7 @@ class GoogleLoginApplicationSettings(
 
     // Save secrets (refresh tokens)
     secretStore.save(
-      getRefreshTokenKey(userEmail, features),
+      getRefreshTokenKey(userEmail, features, isStaleKey),
       Feature2Token(feature2RefreshToken).serialize(),
     )
     userEmail2FeaturesStore[userEmail] = features
@@ -91,7 +95,17 @@ class GoogleLoginApplicationSettings(
   fun loadOAuthData(): Map<String, Map<LoginFeature, OAuthDataStore>> {
     return userEmail2FeaturesStore.mapValues { (user, features) ->
       val feature2Token: Feature2Token =
-        Feature2Token.deserialize(secretStore.retrieve(getRefreshTokenKey(user, features)) ?: "")
+        Feature2Token.deserialize(
+          secretStore.retrieve(getRefreshTokenKey(user))
+            ?:
+            // it's unfortunate we will need to load from the deprecated key pattern to avoid
+            // logging out users.
+            secretStore.retrieve(getRefreshTokenKey(user, features, isStaleKey = true))?.also {
+              secretStore.save(getRefreshTokenKey(user), it)
+              secretStore.clear(getRefreshTokenKey(user, features, isStaleKey = true))
+            }
+            ?: ""
+        )
 
       features
         .mapNotNull {
@@ -127,9 +141,7 @@ class GoogleLoginApplicationSettings(
    * We also make sure the underlying secrets are cleared.
    */
   fun clearStoredOAuthData(user: String) {
-    val features = userEmail2FeaturesStore[user] ?: return
-
-    secretStore.clear(getRefreshTokenKey(user, features))
+    secretStore.clear(getRefreshTokenKey(user))
     userEmail2FeaturesStore.remove(user)
   }
 
@@ -140,7 +152,7 @@ class GoogleLoginApplicationSettings(
    */
   fun clearAllStoredOAuthData() {
     userEmail2FeaturesStore.onEach { (user, features) ->
-      secretStore.clear(getRefreshTokenKey(user, features))
+      secretStore.clear(getRefreshTokenKey(user))
     }
 
     userEmail2FeaturesStore.clear()
@@ -163,7 +175,14 @@ class GoogleLoginApplicationSettings(
   }
 
   companion object {
-    fun getRefreshTokenKey(user: String, features: Set<String>): String {
+    fun getRefreshTokenKey(
+      user: String,
+      features: Set<String> = emptySet(),
+      isStaleKey: Boolean = false,
+    ): String {
+      if (!isStaleKey) return "${user}_studio_google_login_refresh_token_key"
+
+      // Remove isStaleKey related logic after next release.
       val feature = features.toSortedSet().joinToString(separator = "&")
       return "${user}_${feature}_refresh_token_key"
     }
