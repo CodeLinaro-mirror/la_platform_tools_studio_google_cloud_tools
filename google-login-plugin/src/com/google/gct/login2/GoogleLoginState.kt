@@ -165,23 +165,16 @@ class GoogleLoginState(
     val featuresRequired =
       features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
     val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
-
-    val authorizationCodeHolder =
-      uiFacade.obtainAuthorizationCode(scopesRequired, preferredUser) ?: return false
-    val authResponse: GoogleTokenResponse =
-      try {
+    return uiFacade.interactWithBrowser(
+      scopesRequired,
+      preferredUser,
+      features.mapNotNull { it.handler },
+    ) { authorizationCodeHolder ->
+      val authResponse: GoogleTokenResponse =
         oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
-      } catch (e: IOException) {
-        uiFacade.showErrorDialog(
-          "Error while signing in",
-          "An error occurred while trying to sign in: " + e.message,
-        )
-        logger.warn("Could not sign in", e)
-        return false
-      }
-
-    updateUserCredentials(authResponse, featuresRequired)
-    return true
+      updateUserCredentials(authResponse, featuresRequired)
+      makeCredential()
+    }
   }
 
   /**

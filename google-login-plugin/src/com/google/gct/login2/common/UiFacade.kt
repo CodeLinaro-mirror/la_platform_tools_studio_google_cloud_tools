@@ -13,26 +13,29 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.google.gct.login2.common;
+package com.google.gct.login2.common
 
-import java.util.Collection;
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import com.google.api.client.auth.oauth2.Credential
 
 /**
  * Presents a common API, implementable on a variety of platforms, for specific user interactions
  * that are part of the login and logout processes.
  */
-public interface UiFacade {
-
+interface UiFacade {
   /**
-   * We prompt user for consent and obtain the authorization code for the following access & refresh token exchange.
+   * We prompt user to interact with the browser to fetch credentials and configure login features.
+   * Returns true if all tasks finished successfully.
    *
    * @param scopes list of scopes for which we are requesting consent
    * @param preferredUser this username is prefilled when logging in
+   * @param authorizationCodeCallback a callback to fetch credentials from authorization code
    */
-  @Nullable
-  AuthorizationCodeHolder obtainAuthorizationCode(@Nonnull Collection<String> scopes, @Nullable String preferredUser);
+  fun interactWithBrowser(
+    scopes: Collection<String>,
+    preferredUser: String?,
+    featureHandlers: List<LoginCallbackHandler>,
+    authorizationCodeCallback: (AuthorizationCodeHolder) -> Credential?,
+  ): Boolean
 
   /**
    * Displays an error dialog with a specified title and message and blocks until the user dismisses
@@ -41,7 +44,7 @@ public interface UiFacade {
    * @param title the specified title
    * @param message the specified message
    */
-  void showErrorDialog(String title, String message);
+  fun showErrorDialog(title: String, message: String)
 
   /**
    * Displays a question dialog with a specified title and yes/no question, blocks until the user
@@ -49,12 +52,10 @@ public interface UiFacade {
    *
    * @param title the specified title
    * @param message the specified yes/no question
-   * @return {@code true} for a yes response, {@code false} for a no response
+   * @return `true` for a yes response, `false` for a no response
    */
-  boolean askYesOrNo(String title, String message);
+  fun askYesOrNo(title: String, message: String): Boolean
 
-  /**
-   * Stops the current login or logout process.
-   */
-  void stop();
+  /** Stops the current login or logout process. */
+  fun stop()
 }

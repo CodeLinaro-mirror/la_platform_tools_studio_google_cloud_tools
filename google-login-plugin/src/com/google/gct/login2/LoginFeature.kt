@@ -16,6 +16,7 @@
 package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.Credential
+import com.google.gct.login2.common.LoginCallbackHandler
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
@@ -52,6 +53,9 @@ interface LoginFeature {
 
   val isInternal: Boolean
     get() = false
+
+  val handler: LoginCallbackHandler?
+    get() = null
 
   fun credential(): Credential? = GoogleLoginService.instance.getCredential(this)
 
