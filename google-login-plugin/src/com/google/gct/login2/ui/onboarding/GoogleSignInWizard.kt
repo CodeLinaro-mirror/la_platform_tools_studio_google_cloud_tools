@@ -25,15 +25,21 @@ import com.android.tools.idea.wizard.ui.SimpleStudioWizardLayout
 import com.android.tools.idea.wizard.ui.StudioWizardDialogBuilder
 import com.google.gct.login2.GoogleLoginBundle.Companion.message
 import com.intellij.openapi.observable.util.whenDisposed
-import com.intellij.ui.OnePixelSplitter
+import com.intellij.openapi.ui.OnePixelDivider
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.ui.RelativeFont
+import com.intellij.ui.border.CustomLineBorder
+import com.intellij.ui.components.JBScrollPane
+import com.intellij.util.ui.JBUI
 import java.awt.BorderLayout
 import java.awt.Font
-import javax.swing.BorderFactory
 import javax.swing.Box
 import javax.swing.BoxLayout
 import javax.swing.JLabel
 import javax.swing.JPanel
+import javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+import javax.swing.UIManager
+import javax.swing.border.CompoundBorder
 
 /**
  * Prioritized allowed features
@@ -87,28 +93,47 @@ class GoogleSignInWizard {
         bind(IconProperty(subTitleLabel), titleHeader.stepIcon())
       }
 
-      return OnePixelSplitter(true, 0.1f).apply {
-        firstComponent =
-          JPanel().apply {
-            layout = BoxLayout(this, BoxLayout.X_AXIS)
-            border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
+      val titleComponent =
+        JPanel().apply {
+          layout = BoxLayout(this, BoxLayout.X_AXIS)
 
-            add(titleLabel)
-            add(Box.createHorizontalStrut(10))
-            add(subTitleLabel)
+          val color =
+            UIManager.getColor("DialogWrapper.southPanelDivider") ?: OnePixelDivider.BACKGROUND
+          val line =
+            if (SystemInfo.isMac) {
+              CustomLineBorder(color, 1, 0, 1, 0)
+            } else {
+              CustomLineBorder(color, 0, 0, 1, 0)
+            }
+          border = CompoundBorder(line, JBUI.Borders.empty(12, 15))
+
+          add(titleLabel)
+          add(Box.createHorizontalStrut(10))
+          add(subTitleLabel)
+        }
+
+      val contentComponent =
+        JBScrollPane(
+            JPanel(BorderLayout()).apply {
+              border = JBUI.Borders.empty(15, 25)
+              add(innerPanel)
+            }
+          )
+          .apply {
+            horizontalScrollBarPolicy = HORIZONTAL_SCROLLBAR_NEVER
+            border = JBUI.Borders.empty()
           }
-        secondComponent =
-          JPanel(BorderLayout()).apply {
-            border = BorderFactory.createEmptyBorder(10, 10, 10, 10)
-            add(innerPanel)
-          }
+
+      return JPanel(BorderLayout()).apply {
+        add(titleComponent, BorderLayout.NORTH)
+        add(contentComponent, BorderLayout.CENTER)
       }
     }
   }
 
   enum class Key(val string: String) {
     SIGN_IN("Sign In"),
-    CONFIGURE("Configure")
+    CONFIGURE("Configure"),
   }
 
   private fun String.splitByKey(): Pair<String, String> {
