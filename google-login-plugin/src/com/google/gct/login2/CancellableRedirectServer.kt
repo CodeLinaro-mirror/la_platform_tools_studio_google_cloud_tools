@@ -133,16 +133,14 @@ class CancellableRedirectServer(
         // Stops the process if there are errors in the request.
         error = request.getParameter("error")
         if (error != null) {
+          authFailureLandingPage?.let { response.sendRedirect(it) }
+          response.flushBuffer()
           lock.lock()
           try {
             error = REQUEST_CANCELLED_STRING
             callbackHandled.signal()
           } finally {
             lock.unlock()
-          }
-          authFailureLandingPage?.let {
-            response.sendRedirect(it)
-            response.flushBuffer()
           }
         } else {
           if (activeHandler.handle(request, response)) {
