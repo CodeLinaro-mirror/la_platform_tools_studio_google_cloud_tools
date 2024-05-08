@@ -45,7 +45,7 @@ class LoginFeatureRule : NamedExternalResource() {
   }
 }
 
-open class FakeLoginFeature(val featureName: String, scopes: Set<String>) : LoginFeature {
+open class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature {
   override var name: String = featureName
   override var description: String = "This is for testing"
   override var infoUrl: String? = null

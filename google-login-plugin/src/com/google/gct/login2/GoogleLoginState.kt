@@ -132,15 +132,14 @@ class GoogleLoginState(
         val authResponse =
           oAuthServer.refreshToken(transport, jsonFactory, clientSecrets, old.refreshToken)
 
-        val newOAuthData =
-          lastOAuthData.copy(
-            accessToken = authResponse.accessToken,
-            accessTokenExpiryTime =
-              (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds),
-          )
-        settings.saveIncrementalOAuthData(newOAuthData.toOAuthDataStore())
+        lastOAuthData.copy(
+          accessToken = authResponse.accessToken,
+          accessTokenExpiryTime =
+            (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds),
+        )
 
-        newOAuthData
+        // Note we don't need to update GoogleLoginApplicationSettings because we don't store access
+        // tokens.
       }
     } catch (e: TokenResponseException) {
       val status = oAuthData.compareAndSet(lastOAuthData, null)

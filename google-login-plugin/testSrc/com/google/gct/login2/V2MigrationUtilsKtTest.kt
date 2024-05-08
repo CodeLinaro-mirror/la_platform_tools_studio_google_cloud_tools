@@ -114,6 +114,10 @@ class V2MigrationUtilsKtTest {
     assertThat(user.feature2LoginStateMap.keys).containsAllIn(setOf(loginFeatureRule.FEATURE1))
     assertThat(user.feature2LoginStateMap[loginFeatureRule.FEATURE1]!!.getAllowedFeatures())
       .isEqualTo(setOf(loginFeatureRule.FEATURE1))
+
+    assertThat(settings.activeUser).isEqualTo("foo@bar.com")
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactlyEntriesIn(mapOf("foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name)))
   }
 
   @Test
@@ -147,6 +151,19 @@ class V2MigrationUtilsKtTest {
     assertThat(user.feature2LoginStateMap.keys)
       .containsAllIn(
         setOf(loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE2, loginFeatureRule.ENFORCED)
+      )
+
+    assertThat(settings.activeUser).isEqualTo("foo@bar.com")
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactlyEntriesIn(
+        mapOf(
+          "foo@bar.com" to
+            setOf(
+              loginFeatureRule.FEATURE1.name,
+              loginFeatureRule.FEATURE2.name,
+              loginFeatureRule.ENFORCED.name,
+            )
+        )
       )
 
     // check old data is deleted
@@ -183,6 +200,14 @@ class V2MigrationUtilsKtTest {
       .isEqualTo(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
     assertThat(user.feature2LoginStateMap[loginFeatureRule.ENFORCED]!!.getAllowedFeatures())
       .isEqualTo(setOf(loginFeatureRule.FEATURE1, loginFeatureRule.ENFORCED))
+
+    assertThat(settings.activeUser).isEqualTo("foo@bar.com")
+    assertThat(settings.userEmail2FeaturesStore)
+      .containsExactlyEntriesIn(
+        mapOf(
+          "foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
+        )
+      )
   }
 
   @Test
@@ -227,6 +252,15 @@ class V2MigrationUtilsKtTest {
       assertThat(user2.feature2LoginStateMap.keys).containsAllIn(setOf(loginFeatureRule.FEATURE2))
       assertThat(user2.feature2LoginStateMap[loginFeatureRule.FEATURE2]!!.getAllowedFeatures())
         .isEqualTo(setOf(loginFeatureRule.FEATURE2))
+
+      assertThat(settings.activeUser).isEqualTo("foo@bar.com")
+      assertThat(settings.userEmail2FeaturesStore)
+        .containsExactlyEntriesIn(
+          mapOf(
+            "foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name),
+            TEST_EMAIL to setOf(loginFeatureRule.FEATURE2.name),
+          )
+        )
     }
   }
 

@@ -429,7 +429,14 @@ internal class GoogleLoginServiceImpl(
         ?: return
     val user2OAuthDataStoreMap: Map<String, Map<LoginFeature, OAuthDataStore>> =
       loginApplicationSettings.loadOAuthData().takeUnless { it.isEmpty() }
-        ?: restoreOAuthDataFromV1(oldLoginApplicationSettings)
+        ?: restoreOAuthDataFromV1(oldLoginApplicationSettings).also {
+          it.entries.map { (userEmail, oAuthDataStoreMap) ->
+            loginApplicationSettings.saveAllOAuthDataByUser(
+              userEmail,
+              oAuthDataStoreMap.values.toList(),
+            )
+          }
+        }
 
     user2OAuthDataStoreMap.forEach { (user, feature2OAuthData) ->
       feature2OAuthData
