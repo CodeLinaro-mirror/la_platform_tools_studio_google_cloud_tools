@@ -18,6 +18,7 @@ package com.google.gct.login2
 import com.android.annotations.concurrency.Slow
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
+import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
@@ -161,16 +162,21 @@ internal class GoogleLoginServiceImpl(
       logger.info("Added fake Google user: $testModeUser")
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
       setActiveUser(testModeUser)
+      isInitialized = true
     } else if (!useOldVersion) {
-      scope.launch(context = Dispatchers.Default) {
-        initializeUsers()
-        val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
-        checkNotNull(enforcedFeature)
+      scope.launch(AndroidDispatchers.workerThread) {
+        try {
+          initializeUsers()
+          val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
+          checkNotNull(enforcedFeature)
 
-        isInitialized = true
-
-        if (isLoggedIn(enforcedFeature)) {
-          trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+          if (isLoggedIn(enforcedFeature)) {
+            trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+          }
+        } catch (e: Exception) {
+          thisLogger().warn("Error when initializing users: $e")
+        } finally {
+          isInitialized = true
         }
       }
     }
