@@ -329,7 +329,10 @@ internal class GoogleLoginServiceImpl(
 
           private fun notifyOnComplete() {
             if (loggedIn) {
-              trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+              trackEvent(
+                GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+                buildLoginFeatures(features),
+              )
               userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
 
               maybeSetActiveUser()
@@ -337,7 +340,10 @@ internal class GoogleLoginServiceImpl(
 
               cont.resume(true)
             } else {
-              trackEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
+              trackEvent(
+                GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
+                buildLoginFeatures(features),
+              )
               cont.resume(false)
             }
           }
@@ -494,12 +500,31 @@ internal class GoogleLoginServiceImpl(
    *
    * @param eventKind - GoogleLoginPluginEvent.EventKind that is to be logged
    */
-  private fun trackEvent(eventKind: GoogleLoginPluginEvent.EventKind?) {
+  private fun trackEvent(
+    eventKind: GoogleLoginPluginEvent.EventKind?,
+    loginFeatures: GoogleLoginPluginEvent.LoginFeatures =
+      GoogleLoginPluginEvent.LoginFeatures.getDefaultInstance(),
+  ) {
     UsageTracker.log(
       AndroidStudioEvent.newBuilder()
         .setKind(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
-        .setGoogleLoginEvent(GoogleLoginPluginEvent.newBuilder().setEvent(eventKind).build())
+        .setGoogleLoginEvent(
+          GoogleLoginPluginEvent.newBuilder()
+            .apply {
+              event = eventKind
+              features = loginFeatures
+            }
+            .build()
+        )
     )
+  }
+
+  private fun buildLoginFeatures(
+    features: Set<LoginFeature>
+  ): GoogleLoginPluginEvent.LoginFeatures {
+    return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
+      .apply { addAllFeatures(features.map { it.name }) }
+      .build()
   }
 
   private fun shouldLogOut(): Boolean {
