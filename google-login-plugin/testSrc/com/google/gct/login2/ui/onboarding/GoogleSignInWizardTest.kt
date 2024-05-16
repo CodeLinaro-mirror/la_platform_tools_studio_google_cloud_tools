@@ -121,8 +121,8 @@ class GoogleSignInWizardTest {
       onboardingWizardEntry =
         LoginFeature.OnboardingWizardEntry(
           icon = StudioIcons.Common.ANDROID_HEAD,
-          name = featureName,
-          description = "description of $featureName",
+          name = name,
+          description = "description of $name",
         )
     }
 
@@ -130,8 +130,8 @@ class GoogleSignInWizardTest {
       onboardingWizardEntry =
         LoginFeature.OnboardingWizardEntry(
           icon = StudioIcons.Common.ANDROID_HEAD,
-          name = featureName,
-          description = "description of $featureName",
+          name = name,
+          description = "description of $name",
         )
     }
 
