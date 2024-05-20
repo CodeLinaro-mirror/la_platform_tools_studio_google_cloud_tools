@@ -24,6 +24,7 @@ import com.intellij.ide.passwordSafe.PasswordSafe
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.thisLogger
 
 class GoogleLoginSecretStore {
   private val passwordSafe = PasswordSafe.instance
@@ -41,16 +42,15 @@ class GoogleLoginSecretStore {
   fun retrieve(key: String): String? {
     val attributes = createCredentialAttributes(key)
     val credential = passwordSafe.get(attributes) ?: return null
-    if (credential == ACCESS_TO_KEY_CHAIN_DENIED || credential == CANNOT_UNLOCK_KEYCHAIN) {
+    return if (credential == ACCESS_TO_KEY_CHAIN_DENIED || credential == CANNOT_UNLOCK_KEYCHAIN) {
+      val errorMsg = "Unable to access the system keyring. Your login state will not be restored."
       service<NotificationGroupManager>()
         .getNotificationGroup("Google Login")
-        .createNotification(
-          "Unable to access the system keyring. Your login state will not be saved.",
-          NotificationType.WARNING,
-        )
+        .createNotification(errorMsg, NotificationType.WARNING)
         .notify(null)
-      return null
-    } else return credential.getPasswordAsString()
+      thisLogger().warn(errorMsg)
+      null
+    } else credential.getPasswordAsString()
   }
 
   private fun createCredentialAttributes(key: String): CredentialAttributes {
