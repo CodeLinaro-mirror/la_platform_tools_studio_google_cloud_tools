@@ -45,5 +45,7 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:truth[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-appengine",
         "//prebuilts/tools/common/m2:google-api-services-sourcerepo",
+        "//tools/adt/idea/android-common:intellij.android.common[module]",
+        "//tools/base/flags:studio.android.sdktools.flags[module]",
     ],
 )

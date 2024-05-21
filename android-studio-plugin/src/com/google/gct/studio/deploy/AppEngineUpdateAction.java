@@ -15,21 +15,38 @@
  */
 package com.google.gct.studio.deploy;
 
-import com.google.gct.studio.util.GctStudioTracking;
-
+import com.google.gct.studio.CloudCodePluginCheck;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.LangDataKeys;
 import com.intellij.openapi.module.Module;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Handles the menu action to deploy to AppEngine.
  */
 public class AppEngineUpdateAction extends AnAction {
   @Override
-  public void actionPerformed(AnActionEvent e) {
-    final Module selectedModule = LangDataKeys.MODULE.getData(e.getDataContext());
+  public void update(@NotNull AnActionEvent e) {
+    if (CloudCodePluginCheck.isPresentAndEnabled()) {
+      e.getPresentation().setVisible(false);
+      e.getPresentation().setEnabled(false);
+      return;
+    }
+    e.getPresentation().setVisible(true);
+    e.getPresentation().setEnabled(true);
+  }
 
+  @Override
+  public @NotNull ActionUpdateThread getActionUpdateThread() {
+    return ActionUpdateThread.BGT;
+  }
+
+  @Override
+  public void actionPerformed(AnActionEvent e) {
+    CloudCodePluginCheck.showDeprecationWarningIfNecessary();
+    final Module selectedModule = LangDataKeys.MODULE.getData(e.getDataContext());
     AppEngineUpdateDialog.show(e.getProject(), selectedModule);
   }
 }
