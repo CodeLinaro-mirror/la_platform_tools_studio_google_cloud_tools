@@ -29,6 +29,7 @@ import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.DisposableRule
 import com.intellij.testFramework.replaceService
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
 import javax.servlet.http.HttpServletRequest
 import javax.servlet.http.HttpServletResponse
@@ -145,6 +146,45 @@ class CancellableRedirectServerTest {
       .execute()
 
     server.await()
+  }
+
+  @Test
+  fun catchExceptionsFromHandler() {
+    val handler =
+      object : LoginCallbackHandler {
+        override fun getUrl(host: String, port: Int, authUser: Int, credential: Credential?) =
+          "http://$host:$port/CALLBACK_AUTH"
+
+        override fun canHandle(callbackPath: String): Boolean {
+          return callbackPath == "/CALLBACK_AUTH"
+        }
+
+        override fun handle(request: HttpServletRequest, response: HttpServletResponse): Boolean {
+          throw RuntimeException("unexpected error")
+        }
+      }
+
+    server = CancellableRedirectServer(-1, listOf(handler), null, null)
+    server.start()
+    // Start a login request with code and auth user.
+    val httpTransport = NetHttpTransport()
+    val credentialUrl = FakeBrowser.latestUrl.value
+    httpTransport
+      .createRequestFactory()
+      .buildGetRequest(
+        GenericUrl(credentialUrl).apply {
+          put("code", "TestAuthorizationCode")
+          put("authuser", 4)
+        }
+      )
+      .execute()
+
+    try {
+      server.await()
+    } catch (e: Exception) {
+      assertThat(e).isInstanceOf(IOException::class.java)
+      assertThat(e.localizedMessage).startsWith("User authorization failed (unexpected error)")
+    }
   }
 
   @Test

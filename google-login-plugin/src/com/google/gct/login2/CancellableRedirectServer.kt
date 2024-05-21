@@ -104,9 +104,14 @@ class CancellableRedirectServer(
       Throwables.propagateIfPossible(e)
       throw IOException(e)
     }
+    signalCallbackHandled(false, REQUEST_CANCELLED_STRING)
+  }
+
+  private fun signalCallbackHandled(isSuccess: Boolean, errorMessage: String?) {
     lock.lock()
     try {
-      error = REQUEST_CANCELLED_STRING
+      success = isSuccess
+      error = errorMessage
       callbackHandled.signal()
     } finally {
       lock.unlock()
@@ -127,48 +132,40 @@ class CancellableRedirectServer(
     ) {
       val activeHandler = currentHandler ?: return
 
-      if (activeHandler.canHandle(target)) {
-        // Process the request and update auth user for future handlers.
-        (request as? Request)?.isHandled = true
-        // Stops the process if there are errors in the request.
-        error = request.getParameter("error")
-        if (error != null) {
-          authFailureLandingPage?.let { response.sendRedirect(it) }
-          response.flushBuffer()
-          lock.lock()
-          try {
-            error = REQUEST_CANCELLED_STRING
-            callbackHandled.signal()
-          } finally {
-            lock.unlock()
-          }
-        } else {
-          if (activeHandler.handle(request, response)) {
-            request.getParameter("authuser")?.toIntOrNull()?.let { authUser = it }
-            // Find the next active handler to redirect and its redirect URL.
-            var nextRedirectUrl: String? = null
-            while (handlerIterator.hasNext() && nextRedirectUrl == null) {
-              currentHandler = handlerIterator.next()
-              nextRedirectUrl = currentHandler?.getUrl("localhost", port, authUser, credential)
-            }
+      try {
+        if (activeHandler.canHandle(target)) {
+          // Process the request and update auth user for future handlers.
+          (request as? Request)?.isHandled = true
+          // Stops the process if there are errors in the request.
+          error = request.getParameter("error")
+          if (error != null) {
+            authFailureLandingPage?.let { response.sendRedirect(it) }
+            response.flushBuffer()
+            signalCallbackHandled(false, REQUEST_CANCELLED_STRING)
+          } else {
+            if (activeHandler.handle(request, response)) {
+              request.getParameter("authuser")?.toIntOrNull()?.let { authUser = it }
+              // Find the next active handler to redirect and its redirect URL.
+              var nextRedirectUrl: String? = null
+              while (handlerIterator.hasNext() && nextRedirectUrl == null) {
+                currentHandler = handlerIterator.next()
+                nextRedirectUrl = currentHandler?.getUrl("localhost", port, authUser, credential)
+              }
 
-            (nextRedirectUrl ?: authSuccessLandingPage)?.let {
-              response.sendRedirect(it)
-              response.flushBuffer()
-            }
+              (nextRedirectUrl ?: authSuccessLandingPage)?.let {
+                response.sendRedirect(it)
+                response.flushBuffer()
+              }
 
-            // Mark the end of process when all handlers are applied.
-            if (nextRedirectUrl == null) {
-              lock.lock()
-              try {
-                success = true
-                callbackHandled.signal()
-              } finally {
-                lock.unlock()
+              // Mark the end of process when all handlers are applied.
+              if (nextRedirectUrl == null) {
+                signalCallbackHandled(true, null)
               }
             }
           }
         }
+      } catch (e: Exception) {
+        signalCallbackHandled(false, e.localizedMessage)
       }
     }
   }
