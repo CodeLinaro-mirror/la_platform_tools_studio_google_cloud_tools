@@ -147,7 +147,10 @@ class GoogleLoginServiceTest {
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+      buildLoginFeatures(loginFeatureRule.FEATURE1),
+    )
 
     tracker.usages.clear()
 
@@ -177,7 +180,10 @@ class GoogleLoginServiceTest {
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+      buildLoginFeatures(loginFeatureRule.FEATURE1),
+    )
 
     tracker.usages.clear()
 
@@ -194,29 +200,33 @@ class GoogleLoginServiceTest {
 
   @Test
   fun `can have custom task performed on login completed, log in synchronously`() {
-    val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
-
     val loginService = initGoogleLoginService()
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback {
+      assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
+      countdownLatch.countDown()
+    }
+
     runBlocking {
       loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), loginCompletedCallback = task)
     }
-    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
-    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
+    assertThat(countdownLatch.count).isEqualTo(0)
   }
 
   @Test
   fun `can have custom task performed on login completed, log in asynchronously`() {
-    val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback { countdownLatch.countDown() }
-
     val loginService = initGoogleLoginService()
+    val countdownLatch = CountDownLatch(1)
+    val task = LoginLogoutCompletedCallback {
+      assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
+      countdownLatch.countDown()
+    }
+
     loginService.logInAsync(
       features = setOf(loginFeatureRule.FEATURE1),
       loginCompletedCallback = task,
     )
-    assertThat(countdownLatch.await(1, TimeUnit.SECONDS)).isTrue()
-    assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
+    assertThat(countdownLatch.await(2, TimeUnit.SECONDS)).isTrue()
   }
 
   @Test
@@ -241,7 +251,10 @@ class GoogleLoginServiceTest {
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+      buildLoginFeatures(loginFeatureRule.FEATURE1),
+    )
 
     tracker.usages.clear()
 
@@ -271,7 +284,10 @@ class GoogleLoginServiceTest {
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+      buildLoginFeatures(loginFeatureRule.FEATURE1),
+    )
 
     tracker.usages.clear()
 
@@ -306,7 +322,10 @@ class GoogleLoginServiceTest {
     val loginUsage = tracker.usages
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
+      buildLoginFeatures(loginFeatureRule.FEATURE1),
+    )
   }
 
   @Test
@@ -953,9 +972,22 @@ class GoogleLoginServiceTest {
     assertThat(countDownLatch.count).isEqualTo(5)
   }
 
-  private fun AndroidStudioEvent.checkStudioEvent(event: GoogleLoginPluginEvent.EventKind) {
+  private fun AndroidStudioEvent.checkStudioEvent(
+    event: GoogleLoginPluginEvent.EventKind,
+    features: GoogleLoginPluginEvent.LoginFeatures =
+      GoogleLoginPluginEvent.LoginFeatures.getDefaultInstance(),
+  ) {
     assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
     assertThat(googleLoginEvent.event).isEqualTo(event)
+    assertThat(googleLoginEvent.features).isEqualTo(features)
+  }
+
+  private fun buildLoginFeatures(
+    vararg feature: LoginFeature
+  ): GoogleLoginPluginEvent.LoginFeatures {
+    return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
+      .apply { addAllFeatures(feature.map { it.name }) }
+      .build()
   }
 
   @Test
