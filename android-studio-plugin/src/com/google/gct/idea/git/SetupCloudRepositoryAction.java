@@ -16,12 +16,14 @@
 
 package com.google.gct.idea.git;
 
+import com.android.tools.idea.flags.StudioFlags;
 import com.google.common.base.Strings;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Sets;
 import com.google.gct.idea.util.GctBundle;
 import com.google.gct.login.CredentialedUser;
+import com.google.gct.studio.CloudCodePluginCheck;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationListener;
@@ -103,7 +105,7 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
   @Override
   public void update(AnActionEvent event) {
     final Project project = event.getData(CommonDataKeys.PROJECT);
-    if (project == null || project.isDefault()) {
+    if (project == null || project.isDefault() || CloudCodePluginCheck.isPresentAndEnabled()) {
       event.getPresentation().setVisible(false);
       event.getPresentation().setEnabled(false);
       return;
@@ -114,6 +116,8 @@ public class SetupCloudRepositoryAction extends DumbAwareAction {
 
   @Override
   public void actionPerformed(final AnActionEvent event) {
+    CloudCodePluginCheck.showDeprecationWarningIfNecessary();
+
     final Project project = event.getData(CommonDataKeys.PROJECT);
     final VirtualFile file = event.getData(CommonDataKeys.VIRTUAL_FILE);
 

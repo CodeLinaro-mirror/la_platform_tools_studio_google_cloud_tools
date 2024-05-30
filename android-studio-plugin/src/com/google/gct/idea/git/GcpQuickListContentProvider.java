@@ -15,9 +15,12 @@
  */
 package com.google.gct.idea.git;
 
+import com.google.gct.studio.CloudCodePluginCheck;
+import com.intellij.ide.plugins.PluginManager;
 import com.intellij.openapi.actionSystem.ActionManager;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.DataContext;
+import com.intellij.openapi.extensions.PluginId;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.AbstractVcs;
 import com.intellij.openapi.vcs.actions.VcsQuickListContentProvider;
@@ -40,6 +43,9 @@ public class GcpQuickListContentProvider implements VcsQuickListContentProvider 
 
   @Override
   public List<AnAction> getNotInVcsActions(@Nullable Project project, @Nullable DataContext dataContext) {
+    if (CloudCodePluginCheck.isPresentAndEnabled()) {
+      return Collections.emptyList();
+    }
     final AnAction action = ActionManager.getInstance().getAction("GoogleCloudTools.UploadSourceToGCP");
     return Collections.singletonList(action);
   }

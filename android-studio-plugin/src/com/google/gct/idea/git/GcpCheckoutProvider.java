@@ -18,6 +18,7 @@ package com.google.gct.idea.git;
 
 import com.google.common.base.Strings;
 import com.google.gct.idea.util.GctBundle;
+import com.google.gct.studio.CloudCodePluginCheck;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.notification.NotificationListener.UrlOpeningListener;
 import com.intellij.openapi.diagnostic.Logger;
@@ -39,11 +40,10 @@ import git4idea.commands.Git;
 import git4idea.commands.GitCommandResult;
 import git4idea.commands.GitLineHandlerListener;
 import git4idea.commands.GitStandardProgressAnalyzer;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Checkout provider for the Google Cloud Platform.
@@ -59,12 +59,14 @@ public class GcpCheckoutProvider implements CheckoutProvider {
 
   @Override
   public String getVcsName() {
-    return "_Google Cloud";
+    return "Google Cloud" + (CloudCodePluginCheck.shouldShowDeprecationWarning() ? " (deprecated)" : "");
   }
 
   @Override
   public void doCheckout(@NotNull final Project project, @Nullable final Listener listener) {
     BasicAction.saveAll();
+    CloudCodePluginCheck.showDeprecationWarningIfNecessary();
+
     CloneCloudRepositoryDialog dialog = new CloneCloudRepositoryDialog(project);
     DialogManager.show(dialog);
     if (!dialog.isOK()
