@@ -87,7 +87,7 @@ class GoogleLoginActionTest {
     action.update(testEvent)
     assertThat(testEvent.presentation.text).isEqualTo("test2")
 
-    val actualIcon = testEvent.presentation.icon
+    val actualIcon = testEvent.presentation.icon!!
     val actualIconImage =
       BufferedImage(actualIcon.iconWidth, actualIcon.iconHeight, BufferedImage.TYPE_INT_ARGB)
     actualIcon.paintIcon(null, actualIconImage.graphics, 0, 0)
