@@ -19,6 +19,7 @@ package com.google.gct.login2
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.MockitoKt
+import com.android.testutils.waitForCondition
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
@@ -31,6 +32,7 @@ import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -268,6 +270,9 @@ class LoginUsersTest {
     oAuthServer: OAuthServer = this.oAuthServer
   ): GoogleLoginService {
     return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
-      .apply { Disposer.register(projectRule.disposable, this) }
+      .apply {
+        Disposer.register(projectRule.disposable, this)
+        waitForCondition(1.seconds) { isInitialized }
+      }
   }
 }
