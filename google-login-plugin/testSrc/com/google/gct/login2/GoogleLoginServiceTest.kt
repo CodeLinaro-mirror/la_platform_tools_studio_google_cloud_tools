@@ -38,7 +38,6 @@ import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
-import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.service
@@ -135,7 +134,12 @@ class GoogleLoginServiceTest {
   @Test
   fun `track all are logged out`() {
     val loginService = initGoogleLoginService()
-    runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+      )
+    }
 
     assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
     assertThat(settings.userEmail2FeaturesStore)
@@ -150,6 +154,7 @@ class GoogleLoginServiceTest {
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
+      GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
     )
 
     tracker.usages.clear()
@@ -168,7 +173,12 @@ class GoogleLoginServiceTest {
   @Test
   fun `track single user login and logout`() {
     val loginService = initGoogleLoginService()
-    runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+      )
+    }
 
     assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
     assertThat(settings.userEmail2FeaturesStore)
@@ -183,6 +193,7 @@ class GoogleLoginServiceTest {
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
+      GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
     )
 
     tracker.usages.clear()
@@ -799,7 +810,11 @@ class GoogleLoginServiceTest {
 
     // check no login hint
     runBlocking {
-      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+        PreferredUser.None,
+      )
     }
 
     verify(spyUiFacade)
@@ -814,7 +829,11 @@ class GoogleLoginServiceTest {
     // check login hint
     clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+        PreferredUser.ActiveUser,
+      )
     }
 
     verify(spyUiFacade)
@@ -828,7 +847,11 @@ class GoogleLoginServiceTest {
     // check no login hint
     clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.None)
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+        PreferredUser.None,
+      )
     }
 
     verify(spyUiFacade)
@@ -842,7 +865,11 @@ class GoogleLoginServiceTest {
     // check login hint
     clearInvocations(spyUiFacade)
     runBlocking {
-      loginService.logIn(features = setOf(loginFeatureRule.FEATURE1), PreferredUser.ActiveUser)
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+        PreferredUser.ActiveUser,
+      )
     }
     verify(spyUiFacade)
       .interactWithBrowser(
@@ -857,6 +884,7 @@ class GoogleLoginServiceTest {
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
         PreferredUser.User("user2@gmail.com"),
       )
     }
@@ -972,24 +1000,6 @@ class GoogleLoginServiceTest {
     assertThat(countDownLatch.count).isEqualTo(5)
   }
 
-  private fun AndroidStudioEvent.checkStudioEvent(
-    event: GoogleLoginPluginEvent.EventKind,
-    features: GoogleLoginPluginEvent.LoginFeatures =
-      GoogleLoginPluginEvent.LoginFeatures.getDefaultInstance(),
-  ) {
-    assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
-    assertThat(googleLoginEvent.event).isEqualTo(event)
-    assertThat(googleLoginEvent.features).isEqualTo(features)
-  }
-
-  private fun buildLoginFeatures(
-    vararg feature: LoginFeature
-  ): GoogleLoginPluginEvent.LoginFeatures {
-    return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
-      .apply { addAllFeatures(feature.map { it.name }) }
-      .build()
-  }
-
   @Test
   fun `test signout prompt when logging out all users`() {
     val spyUiFacade = spy(FakeUiFacade())
@@ -1066,6 +1076,7 @@ class GoogleLoginServiceTestWithOldVersion {
     val callback = LoginLogoutCompletedCallback.EMPTY
     newService.logInAsync(
       setOf(loginFeatureRule.FEATURE1),
+      GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
       PreferredUser.ActiveUser,
       callback,
       null,

@@ -1,8 +1,11 @@
 package com.google.gct.login2.ui.onboarding
 
 import com.android.flags.junit.FlagRule
+import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.adtui.swing.HeadlessDialogRule
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
+import com.android.tools.analytics.TestUsageTracker
+import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
@@ -10,6 +13,9 @@ import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
 import com.google.gct.login2.TEST_EMAIL
+import com.google.gct.login2.buildLoginFeatures
+import com.google.gct.login2.checkStudioEvent
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.ProjectRule
@@ -20,6 +26,8 @@ import javax.swing.JButton
 import javax.swing.JEditorPane
 import javax.swing.JLabel
 import org.jsoup.Jsoup
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -37,6 +45,20 @@ class GoogleSignInWizardTest {
       .around(HeadlessDialogRule())
       .around(loginFeatureRule)
       .around(loginUsersRule)!!
+
+  private lateinit var tracker: TestUsageTracker
+
+  @Before
+  fun setUp() {
+    tracker = TestUsageTracker(VirtualTimeScheduler())
+    UsageTracker.setWriterForTest(tracker)
+  }
+
+  @After
+  fun tearDown() {
+    tracker.close()
+    UsageTracker.cleanAfterTesting()
+  }
 
   @Test
   fun `check cloud service step contents`() {
@@ -91,6 +113,7 @@ class GoogleSignInWizardTest {
         loginFeatureRule.FEATURE2,
         loginFeatureRule.ENFORCED,
       )
+    checkTrackedContents(listOf(loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE2))
   }
 
   @Test
@@ -114,6 +137,8 @@ class GoogleSignInWizardTest {
     assertThat(wizard.getComponent().exitCode).isEqualTo(DialogWrapper.OK_EXIT_CODE)
     assertThat(loginUsersRule.getUser(TEST_EMAIL)!!.getAllowedFeatures())
       .containsExactly(loginFeatureRule.ENFORCED)
+
+    checkTrackedContents(emptyList())
   }
 
   private fun LoginFeatureRule.prepareFeatures() {
@@ -140,6 +165,17 @@ class GoogleSignInWizardTest {
       clear()
       addAll(listOf(FEATURE1.name, FEATURE2.name))
     }
+  }
+
+  private fun checkTrackedContents(expectedFeatures: List<LoginFeature>) {
+    val loginUsage = tracker.usages
+    assertThat(loginUsage.size).isEqualTo(1)
+    val loginStudioEvent = loginUsage[0].studioEvent
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+      buildLoginFeatures(*expectedFeatures.toTypedArray()),
+      GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
+    )
   }
 }
 

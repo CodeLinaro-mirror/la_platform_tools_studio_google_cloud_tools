@@ -21,6 +21,7 @@ import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.JBColor
 import com.intellij.ui.dsl.builder.Panel
@@ -47,6 +48,7 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
     val loggedIn = runBlocking {
       GoogleLoginService.instance.logIn(
         features = model.requiredIntegrations,
+        loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
         loginCompletedCallback =
           model.requiredIntegrations

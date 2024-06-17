@@ -17,6 +17,7 @@ package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
@@ -68,6 +69,20 @@ interface LoginFeature {
   ) =
     GoogleLoginService.instance.logInAsync(
       features = setOf(this),
+      loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+      preferredUser = preferredUser,
+      parentComponent = parentComponent,
+      loginCompletedCallback = loginCompletedCallback,
+    )
+
+  suspend fun logIn(
+    preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    parentComponent: JComponent? = null,
+    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+  ) =
+    GoogleLoginService.instance.logIn(
+      features = setOf(this),
+      loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,

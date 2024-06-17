@@ -19,6 +19,7 @@ import com.android.testutils.waitForCondition
 import com.android.tools.idea.testing.NamedExternalResource
 import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
@@ -61,7 +62,13 @@ class LoginUsersRule : NamedExternalResource() {
     client.userInfo = user
     client.picture = picture
 
-    runBlocking { loginService.logIn(features.toSet(), PreferredUser.User(email)) }
+    runBlocking {
+      loginService.logIn(
+        features.toSet(),
+        GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+        PreferredUser.User(email),
+      )
+    }
     loginService.setActiveUser(email)
   }
 

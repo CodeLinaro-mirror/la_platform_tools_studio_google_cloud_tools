@@ -82,6 +82,7 @@ interface GoogleLoginService {
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
+    loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
@@ -90,6 +91,7 @@ interface GoogleLoginService {
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
     features: Set<LoginFeature> = emptySet(),
+    loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
@@ -239,13 +241,16 @@ internal class GoogleLoginServiceImpl(
 
   override fun logInAsync(
     features: Set<LoginFeature>,
+    loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ) {
     if (useOldVersion) GoogleLogin.instance.logIn(null) { loginCompletedCallback?.onCompleted() }
     else {
-      scope.launch { logIn(features, preferredUser, loginCompletedCallback, parentComponent) }
+      scope.launch {
+        logIn(features, loginType, preferredUser, loginCompletedCallback, parentComponent)
+      }
     }
   }
 
@@ -285,6 +290,7 @@ internal class GoogleLoginServiceImpl(
 
   override suspend fun logIn(
     features: Set<LoginFeature>,
+    loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
@@ -331,6 +337,7 @@ internal class GoogleLoginServiceImpl(
             if (loggedIn) {
               trackEvent(
                 GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+                loginType,
                 buildLoginFeatures(features),
               )
               userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
@@ -342,6 +349,7 @@ internal class GoogleLoginServiceImpl(
             } else {
               trackEvent(
                 GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
+                loginType,
                 buildLoginFeatures(features),
               )
               cont.resume(false)
@@ -502,6 +510,7 @@ internal class GoogleLoginServiceImpl(
    */
   private fun trackEvent(
     eventKind: GoogleLoginPluginEvent.EventKind?,
+    loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     loginFeatures: GoogleLoginPluginEvent.LoginFeatures =
       GoogleLoginPluginEvent.LoginFeatures.getDefaultInstance(),
   ) {
@@ -513,6 +522,7 @@ internal class GoogleLoginServiceImpl(
             .apply {
               event = eventKind
               features = loginFeatures
+              this.loginType = loginType
             }
             .build()
         )
