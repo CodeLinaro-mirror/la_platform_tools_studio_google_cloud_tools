@@ -79,7 +79,7 @@ public class GoogleLoginAction extends AnAction implements RightAlignedToolbarAc
 
   @Override
   public void update(@NotNull AnActionEvent e) {
-    if (StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
+    if (true) { //TODO: remove all the legacy login code completely
       Presentation presentation = e.getPresentation();
       presentation.setEnabledAndVisible(false);
       return;

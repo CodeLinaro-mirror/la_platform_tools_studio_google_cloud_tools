@@ -17,10 +17,8 @@
 
 package com.google.gct.login2
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.MockitoKt
 import com.android.testutils.waitForCondition
-import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
@@ -48,11 +46,7 @@ import org.junit.rules.RuleChain
 class LoginUsersTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
-  @get:Rule
-  val rules =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(projectRule)
-      .around(loginFeatureRule)!!
+  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)!!
 
   private lateinit var settings: GoogleLoginApplicationSettings
   private lateinit var oAuthServer: FakeOAuthServer

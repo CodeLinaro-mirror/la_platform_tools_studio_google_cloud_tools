@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2.settings
 
-import com.android.tools.idea.flags.StudioFlags
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurableProvider
 import com.intellij.openapi.options.SimpleConfigurable
@@ -23,7 +22,7 @@ import com.intellij.openapi.options.SimpleConfigurable
 internal const val GOOGLE_LOGIN_CONFIGURABLE_NAME = "Google Accounts"
 
 internal class GoogleLoginApplicationSettingsConfigurableProvider : ConfigurableProvider() {
-  override fun canCreateConfigurable() = StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()
+  override fun canCreateConfigurable() = true
 
   override fun createConfigurable(): Configurable {
     return SimpleConfigurable.create(

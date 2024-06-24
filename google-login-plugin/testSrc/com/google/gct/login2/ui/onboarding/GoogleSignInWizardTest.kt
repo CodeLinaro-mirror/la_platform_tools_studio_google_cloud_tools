@@ -1,12 +1,10 @@
 package com.google.gct.login2.ui.onboarding
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.adtui.swing.HeadlessDialogRule
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
-import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.LoginFeature
@@ -39,8 +37,7 @@ class GoogleSignInWizardTest {
 
   @get:Rule
   val chain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(EdtRule())
+    RuleChain.outerRule(EdtRule())
       .around(ProjectRule())
       .around(HeadlessDialogRule())
       .around(loginFeatureRule)

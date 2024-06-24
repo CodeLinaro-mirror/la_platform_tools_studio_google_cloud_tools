@@ -1,8 +1,6 @@
 package com.google.gct.login2
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.waitForCondition
-import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login.GoogleLoginPrefsRule
 import com.google.gct.login.common.OAuthData
@@ -27,8 +25,7 @@ class V2MigrationUtilsKtTest {
 
   @get:Rule
   val rules =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(applicationRule)
+    RuleChain.outerRule(applicationRule)
       .around(prefsRule)
       .around(loginFeatureRule)
       .around(disposableRule)

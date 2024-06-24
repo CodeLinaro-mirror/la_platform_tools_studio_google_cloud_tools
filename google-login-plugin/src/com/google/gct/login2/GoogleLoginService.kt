@@ -19,10 +19,8 @@ import com.android.annotations.concurrency.Slow
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
-import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
-import com.google.gct.login.GoogleLogin
 import com.google.gct.login.GoogleLoginPrefs
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
@@ -59,15 +57,9 @@ interface GoogleLoginService {
   val isInitialized: Boolean
   val vetoableLogoutListeners: MutableList<VetoableLogoutListener>
 
-  val useOldVersion: Boolean
-    get() = !StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()
+  fun getCredential(feature: LoginFeature) = activeUserFlow.value?.getCredential(feature)
 
-  fun getCredential(feature: LoginFeature) =
-    if (useOldVersion) GoogleLogin.instance.getCredential()
-    else activeUserFlow.value?.getCredential(feature)
-
-  fun getEmail() =
-    if (useOldVersion) GoogleLogin.instance.getEmail() else activeUserFlow.value?.email
+  fun getEmail() = activeUserFlow.value?.email
 
   /** Sets the given user as an active user. Note the user must be a logged-in user. */
   fun setActiveUser(userEmail: String)
@@ -165,7 +157,7 @@ internal class GoogleLoginServiceImpl(
       userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
       setActiveUser(testModeUser)
       isInitialized = true
-    } else if (!useOldVersion) {
+    } else {
       scope.launch(AndroidDispatchers.workerThread) {
         try {
           initializeUsers()
@@ -185,36 +177,23 @@ internal class GoogleLoginServiceImpl(
   }
 
   override val allUsersFlow: StateFlow<Map<String, CredentialedUser>>
-    get() =
-      if (useOldVersion)
-        throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else userManager.getAllUsersFlow()
+    get() = userManager.getAllUsersFlow()
 
   override val activeUserFlow: StateFlow<CredentialedUser?>
-    get() =
-      if (useOldVersion)
-        throw UnsupportedOperationException("allUsersFlow isn't available if login2 isn't enabled")
-      else userManager.getActiveUserFlow()
+    get() = userManager.getActiveUserFlow()
 
   // (TODO b/271283740) remove special handling for test users.
   override fun isLoggedIn(feature: LoginFeature): Boolean {
-    if (useOldVersion) {
-      return GoogleLogin.instance.isLoggedIn
-    }
     return activeUserFlow.value?.isLoggedIn(feature) == true ||
       System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
 
   override fun isLoggedIn(): Boolean {
-    if (useOldVersion) return GoogleLogin.instance.isLoggedIn
     return activeUserFlow.value != null ||
       System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
 
   override fun fetchOAuth2Token(feature: LoginFeature): String? {
-    if (useOldVersion) {
-      return GoogleLogin.instance.fetchOAuth2Token()
-    }
     val lastActiveUser = activeUserFlow.value ?: return null
 
     return try {
@@ -228,15 +207,12 @@ internal class GoogleLoginServiceImpl(
   }
 
   override fun getActiveUserAuthInterceptor(feature: LoginFeature): ClientInterceptor =
-    if (useOldVersion) {
-      GoogleLogin.instance.getActiveUserAuthInterceptor()
-    } else {
-      Interceptor { fetchOAuth2Token(feature) }
+    Interceptor {
+      fetchOAuth2Token(feature)
     }
 
   override fun setActiveUser(userEmail: String) {
-    if (useOldVersion) GoogleLogin.instance.setActiveUser(userEmail)
-    else userManager.setActiveUser(userEmail)
+    userManager.setActiveUser(userEmail)
   }
 
   override fun logInAsync(
@@ -246,11 +222,8 @@ internal class GoogleLoginServiceImpl(
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ) {
-    if (useOldVersion) GoogleLogin.instance.logIn(null) { loginCompletedCallback?.onCompleted() }
-    else {
-      scope.launch {
-        logIn(features, loginType, preferredUser, loginCompletedCallback, parentComponent)
-      }
+    scope.launch {
+      logIn(features, loginType, preferredUser, loginCompletedCallback, parentComponent)
     }
   }
 
@@ -258,27 +231,16 @@ internal class GoogleLoginServiceImpl(
     user: CredentialedUser,
     logoutCompletedCallback: LoginLogoutCompletedCallback?,
   ) {
-    if (!shouldLogOut()) {
-      return
-    }
-    if (useOldVersion) {
-      // not supported, just log out completely
-      GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
-      return
-    }
+    if (!shouldLogOut()) return
+
     scope
       .launch { logOutSingleUser(user) }
       .invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
   override fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback?) {
-    if (!(confirmLogOut() && shouldLogOut())) {
-      return
-    }
-    if (useOldVersion) {
-      GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
-      return
-    }
+    if (!(confirmLogOut() && shouldLogOut())) return
+
     scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
   }
 
@@ -295,10 +257,6 @@ internal class GoogleLoginServiceImpl(
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ): Boolean {
-    if (useOldVersion) {
-      return GoogleLogin.instance.logIn()
-    }
-
     return suspendCancellableCoroutine<Boolean> { cont ->
       val state =
         GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
@@ -390,11 +348,6 @@ internal class GoogleLoginServiceImpl(
    * just swallow the [IOException]s and still clear the locally stored credentials in the end.
    */
   override suspend fun logOutSingleUser(user: CredentialedUser) {
-    if (useOldVersion) {
-      // not supported, just log out completely
-      GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
-      return
-    }
     userManager.removeUser(user.email)
 
     val allStatus = withContext(Dispatchers.IO) { user.getLoginStates().map { it.logOut() } }
@@ -419,10 +372,6 @@ internal class GoogleLoginServiceImpl(
    * clear the locally stored credentials in the end.
    */
   override suspend fun logOutAllUsers() {
-    if (useOldVersion) {
-      GoogleLogin.instance.logOut(showPrompt = true, isForced = false)
-      return
-    }
     val lastAllUsers = allUsersFlow.value
     userManager.removeAllUsers()
 

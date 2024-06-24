@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2.ui
 
-import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.GoogleLoginService
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
@@ -57,12 +56,6 @@ class GoogleLoginAction : DumbAwareAction(), RightAlignedToolbarAction {
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    if (!StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
-      val presentation = e.presentation
-      presentation.isEnabledAndVisible = false
-      return
-    }
-
     val presentation = e.presentation
     val service = GoogleLoginService.instance
     // Disable the action if the frame is null, since we don't have a good place to put the popup
