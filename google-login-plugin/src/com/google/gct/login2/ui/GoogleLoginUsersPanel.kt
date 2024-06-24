@@ -133,7 +133,11 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
       panel(FlowLayout(FlowLayout.LEFT, 0, 0)).also { p ->
         p.border = JBEmptyBorder(4)
         p.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        val label = JBLabel("Sign Out All", StudioIcons.Common.LOGOUT, SwingConstants.LEFT)
+
+        val text =
+          if (service<GoogleLoginService>().allUsersFlow.value.keys.size > 1) "Sign Out All"
+          else "Sign Out"
+        val label = JBLabel(text, StudioIcons.Common.LOGOUT, SwingConstants.LEFT)
         p.add(label)
         p.addMouseListener(
           object : MouseAdapter() {
