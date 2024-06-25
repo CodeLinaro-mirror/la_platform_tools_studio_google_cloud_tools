@@ -265,11 +265,11 @@ class GoogleLoginState(
     notificationGroup
       .createNotification(
         "Authentication error",
-        "Your session (for $features) has expired. Please log in again",
+        "Your session (for $features) has expired. Please sign in again",
         NotificationType.WARNING,
       )
       .addAction(
-        NotificationAction.createExpiring("Log in...") { _, _ ->
+        NotificationAction.createExpiring("Sign in...") { _, _ ->
           GoogleLoginService.instance.logInAsync(
             featureContext,
             preferredUser = PreferredUser.User(email),
