@@ -260,7 +260,7 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
       add(
         panel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
           add(
-            JButton("Log In").apply {
+            JButton("Sign In").apply {
               isOpaque = false
               putClientProperty(DEFAULT_STYLE_KEY, true)
               addActionListener {
