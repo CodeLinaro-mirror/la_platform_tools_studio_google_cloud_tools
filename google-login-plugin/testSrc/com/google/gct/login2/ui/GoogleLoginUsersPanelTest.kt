@@ -77,8 +77,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
 
   @get:Rule
   val ruleChain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
       .around(disposableRule)
       .around(projectRule)
       .around(EdtRule())

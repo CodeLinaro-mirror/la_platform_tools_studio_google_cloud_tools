@@ -73,8 +73,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest(
 
   @get:Rule
   val chain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
+    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
       .around(EdtRule())
       .around(ApplicationRule())
       .around(HeadlessDialogRule())

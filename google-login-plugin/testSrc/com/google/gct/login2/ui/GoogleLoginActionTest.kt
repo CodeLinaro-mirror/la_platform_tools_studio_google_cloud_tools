@@ -15,13 +15,11 @@
  */
 package com.google.gct.login2.ui
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
 import com.android.testutils.MockitoKt.mock
 import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.TestUtils
 import com.android.tools.adtui.swing.popup.JBPopupRule
-import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginUsersRule
@@ -51,8 +49,7 @@ class GoogleLoginActionTest {
 
   @get:Rule
   val chain: RuleChain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(disposableRule)
+    RuleChain.outerRule(disposableRule)
       .around(ApplicationRule())
       .around(popupRule)
       .around(loginUsersRule)
@@ -110,11 +107,7 @@ class GoogleLoginActionWithUninitializedServiceTest {
   private val disposableRule = DisposableRule()
 
   @get:Rule
-  val ruleChain =
-    RuleChain.outerRule(EdtRule())
-      .around(FlagRule(StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI, true))
-      .around(disposableRule)
-      .around(ApplicationRule())
+  val ruleChain = RuleChain.outerRule(EdtRule()).around(disposableRule).around(ApplicationRule())
 
   @Test
   fun testPresentation() {

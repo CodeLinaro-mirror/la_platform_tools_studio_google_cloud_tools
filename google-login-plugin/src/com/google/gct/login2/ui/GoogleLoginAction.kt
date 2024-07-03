@@ -15,21 +15,17 @@
  */
 package com.google.gct.login2.ui
 
-import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.GoogleLoginService
 import com.intellij.openapi.actionSystem.ActionUpdateThread
-import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.components.service
-import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.wm.IdeFrame
 import com.intellij.ui.NewUI
 import com.intellij.ui.RoundedIcon
-import com.intellij.ui.awt.RelativePoint
 import com.intellij.ui.scale.JBUIScale.scale
 import com.intellij.util.ui.ImageUtil
 import com.intellij.util.ui.JBImageIcon
@@ -41,7 +37,7 @@ import javax.swing.JComponent
 private const val SIGN_IN_MESSAGE = "Sign in to Google..."
 
 /** Action to open the Google Login panel. */
-class GoogleLoginAction : AnAction(), RightAlignedToolbarAction {
+class GoogleLoginAction : DumbAwareAction(), RightAlignedToolbarAction {
   override fun actionPerformed(event: AnActionEvent) {
     lateinit var popup: JBPopup
     val closePopup = { popup.closeOk(null) }
@@ -53,27 +49,15 @@ class GoogleLoginAction : AnAction(), RightAlignedToolbarAction {
       val source = inputEvent.source as JComponent
       popup.showUnderneathOf(source)
     } else {
-      val frame = event.dataContext.getData(IdeFrame.KEY)
-      if (frame != null) {
-        popup.show(RelativePoint.getCenterOf(frame.component))
-      } else {
-        // shouldn't happen, since we'll be disabled if the IdeFrame is null.
-        Logger.getInstance(GoogleLoginAction::class.java).warn("Failed to get login popup location")
-      }
+      popup.showInFocusCenter()
     }
   }
 
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    if (!StudioFlags.ENABLE_SETTINGS_ACCOUNT_UI.get()) {
-      val presentation = e.presentation
-      presentation.isEnabledAndVisible = false
-      return
-    }
-
     val presentation = e.presentation
-    val service = service<GoogleLoginService>()
+    val service = GoogleLoginService.instance
     // Disable the action if the frame is null, since we don't have a good place to put the popup
     // then. Also, the service can take some time to initialize; until it is, stay disabled.
     presentation.isEnabled = e.dataContext.getData(IdeFrame.KEY) != null && service.isInitialized

@@ -211,9 +211,12 @@ class GoogleLoginState(
   private fun OAuthData.makeCredential(): Credential {
     val cred: Credential =
       GoogleCredential.Builder()
-        .setJsonFactory(jsonFactory)
-        .setTransport(transport)
-        .setClientSecrets(clientSecrets)
+        .apply {
+          setTokenServerEncodedUrl(tokenUrl) // "https://oauth2.googleapis.com/token"
+          jsonFactory = this@GoogleLoginState.jsonFactory
+          transport = this@GoogleLoginState.transport
+          setClientSecrets(clientSecrets)
+        }
         .build()
 
     cred.setAccessToken(fetchAccessToken())

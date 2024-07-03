@@ -19,7 +19,6 @@ import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.common.annotations.VisibleForTesting
-import com.google.gct.login2.GoogleLoginUtils.showErrorDialog
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.login2.common.UiFacade

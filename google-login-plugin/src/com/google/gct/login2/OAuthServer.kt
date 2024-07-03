@@ -15,10 +15,12 @@
  */
 package com.google.gct.login2
 
+import com.google.api.client.auth.oauth2.ClientParametersAuthentication
+import com.google.api.client.auth.oauth2.RefreshTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
-import com.google.api.client.googleapis.auth.oauth2.GoogleRefreshTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
+import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
@@ -59,6 +61,14 @@ interface OAuthServer {
   ): Userinfo
 }
 
+private val testServerRootUrl = System.getProperty("oauth.use.local.server.for.test")
+private const val OAUTH_SERVER_ROOT_URL = "https://oauth2.googleapis.com"
+
+internal val tokenUrl
+  get() = "${testServerRootUrl ?: OAUTH_SERVER_ROOT_URL}/token"
+private val revokeUrl
+  get() = "${testServerRootUrl ?: OAUTH_SERVER_ROOT_URL}/revoke"
+
 object GoogleOAuthServer : OAuthServer {
   override fun getToken(
     transport: HttpTransport,
@@ -69,6 +79,7 @@ object GoogleOAuthServer : OAuthServer {
     return GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,
+        tokenUrl,
         clientSecrets.details.clientId,
         clientSecrets.details.clientSecret,
         authorizationCodeHolder.authorizationCode,
@@ -79,7 +90,7 @@ object GoogleOAuthServer : OAuthServer {
   }
 
   override fun revokeToken(token: String) {
-    val url = "https://oauth2.googleapis.com/revoke?token=$token"
+    val url = "$revokeUrl?token=$token"
     HttpRequests.post(url, ContentType.APPLICATION_FORM_URLENCODED.toString())
       .productNameAsUserAgent()
       .connectTimeout(3000)
@@ -95,14 +106,14 @@ object GoogleOAuthServer : OAuthServer {
     refreshToken: String,
   ): GoogleTokenResponse {
     val request =
-      GoogleRefreshTokenRequest(
-        transport,
-        jsonFactory,
-        refreshToken,
-        clientSecrets.details.clientId,
-        clientSecrets.details.clientSecret,
-      )
-    return request.execute()
+      RefreshTokenRequest(transport, jsonFactory, GenericUrl(tokenUrl), refreshToken).apply {
+        clientAuthentication =
+          ClientParametersAuthentication(
+            clientSecrets.details.clientId,
+            clientSecrets.details.clientSecret,
+          )
+      }
+    return request.executeUnparsed().parseAs(GoogleTokenResponse::class.java)
   }
 
   override fun retrieveUserInfo(
@@ -112,7 +123,12 @@ object GoogleOAuthServer : OAuthServer {
   ): Userinfo {
     val appName = ApplicationNamesInfo.getInstance().fullProductName
     val oauth2 =
-      Oauth2.Builder(transport, jsonFactory, credential).setApplicationName(appName).build()
+      Oauth2.Builder(transport, jsonFactory, credential)
+        .apply {
+          rootUrl = testServerRootUrl ?: rootUrl
+          applicationName = appName
+        }
+        .build()
     return oauth2.userinfo().get().execute()
   }
 }
