@@ -17,14 +17,10 @@
 
 package com.google.gct.login2
 
-import com.android.testutils.MockitoKt
 import com.android.testutils.waitForCondition
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
-import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
-import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
-import com.google.api.client.json.JsonFactory
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -42,7 +38,6 @@ import org.junit.rules.RuleChain
  * This is mainly for testing out [GoogleLoginService.activeUserFlow] and
  * [GoogleLoginService.allUsersFlow].
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class LoginUsersTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
@@ -50,11 +45,13 @@ class LoginUsersTest {
 
   private lateinit var settings: GoogleLoginApplicationSettings
   private lateinit var oAuthServer: FakeOAuthServer
+  private lateinit var transport: FakeTokenServerTransport
 
   @Before
   fun setUp() {
     settings = GoogleLoginApplicationSettings()
     oAuthServer = FakeOAuthServer()
+    transport = FakeTokenServerTransport()
   }
 
   @Test
@@ -219,39 +216,17 @@ class LoginUsersTest {
 
   @Test
   fun `error when refreshing token results in LoggedIn update`() = runTest {
-    var shouldThrow = false
-    val errorOAuthServer =
-      object : FakeOAuthServer() {
-          override fun refreshToken(
-            transport: HttpTransport,
-            jsonFactory: JsonFactory,
-            clientSecrets: GoogleClientSecrets,
-            refreshToken: String,
-          ): GoogleTokenResponse {
-            if (shouldThrow) {
-              // If we're in the body of the test, throw
-              throw MockitoKt.mock<TokenResponseException>()
-            } else return tokenResponse
-          }
-        }
-        .apply {
-          tokenResponse =
-            GoogleTokenResponse().apply {
-              refreshToken = "refreshToken"
-              accessToken = "accessToken"
-              expiresInSeconds = 0 // Make it expire instantly
-            }
-        }
-
-    val loginService = initGoogleLoginService(errorOAuthServer)
+    val serverTransport = FakeTokenServerTransport(mode = FakeTokenServerTransport.Mode.EXPIRE)
+    val loginService = initGoogleLoginService(transport = serverTransport)
     loginService.logIn(features = setOf(loginFeatureRule.FEATURE1))
-    shouldThrow = true
+
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
     assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
       .containsExactlyElementsIn(setOf(loginFeatureRule.ENFORCED, loginFeatureRule.FEATURE1))
 
     try {
+      serverTransport.mode = FakeTokenServerTransport.Mode.ERROR
       loginService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
     } catch (e: TokenResponseException) {
       // ignore
@@ -261,9 +236,16 @@ class LoginUsersTest {
   }
 
   private fun initGoogleLoginService(
-    oAuthServer: OAuthServer = this.oAuthServer
+    transport: HttpTransport = this.transport,
+    oAuthServer: OAuthServer = this.oAuthServer,
   ): GoogleLoginService {
-    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), FakeUiFacade(), oAuthServer, settings)
+    return GoogleLoginServiceImpl(
+        FakeGoogleAccountClient(),
+        transport,
+        FakeUiFacade(),
+        oAuthServer,
+        settings,
+      )
       .apply {
         Disposer.register(projectRule.disposable, this)
         waitForCondition(1.seconds) { isInitialized }

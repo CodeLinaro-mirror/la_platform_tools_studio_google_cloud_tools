@@ -264,6 +264,7 @@ class V2MigrationUtilsKtTest {
   private fun createGoogleLoginService(): GoogleLoginServiceImpl {
     return GoogleLoginServiceImpl(
         FakeGoogleAccountClient(),
+        FakeTokenServerTransport(),
         FakeUiFacade(),
         FakeOAuthServer(),
         settings,

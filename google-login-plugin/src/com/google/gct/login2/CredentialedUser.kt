@@ -35,7 +35,7 @@ data class CredentialedUser(
   }
 
   internal fun getCredential(feature: LoginFeature): Credential? {
-    return feature2LoginStateMap[feature]?.makeCredential()
+    return feature2LoginStateMap[feature]?.getCredential()
   }
 
   internal fun fetchAccessToken(feature: LoginFeature): String? {

@@ -21,6 +21,8 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
+import com.google.api.client.http.HttpTransport
+import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.gct.login.GoogleLoginPrefs
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
@@ -134,6 +136,7 @@ interface GoogleLoginService {
 /** An implementation of [GoogleLoginService]. */
 internal class GoogleLoginServiceImpl(
   private val accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
+  private val transport: HttpTransport = NetHttpTransport(),
   private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
   private val oAuthServer: OAuthServer = GoogleOAuthServer,
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
@@ -259,7 +262,13 @@ internal class GoogleLoginServiceImpl(
   ): Boolean {
     return suspendCancellableCoroutine<Boolean> { cont ->
       val state =
-        GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
+        GoogleLoginState(
+          transport,
+          studioClientInfo,
+          uiFacade,
+          oAuthServer,
+          loginApplicationSettings,
+        )
 
       val task =
         object :
@@ -418,6 +427,7 @@ internal class GoogleLoginServiceImpl(
           val state =
             GoogleLoginState.createFromPersistence(
               oAuthDataStore,
+              transport,
               studioClientInfo,
               uiFacade,
               oAuthServer,
@@ -444,7 +454,7 @@ internal class GoogleLoginServiceImpl(
   override fun dispose() = Unit
 
   private fun GoogleLoginState.createCredentialedUser(): CredentialedUser? {
-    val credential = makeCredential() ?: return null
+    val credential = getCredential() ?: return null
     val userInfo = accountClient.getUserInfo(credential)
     val image = userInfo?.let { accountClient.getUserPicture(it) }
     return CredentialedUser(

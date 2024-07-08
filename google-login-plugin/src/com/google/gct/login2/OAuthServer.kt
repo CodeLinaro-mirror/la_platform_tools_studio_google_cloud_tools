@@ -15,12 +15,9 @@
  */
 package com.google.gct.login2
 
-import com.google.api.client.auth.oauth2.ClientParametersAuthentication
-import com.google.api.client.auth.oauth2.RefreshTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
-import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
@@ -44,14 +41,6 @@ interface OAuthServer {
 
   /** Revokes the given [token]. */
   fun revokeToken(token: String)
-
-  /** Refreshes the access token. */
-  fun refreshToken(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    clientSecrets: GoogleClientSecrets,
-    refreshToken: String,
-  ): GoogleTokenResponse
 
   /** Retrieves the user info given the user credentials. */
   fun retrieveUserInfo(
@@ -97,23 +86,6 @@ object GoogleOAuthServer : OAuthServer {
       .write(
         ""
       ) // Setting content-length is required but not taken for some reason, so empty body here.
-  }
-
-  override fun refreshToken(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    clientSecrets: GoogleClientSecrets,
-    refreshToken: String,
-  ): GoogleTokenResponse {
-    val request =
-      RefreshTokenRequest(transport, jsonFactory, GenericUrl(tokenUrl), refreshToken).apply {
-        clientAuthentication =
-          ClientParametersAuthentication(
-            clientSecrets.details.clientId,
-            clientSecrets.details.clientSecret,
-          )
-      }
-    return request.executeUnparsed().parseAs(GoogleTokenResponse::class.java)
   }
 
   override fun retrieveUserInfo(

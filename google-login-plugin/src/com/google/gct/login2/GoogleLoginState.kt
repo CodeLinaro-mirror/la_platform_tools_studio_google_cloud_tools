@@ -16,12 +16,13 @@
 package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.Credential
-import com.google.api.client.auth.oauth2.TokenResponseException
+import com.google.api.client.auth.oauth2.CredentialRefreshListener
+import com.google.api.client.auth.oauth2.TokenErrorResponse
+import com.google.api.client.auth.oauth2.TokenResponse
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
-import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.client.json.gson.GsonFactory
 import com.google.gct.login2.common.OAuthDataStore
@@ -32,7 +33,6 @@ import com.intellij.notification.NotificationGroup
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.diagnostic.Logger
 import java.io.IOException
-import java.util.GregorianCalendar
 import java.util.concurrent.atomic.AtomicReference
 
 private val logger: Logger
@@ -47,6 +47,7 @@ private val logger: Logger
  * @param oAuthServer the server for obtaining oAuth credentials
  */
 class GoogleLoginState(
+  private val transport: HttpTransport,
   private val clientSecrets: GoogleClientSecrets,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
@@ -58,7 +59,21 @@ class GoogleLoginState(
       ?: error("No Google Login group registered.")
 
   private val jsonFactory: JsonFactory = GsonFactory()
-  private val transport: HttpTransport = NetHttpTransport()
+  private val tokenRefreshListener =
+    object : CredentialRefreshListener {
+      override fun onTokenResponse(credential: Credential, tokenResponse: TokenResponse) = Unit
+
+      override fun onTokenErrorResponse(
+        credential: Credential,
+        tokenErrorResponse: TokenErrorResponse?,
+      ) {
+        logger.warn("Error on token refresh: $tokenErrorResponse")
+        val lastOAuthData = oAuthData.getAndSet(null) ?: return
+
+        // We ask the user to log into the previously allowed features again.
+        showSessionExpiredNotification(lastOAuthData.allowedFeatures)
+      }
+    }
 
   fun getAllowedFeatures(): Set<LoginFeature> {
     return oAuthData.get()?.allowedFeatures ?: emptySet()
@@ -79,75 +94,20 @@ class GoogleLoginState(
     private set
 
   /**
-   * Returns an OAuth2 access token or null if it's already revoked.
+   * Returns an OAuth2 access token
    *
    * @throws IOException if something goes wrong while refreshing the token.
-   *
-   * Note there's behavior change compared to v1: we don't try to log in user again here if
-   * credentials are missing.
    */
   fun fetchAccessToken(): String? {
     val lastOAuthData = oAuthData.get() ?: return null
+    val credential = lastOAuthData.credential
 
-    if (isAccessTokenExpired(lastOAuthData.accessTokenExpiryTime)) {
-      refreshOAuth2Token(lastOAuthData)
-    }
-
-    return oAuthData.get()?.accessToken
+    if (credential.expiresInSeconds <= 0L) lastOAuthData.credential.refreshToken()
+    return credential.accessToken
   }
 
-  fun fetchOAuth2ClientId(): String {
-    return clientSecrets.details.clientId
-  }
-
-  fun fetchOAuth2ClientSecret(): String {
-    return clientSecrets.details.clientSecret
-  }
-
-  /**
-   * Returns the OAuth2 refresh token.
-   *
-   * @return the refresh token, or `null`.
-   *
-   * TODO: Note there's behavior change compared to v1: we don't try to log in user again here if
-   *   credentials are missing.
-   */
-  fun fetchOAuth2RefreshToken(): String? {
-    return oAuthData.get()?.refreshToken
-  }
-
-  /**
-   * Makes a request to get an OAuth2 access token (short-lived) from [lastOAuthData].
-   *
-   * If there's concurrent requests, we will just make one request goes through.
-   *
-   * @throws IOException if something goes wrong while fetching the token.
-   */
-  private fun refreshOAuth2Token(lastOAuthData: OAuthData) {
-    try {
-      oAuthData.updateAndGet { old ->
-        old ?: return@updateAndGet null
-        if (old != lastOAuthData) return@updateAndGet old
-
-        val authResponse =
-          oAuthServer.refreshToken(transport, jsonFactory, clientSecrets, old.refreshToken)
-
-        lastOAuthData.copy(
-          accessToken = authResponse.accessToken,
-          accessTokenExpiryTime =
-            (GregorianCalendar().timeInMillis / 1000 + authResponse.expiresInSeconds),
-        )
-
-        // Note we don't need to update GoogleLoginApplicationSettings because we don't store access
-        // tokens.
-      }
-    } catch (e: TokenResponseException) {
-      val status = oAuthData.compareAndSet(lastOAuthData, null)
-
-      // We ask the user to log into the previously allowed features again.
-      if (status) showSessionExpiredNotification(lastOAuthData.allowedFeatures)
-      throw e
-    }
+  fun getCredential(): Credential? {
+    return oAuthData.get()?.credential
   }
 
   /**
@@ -172,7 +132,7 @@ class GoogleLoginState(
       val authResponse: GoogleTokenResponse =
         oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
       updateUserCredentials(authResponse, featuresRequired)
-      makeCredential()
+      oAuthData.get()?.credential
     }
   }
 
@@ -188,7 +148,7 @@ class GoogleLoginState(
     try {
       oAuthData.updateAndGet { old ->
         old ?: return@updateAndGet null
-        oAuthServer.revokeToken(old.accessToken ?: old.refreshToken)
+        oAuthServer.revokeToken(old.credential.accessToken ?: old.credential.refreshToken)
         null
       }
     } catch (e: IOException) {
@@ -200,15 +160,15 @@ class GoogleLoginState(
     return status
   }
 
-  fun makeCredential(): Credential? {
-    return oAuthData.get()?.makeCredential()
-  }
-
   fun makeOAuthDataStore(): OAuthDataStore? {
     return oAuthData.get()?.toOAuthDataStore()
   }
 
-  private fun OAuthData.makeCredential(): Credential {
+  private fun makeCredential(
+    accessToken: String?,
+    refreshToken: String,
+    accessTokenExpiryTimeInSeconds: Long,
+  ): Credential {
     val cred: Credential =
       GoogleCredential.Builder()
         .apply {
@@ -216,11 +176,13 @@ class GoogleLoginState(
           jsonFactory = this@GoogleLoginState.jsonFactory
           transport = this@GoogleLoginState.transport
           setClientSecrets(clientSecrets)
+          addRefreshListener(tokenRefreshListener)
         }
         .build()
 
-    cred.setAccessToken(fetchAccessToken())
+    cred.setAccessToken(accessToken)
     cred.setRefreshToken(refreshToken)
+    cred.setExpiresInSeconds(accessTokenExpiryTimeInSeconds)
 
     return cred
   }
@@ -228,7 +190,7 @@ class GoogleLoginState(
   private fun OAuthData.toOAuthDataStore(): OAuthDataStore {
     return OAuthDataStore(
       userEmail = email,
-      refreshToken = refreshToken,
+      refreshToken = credential.refreshToken,
       allowedFeatures = allowedFeatures,
     )
   }
@@ -240,27 +202,22 @@ class GoogleLoginState(
 
     val newOAuthData =
       OAuthData(
-        refreshToken = tokenResponse.refreshToken ?: error("No refresh token fetched."),
-        accessToken = tokenResponse.accessToken,
-        accessTokenExpiryTime =
-          (System.currentTimeMillis() / 1000 + tokenResponse.expiresInSeconds),
+        credential =
+          makeCredential(
+            accessToken = tokenResponse.accessToken,
+            refreshToken = tokenResponse.refreshToken,
+            accessTokenExpiryTimeInSeconds = tokenResponse.expiresInSeconds,
+          ),
         allowedFeatures = features,
       )
 
     email =
-      oAuthServer.retrieveUserInfo(transport, jsonFactory, newOAuthData.makeCredential()).email
+      oAuthServer.retrieveUserInfo(transport, jsonFactory, newOAuthData.credential).email
         ?: error("No email fetched.")
 
     oAuthData.updateAndGet {
       newOAuthData.also { settings.saveIncrementalOAuthData(it.toOAuthDataStore()) }
     }
-  }
-
-  private fun isAccessTokenExpired(expirationTimeInSeconds: Long): Boolean {
-    // Backwards compat: consider token expired if it was never initialized
-    if (expirationTimeInSeconds == 0L) return true
-    val currentTimeInSeconds = GregorianCalendar().timeInMillis / 1000
-    return currentTimeInSeconds >= expirationTimeInSeconds
   }
 
   private fun showSessionExpiredNotification(featureContext: Set<LoginFeature>) {
@@ -283,33 +240,30 @@ class GoogleLoginState(
       .notify(null)
   }
 
-  data class OAuthData(
-    val refreshToken: String,
-    val accessToken: String?,
-    val accessTokenExpiryTime: Long,
-    val allowedFeatures: Set<LoginFeature>,
-  )
+  data class OAuthData(val credential: Credential, val allowedFeatures: Set<LoginFeature>)
 
   companion object {
     fun createFromPersistence(
       oAuthDataStore: OAuthDataStore,
+      transport: HttpTransport,
       clientSecrets: GoogleClientSecrets,
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
     ): GoogleLoginState {
-      return GoogleLoginState(clientSecrets, uiFacade, oAuthServer, settings).apply {
+      return GoogleLoginState(transport, clientSecrets, uiFacade, oAuthServer, settings).apply {
         email = oAuthDataStore.userEmail
 
         val refreshToken = oAuthDataStore.refreshToken ?: return@apply
 
-        oAuthData.set(
-          OAuthData(
-            refreshToken = refreshToken,
+        val credential =
+          makeCredential(
             accessToken = null,
-            accessTokenExpiryTime = 0L,
-            allowedFeatures = oAuthDataStore.allowedFeatures,
+            refreshToken = refreshToken,
+            accessTokenExpiryTimeInSeconds = 0,
           )
+        oAuthData.set(
+          OAuthData(credential = credential, allowedFeatures = oAuthDataStore.allowedFeatures)
         )
       }
     }

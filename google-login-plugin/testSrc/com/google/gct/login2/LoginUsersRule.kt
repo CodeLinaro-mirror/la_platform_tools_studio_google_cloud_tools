@@ -37,14 +37,20 @@ class LoginUsersRule : NamedExternalResource() {
   private val oAuthServer = FakeOAuthServer()
   private val client = FakeGoogleAccountClient()
   private val uiFacade = FakeUiFacade()
+  private val httpTransport = FakeTokenServerTransport()
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
 
     loginService =
-      GoogleLoginServiceImpl(client, uiFacade, oAuthServer, GoogleLoginApplicationSettings()).also {
-        Disposer.register(disposable, it)
-      }
+      GoogleLoginServiceImpl(
+          client,
+          httpTransport,
+          uiFacade,
+          oAuthServer,
+          GoogleLoginApplicationSettings(),
+        )
+        .also { Disposer.register(disposable, it) }
     waitForCondition(1.seconds) { loginService.isInitialized }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
