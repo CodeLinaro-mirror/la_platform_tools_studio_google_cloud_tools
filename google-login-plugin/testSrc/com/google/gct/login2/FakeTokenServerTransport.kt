@@ -62,7 +62,7 @@ class FakeTokenServerTransport(var mode: Mode = Mode.NORMAL) : MockHttpTransport
                   GoogleTokenResponse().apply {
                     refreshToken = DEFAULT_REFRESH_TOKEN
                     accessToken = DEFAULT_ACCESS_TOKEN
-                    expiresInSeconds = if (mode == Mode.NORMAL) 3599 else 0
+                    expiresInSeconds = if (mode == Mode.NORMAL) 3599 else 15
                     tokenType = "Bearer"
                     idToken = createJwtIdToken(email)
                   }
