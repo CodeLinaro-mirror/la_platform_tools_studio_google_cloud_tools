@@ -18,6 +18,7 @@ package com.google.gct.login2
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.auth.oauth2.DefaultPKCEProvider
 import com.google.common.annotations.VisibleForTesting
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.LoginCallbackHandler
@@ -109,7 +110,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     private val authorizationCodeCallback: (AuthorizationCodeHolder) -> Credential?,
   ) : LoginCallbackHandler {
     private val callbackPath = "/CALLBACK_AUTH"
-    private val pkce = Pkce()
+    private val pkce = DefaultPKCEProvider()
     private var redirectUri = ""
 
     /** Returns a redirect URL to the login page. */
@@ -120,8 +121,8 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
         .setScopes(scopes)
         .set("login_hint", preferredUser)
         .apply {
-          codeChallenge = pkce.getChallenge()
-          codeChallengeMethod = pkce.getChallengeMethod()
+          codeChallenge = pkce.codeChallenge
+          codeChallengeMethod = pkce.codeChallengeMethod
         }
         .build()
     }
@@ -131,7 +132,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     /** Update credentials for [server] with callbacks from the login page. */
     override fun handle(request: HttpServletRequest, response: HttpServletResponse): Boolean {
       val authorizationCodeHolder =
-        AuthorizationCodeHolder(request.getParameter("code"), redirectUri, pkce.getCodeVerifier())
+        AuthorizationCodeHolder(request.getParameter("code"), redirectUri, pkce.codeVerifier)
       authorizationCodeCallback(authorizationCodeHolder)
       return true
     }

@@ -15,16 +15,13 @@
  */
 package com.google.gct.login2.common
 
-import com.google.gct.login2.Pkce
-
 /**
  * Data holder for exchanging for an access token
  *
  * @param authorizationCode: the authorization code returned from the request.
  * @param redirectUrl: the redirect uri that's used for Google's authorization server sending a
  *   response to studio.
- * @param codeVerifier: the code verifier created by [Pkce], this is needed for supporting PKCE
- *   protocol.
+ * @param codeVerifier: the pkce code verifier.
  */
 data class AuthorizationCodeHolder(
   val authorizationCode: String,
