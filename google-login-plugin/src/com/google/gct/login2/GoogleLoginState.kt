@@ -52,6 +52,7 @@ class GoogleLoginState(
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
   private val settings: GoogleLoginApplicationSettings,
+  private val accountClient: GoogleAccountClient,
 ) {
   private val oAuthData = AtomicReference<OAuthData?>(null)
   private val notificationGroup =
@@ -211,9 +212,7 @@ class GoogleLoginState(
         allowedFeatures = features,
       )
 
-    email =
-      oAuthServer.retrieveUserInfo(transport, jsonFactory, newOAuthData.credential).email
-        ?: error("No email fetched.")
+    email = accountClient.getUserInfo(newOAuthData.credential)?.email ?: error("No email fetched.")
 
     oAuthData.updateAndGet {
       newOAuthData.also { settings.saveIncrementalOAuthData(it.toOAuthDataStore()) }
@@ -250,22 +249,31 @@ class GoogleLoginState(
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
+      accountClient: GoogleAccountClient,
     ): GoogleLoginState {
-      return GoogleLoginState(transport, clientSecrets, uiFacade, oAuthServer, settings).apply {
-        email = oAuthDataStore.userEmail
-
-        val refreshToken = oAuthDataStore.refreshToken ?: return@apply
-
-        val credential =
-          makeCredential(
-            accessToken = null,
-            refreshToken = refreshToken,
-            accessTokenExpiryTimeInSeconds = 0,
-          )
-        oAuthData.set(
-          OAuthData(credential = credential, allowedFeatures = oAuthDataStore.allowedFeatures)
+      return GoogleLoginState(
+          transport,
+          clientSecrets,
+          uiFacade,
+          oAuthServer,
+          settings,
+          accountClient,
         )
-      }
+        .apply {
+          email = oAuthDataStore.userEmail
+
+          val refreshToken = oAuthDataStore.refreshToken ?: return@apply
+
+          val credential =
+            makeCredential(
+              accessToken = null,
+              refreshToken = refreshToken,
+              accessTokenExpiryTimeInSeconds = 0,
+            )
+          oAuthData.set(
+            OAuthData(credential = credential, allowedFeatures = oAuthDataStore.allowedFeatures)
+          )
+        }
     }
   }
 }

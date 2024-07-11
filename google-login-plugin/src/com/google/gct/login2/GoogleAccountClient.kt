@@ -34,17 +34,25 @@ interface GoogleAccountClient {
   fun getUserInfo(credential: Credential): Userinfo?
 }
 
+private val testServerRootUrl = System.getProperty("oauth.use.local.server.for.test")
+
 class GoogleAccountClientImpl : GoogleAccountClient {
   private val LOG
     get() = Logger.getInstance(GoogleLoginUtils::class.java)
 
   override fun getUserPicture(userInfo: Userinfo): Image? =
-    ImageIO.read(GoogleLoginUtils.appendSizeParameter(userInfo.picture))
+    try {
+      ImageIO.read(GoogleLoginUtils.appendSizeParameter(userInfo.picture))
+    } catch (e: Exception) {
+      LOG.warn("Failed to fetch user picture", e)
+      null
+    }
 
   override fun getUserInfo(credential: Credential): Userinfo? {
     val userInfoService =
       Oauth2.Builder(NetHttpTransport(), GsonFactory(), credential)
         .setApplicationName("Android Studio")
+        .apply { rootUrl = testServerRootUrl ?: rootUrl }
         .build()
 
     return try {

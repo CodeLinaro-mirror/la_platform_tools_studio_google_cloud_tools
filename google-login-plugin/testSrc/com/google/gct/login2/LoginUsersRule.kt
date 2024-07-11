@@ -62,10 +62,7 @@ class LoginUsersRule : NamedExternalResource() {
     picture: Image? = null,
     features: Collection<LoginFeature> = LoginFeature.EP_NAME.extensionList,
   ) {
-    val user = Userinfo().setEmail(email).setName(name)
-    oAuthServer.userInfoResponse = user
-
-    client.userInfo = user
+    client.userInfo = Userinfo().setEmail(email).setName(name)
     client.picture = picture
 
     runBlocking {

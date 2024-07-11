@@ -15,21 +15,6 @@
  */
 package com.google.gct.login2
 
-import com.google.api.client.http.HttpRequestInitializer
-import com.google.api.client.http.HttpTransport
-import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.model.Userinfo
-
-internal const val TEST_EMAIL = "test_user@gmail.com"
-
 open class FakeOAuthServer : OAuthServer by GoogleOAuthServer {
-  var userInfoResponse = Userinfo().setEmail(TEST_EMAIL)
-
   override fun revokeToken(token: String) = Unit
-
-  override fun retrieveUserInfo(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer,
-  ): Userinfo = userInfoResponse
 }

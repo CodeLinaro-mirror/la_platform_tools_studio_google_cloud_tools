@@ -18,13 +18,9 @@ package com.google.gct.login2
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
-import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.Oauth2
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.common.AuthorizationCodeHolder
-import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.util.io.HttpRequests
 import java.io.IOException
 import org.apache.http.entity.ContentType
@@ -41,13 +37,6 @@ interface OAuthServer {
 
   /** Revokes the given [token]. */
   fun revokeToken(token: String)
-
-  /** Retrieves the user info given the user credentials. */
-  fun retrieveUserInfo(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer,
-  ): Userinfo
 }
 
 private val testServerRootUrl = System.getProperty("oauth.use.local.server.for.test")
@@ -86,21 +75,5 @@ object GoogleOAuthServer : OAuthServer {
       .write(
         ""
       ) // Setting content-length is required but not taken for some reason, so empty body here.
-  }
-
-  override fun retrieveUserInfo(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    credential: HttpRequestInitializer,
-  ): Userinfo {
-    val appName = ApplicationNamesInfo.getInstance().fullProductName
-    val oauth2 =
-      Oauth2.Builder(transport, jsonFactory, credential)
-        .apply {
-          rootUrl = testServerRootUrl ?: rootUrl
-          applicationName = appName
-        }
-        .build()
-    return oauth2.userinfo().get().execute()
   }
 }

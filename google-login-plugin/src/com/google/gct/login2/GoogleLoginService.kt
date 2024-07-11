@@ -260,7 +260,7 @@ internal class GoogleLoginServiceImpl(
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ): Boolean {
-    return suspendCancellableCoroutine<Boolean> { cont ->
+    return suspendCancellableCoroutine { cont ->
       val state =
         GoogleLoginState(
           transport,
@@ -268,6 +268,7 @@ internal class GoogleLoginServiceImpl(
           uiFacade,
           oAuthServer,
           loginApplicationSettings,
+          accountClient,
         )
 
       val task =
@@ -432,6 +433,7 @@ internal class GoogleLoginServiceImpl(
               uiFacade,
               oAuthServer,
               loginApplicationSettings,
+              accountClient,
             )
 
           state.createCredentialedUser()?.let {

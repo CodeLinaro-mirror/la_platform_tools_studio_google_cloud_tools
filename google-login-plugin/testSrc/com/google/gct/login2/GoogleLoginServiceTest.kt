@@ -25,7 +25,6 @@ import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.http.HttpTransport
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
@@ -54,25 +53,20 @@ import org.mockito.Mockito.verify
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
-  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
+  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)!!
 
   private lateinit var settings: GoogleLoginApplicationSettings
 
-  private lateinit var uiFacade: FakeUiFacade
-  private lateinit var oAuthServer: FakeOAuthServer
-  private lateinit var httpTransport: FakeTokenServerTransport
-  private lateinit var tracker: TestUsageTracker
+  private val uiFacade = FakeUiFacade()
+  private val oAuthServer = FakeOAuthServer()
+  private val httpTransport = FakeTokenServerTransport()
+  private val tracker =
+    TestUsageTracker(VirtualTimeScheduler()).also { UsageTracker.setWriterForTest(it) }
+  private val accountClient = FakeGoogleAccountClient()
 
   @Before
   fun setUp() {
     settings = GoogleLoginApplicationSettings()
-
-    oAuthServer = FakeOAuthServer()
-    uiFacade = FakeUiFacade()
-    httpTransport = FakeTokenServerTransport()
-
-    tracker = TestUsageTracker(VirtualTimeScheduler())
-    UsageTracker.setWriterForTest(tracker)
   }
 
   @After
@@ -788,7 +782,7 @@ class GoogleLoginServiceTest {
     val spyUiFacade: UiFacade = spy(FakeUiFacade())
     val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
 
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user1@gmail.com")
+    accountClient.userInfo.email = "user1@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.ENFORCED),
@@ -803,7 +797,7 @@ class GoogleLoginServiceTest {
 
     // Has prompt as there's user switch during the authorization flow.
     clearInvocations(spyUiFacade)
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
+    accountClient.userInfo.email = "user2@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
@@ -817,7 +811,7 @@ class GoogleLoginServiceTest {
 
     // No prompt as the active user is not really switched from AS's perspective.
     clearInvocations(spyUiFacade)
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
+    accountClient.userInfo.email = "user2@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE2),
@@ -839,17 +833,10 @@ class GoogleLoginServiceTest {
       null
     }
     val service =
-      GoogleLoginServiceImpl(
-          FakeGoogleAccountClient(),
-          httpTransport,
-          uiFacade,
-          oAuthServer,
-          settings,
-        )
-        .apply {
-          application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
-          Disposer.register(projectRule.disposable, this)
-        }
+      GoogleLoginServiceImpl(accountClient, httpTransport, uiFacade, oAuthServer, settings).apply {
+        application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
+        Disposer.register(projectRule.disposable, this)
+      }
     val activeUserFlow = service.activeUserFlow
     val allUsersFlow = service.allUsersFlow
     assertThat(activeUserFlow.value).isNull()
@@ -911,18 +898,11 @@ class GoogleLoginServiceTest {
     uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer,
   ): GoogleLoginService {
-    return GoogleLoginServiceImpl(
-        FakeGoogleAccountClient(),
-        transport,
-        uiFacade,
-        oAuthServer,
-        settings,
-      )
-      .apply {
-        application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
-        Disposer.register(projectRule.disposable, this)
-        waitForCondition(1.seconds) { isInitialized }
-      }
+    return GoogleLoginServiceImpl(accountClient, transport, uiFacade, oAuthServer, settings).apply {
+      application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
+      Disposer.register(projectRule.disposable, this)
+      waitForCondition(1.seconds) { isInitialized }
+    }
   }
 
   private fun createVetoableLogoutListener(canLogout: Boolean, logOut: () -> Unit) =
