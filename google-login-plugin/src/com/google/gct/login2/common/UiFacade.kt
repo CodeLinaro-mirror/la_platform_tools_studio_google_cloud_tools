@@ -38,15 +38,6 @@ interface UiFacade {
   ): Boolean
 
   /**
-   * Displays an error dialog with a specified title and message and blocks until the user dismisses
-   * it.
-   *
-   * @param title the specified title
-   * @param message the specified message
-   */
-  fun showErrorDialog(title: String, message: String)
-
-  /**
    * Displays a question dialog with a specified title and yes/no question, blocks until the user
    * responds, and returns the user's response.
    *

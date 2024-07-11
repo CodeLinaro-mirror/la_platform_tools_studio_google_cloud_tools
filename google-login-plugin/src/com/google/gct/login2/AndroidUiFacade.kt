@@ -90,10 +90,6 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     return true
   }
 
-  override fun showErrorDialog(title: String, message: String) {
-    GoogleLoginUtils.showErrorDialog(message, title)
-  }
-
   override fun askYesOrNo(title: String, message: String): Boolean {
     return MessageDialogBuilder.yesNo(title, message).guessWindowAndAsk()
   }
