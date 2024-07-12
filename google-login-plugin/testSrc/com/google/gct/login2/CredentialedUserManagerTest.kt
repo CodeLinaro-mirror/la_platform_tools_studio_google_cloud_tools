@@ -50,7 +50,7 @@ class CredentialedUserManagerTest {
   private fun getActiveUser() = manager.getActiveUserFlow().value
 
   private fun createPlaceHolderUser(userString: String): CredentialedUser {
-    return CredentialedUser.createPlaceholder(userString)
+    return CredentialedUser.createTestUser(userString)
   }
 
   @Test

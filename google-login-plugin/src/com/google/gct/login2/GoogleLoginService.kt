@@ -157,7 +157,7 @@ internal class GoogleLoginServiceImpl(
     val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
     if (testModeUser != null) {
       logger.info("Added fake Google user: $testModeUser")
-      userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
+      userManager.addOrUpdateUser(CredentialedUser.createTestUser(testModeUser))
       setActiveUser(testModeUser)
       isInitialized = true
     } else {
