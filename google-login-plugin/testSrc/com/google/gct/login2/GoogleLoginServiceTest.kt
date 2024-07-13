@@ -62,7 +62,7 @@ class GoogleLoginServiceTest {
   private val httpTransport = FakeTokenServerTransport()
   private val tracker =
     TestUsageTracker(VirtualTimeScheduler()).also { UsageTracker.setWriterForTest(it) }
-  private val accountClient = FakeGoogleAccountClient()
+  private val accountClient = FakeGoogleAccountClient(httpTransport)
 
   @Before
   fun setUp() {
@@ -782,7 +782,7 @@ class GoogleLoginServiceTest {
     val spyUiFacade: UiFacade = spy(FakeUiFacade())
     val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
 
-    accountClient.userInfo.email = "user1@gmail.com"
+    httpTransport.email = "user1@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.ENFORCED),
@@ -797,7 +797,8 @@ class GoogleLoginServiceTest {
 
     // Has prompt as there's user switch during the authorization flow.
     clearInvocations(spyUiFacade)
-    accountClient.userInfo.email = "user2@gmail.com"
+    httpTransport.email = "user2@gmail.com"
+
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
@@ -811,7 +812,7 @@ class GoogleLoginServiceTest {
 
     // No prompt as the active user is not really switched from AS's perspective.
     clearInvocations(spyUiFacade)
-    accountClient.userInfo.email = "user2@gmail.com"
+    httpTransport.email = "user2@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE2),

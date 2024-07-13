@@ -173,7 +173,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
 
   @Test
   fun testSwitchUsers() {
-    loginUsersRule.setActiveUser("foo@example.com", name = "It's Foo")
+    loginUsersRule.setActiveUser("foo@example.com")
     val picture = createUserImage()
     loginUsersRule.setActiveUser(
       "bar@example.com",

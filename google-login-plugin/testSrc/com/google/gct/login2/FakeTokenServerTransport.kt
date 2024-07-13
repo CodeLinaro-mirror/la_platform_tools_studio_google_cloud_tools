@@ -29,11 +29,15 @@ internal const val DEFAULT_REFRESH_TOKEN = "refresh_token"
 internal const val DEFAULT_ACCESS_TOKEN = "access_token"
 internal const val REFRESHED_ACCESS_TOKEN = "refreshed_access_token"
 
+internal const val TEST_EMAIL = "test_user@gmail.com"
+
 /**
  * Test transport that simulates Google's token server for either getting new refresh+access tokens
  * or refreshing tokens.
  */
 class FakeTokenServerTransport(var mode: Mode = Mode.NORMAL) : MockHttpTransport() {
+  var email = TEST_EMAIL
+
   override fun buildRequest(method: String?, url: String?): LowLevelHttpRequest {
     return object : MockLowLevelHttpRequest(url) {
       override fun execute(): LowLevelHttpResponse {
@@ -60,6 +64,7 @@ class FakeTokenServerTransport(var mode: Mode = Mode.NORMAL) : MockHttpTransport
                     accessToken = DEFAULT_ACCESS_TOKEN
                     expiresInSeconds = if (mode == Mode.NORMAL) 3599 else 0
                     tokenType = "Bearer"
+                    idToken = createJwtIdToken(email)
                   }
                 }
                 else -> {

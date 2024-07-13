@@ -262,9 +262,10 @@ class V2MigrationUtilsKtTest {
   }
 
   private fun createGoogleLoginService(): GoogleLoginServiceImpl {
+    val transport = FakeTokenServerTransport()
     return GoogleLoginServiceImpl(
-        FakeGoogleAccountClient(),
-        FakeTokenServerTransport(),
+        FakeGoogleAccountClient(transport),
+        transport,
         FakeUiFacade(),
         FakeOAuthServer(),
         settings,

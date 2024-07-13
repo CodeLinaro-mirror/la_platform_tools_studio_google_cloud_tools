@@ -17,7 +17,6 @@ package com.google.gct.login2
 
 import com.android.testutils.waitForCondition
 import com.android.tools.idea.testing.NamedExternalResource
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
@@ -35,9 +34,9 @@ class LoginUsersRule : NamedExternalResource() {
   private lateinit var disposable: Disposable
 
   private val oAuthServer = FakeOAuthServer()
-  private val client = FakeGoogleAccountClient()
-  private val uiFacade = FakeUiFacade()
   private val httpTransport = FakeTokenServerTransport()
+  private val client = FakeGoogleAccountClient(httpTransport)
+  private val uiFacade = FakeUiFacade()
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
@@ -62,8 +61,9 @@ class LoginUsersRule : NamedExternalResource() {
     picture: Image? = null,
     features: Collection<LoginFeature> = LoginFeature.EP_NAME.extensionList,
   ) {
-    client.userInfo = Userinfo().setEmail(email).setName(name)
+    httpTransport.email = email
     client.picture = picture
+    client.name = name
 
     runBlocking {
       loginService.logIn(

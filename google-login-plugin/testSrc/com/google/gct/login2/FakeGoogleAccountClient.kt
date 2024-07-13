@@ -19,13 +19,16 @@ import com.google.api.client.auth.oauth2.Credential
 import com.google.api.services.oauth2.model.Userinfo
 import java.awt.Image
 
-internal const val TEST_EMAIL = "test_user@gmail.com"
-
-class FakeGoogleAccountClient : GoogleAccountClient {
-  var userInfo: Userinfo = Userinfo().apply { email = TEST_EMAIL }
+class FakeGoogleAccountClient(private val transport: FakeTokenServerTransport) :
+  GoogleAccountClient {
   var picture: Image? = null
+  var name: String? = null
 
   override fun getUserPicture(userInfo: Userinfo) = picture
 
-  override fun getUserInfo(credential: Credential) = userInfo
+  override fun getUserInfo(credential: Credential) =
+    Userinfo().apply {
+      email = transport.email
+      this@FakeGoogleAccountClient.name?.let { name = it }
+    }
 }

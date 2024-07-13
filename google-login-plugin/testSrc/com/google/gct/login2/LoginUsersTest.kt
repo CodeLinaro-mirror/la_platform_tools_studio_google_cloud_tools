@@ -45,8 +45,8 @@ class LoginUsersTest {
 
   private lateinit var settings: GoogleLoginApplicationSettings
   private val oAuthServer = FakeOAuthServer()
-  private val accountClient = FakeGoogleAccountClient()
   private val transport = FakeTokenServerTransport()
+  private val accountClient = FakeGoogleAccountClient(transport)
 
   @Before
   fun setUp() {
@@ -159,12 +159,12 @@ class LoginUsersTest {
   fun `logOut active user updates status`() = runTest {
     val loginService = initGoogleLoginService()
 
-    accountClient.userInfo.email = "user1@bar.com"
+    transport.email = "user1@bar.com"
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    accountClient.userInfo.email = "user2@bar.com"
+    transport.email = "user2@bar.com"
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
@@ -179,12 +179,12 @@ class LoginUsersTest {
   fun `logOut inactive user updates status `() = runTest {
     val loginService = initGoogleLoginService()
 
-    accountClient.userInfo.email = "user1@bar.com"
+    transport.email = "user1@bar.com"
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    accountClient.userInfo.email = "user2@bar.com"
+    transport.email = "user2@bar.com"
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")
@@ -198,12 +198,13 @@ class LoginUsersTest {
   fun `switch users results in LoggedIn update`() = runTest {
     val loginService = initGoogleLoginService()
 
-    accountClient.userInfo.email = "user1@bar.com"
+    transport.email = "user1@bar.com"
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@bar.com")
 
-    accountClient.userInfo.email = "user2@bar.com"
+    transport.email = "user2@bar.com"
+
     loginService.logIn()
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(2)
     assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@bar.com")

@@ -25,6 +25,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
 import com.google.api.client.json.gson.GsonFactory
+import com.google.api.client.json.webtoken.JsonWebSignature
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -34,6 +35,7 @@ import com.intellij.notification.NotificationType
 import com.intellij.openapi.diagnostic.Logger
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
+import org.jetbrains.annotations.VisibleForTesting
 
 private val logger: Logger
   get() = Logger.getInstance(GoogleLoginState::class.java)
@@ -46,20 +48,42 @@ private val logger: Logger
  * @param uiFacade a platform-specific implementation of the [UiFacade] interface
  * @param oAuthServer the server for obtaining oAuth credentials
  */
-class GoogleLoginState(
+class GoogleLoginState
+@VisibleForTesting
+internal constructor(
   private val transport: HttpTransport,
   private val clientSecrets: GoogleClientSecrets,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
   private val settings: GoogleLoginApplicationSettings,
-  private val accountClient: GoogleAccountClient,
+  val email: String,
 ) {
+
+  constructor(
+    transport: HttpTransport,
+    clientSecrets: GoogleClientSecrets,
+    uiFacade: UiFacade,
+    oAuthServer: OAuthServer,
+    settings: GoogleLoginApplicationSettings,
+    authResponse: GoogleTokenResponse,
+    features: Set<LoginFeature>,
+  ) : this(
+    transport,
+    clientSecrets,
+    uiFacade,
+    oAuthServer,
+    settings,
+    (JsonWebSignature.parse(GsonFactory(), authResponse.idToken).payload["email"] as? String
+      ?: throw Exception("Didn't receive email in JWT")),
+  ) {
+    updateUserCredentials(authResponse, features)
+  }
+
   private val oAuthData = AtomicReference<OAuthData?>(null)
   private val notificationGroup =
     NotificationGroup.findRegisteredGroup("Google Login")
       ?: error("No Google Login group registered.")
 
-  private val jsonFactory: JsonFactory = GsonFactory()
   private val tokenRefreshListener =
     object : CredentialRefreshListener {
       override fun onTokenResponse(credential: Credential, tokenResponse: TokenResponse) = Unit
@@ -90,10 +114,6 @@ class GoogleLoginState(
     return oAuthData.get() != null
   }
 
-  /** Returns the user's email address, or null if the user's email couldn't be retrieved */
-  var email: String = ""
-    private set
-
   /**
    * Returns an OAuth2 access token
    *
@@ -109,32 +129,6 @@ class GoogleLoginState(
 
   fun getCredential(): Credential? {
     return oAuthData.get()?.credential
-  }
-
-  /**
-   * Conducts a user interaction, which involves a browser to allow the user to attempt to sign in,
-   * and returns a result indicating whether the user is successfully signed in.
-   *
-   * The caller would generate their own Google authorization URL which allows the user to set their
-   * local http server. This allows the user to get the authorization code from a local server that
-   * OAuth can redirect to.
-   *
-   * @return true if the user signed in or is already signed in, false otherwise
-   */
-  fun logIn(features: Set<LoginFeature>, preferredUser: String?): Boolean {
-    val featuresRequired =
-      features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
-    val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
-    return uiFacade.interactWithBrowser(
-      scopesRequired,
-      preferredUser,
-      features.mapNotNull { it.handler },
-    ) { authorizationCodeHolder ->
-      val authResponse: GoogleTokenResponse =
-        oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
-      updateUserCredentials(authResponse, featuresRequired)
-      oAuthData.get()?.credential
-    }
   }
 
   /**
@@ -174,7 +168,7 @@ class GoogleLoginState(
       GoogleCredential.Builder()
         .apply {
           setTokenServerEncodedUrl(tokenUrl) // "https://oauth2.googleapis.com/token"
-          jsonFactory = this@GoogleLoginState.jsonFactory
+          jsonFactory = GoogleLoginState.jsonFactory
           transport = this@GoogleLoginState.transport
           setClientSecrets(clientSecrets)
           addRefreshListener(tokenRefreshListener)
@@ -212,8 +206,6 @@ class GoogleLoginState(
         allowedFeatures = features,
       )
 
-    email = accountClient.getUserInfo(newOAuthData.credential)?.email ?: error("No email fetched.")
-
     oAuthData.updateAndGet {
       newOAuthData.also { settings.saveIncrementalOAuthData(it.toOAuthDataStore()) }
     }
@@ -242,6 +234,56 @@ class GoogleLoginState(
   data class OAuthData(val credential: Credential, val allowedFeatures: Set<LoginFeature>)
 
   companion object {
+    private val jsonFactory: JsonFactory = GsonFactory()
+
+    /**
+     * Conducts a user interaction, which involves a browser to allow the user to attempt to sign
+     * in, and returns a result indicating whether the user is successfully signed in.
+     *
+     * The caller would generate their own Google authorization URL which allows the user to set
+     * their local http server. This allows the user to get the authorization code from a local
+     * server that OAuth can redirect to.
+     *
+     * @return a new GoogleLoginState if the user successfully logged in, null otherwise.
+     */
+    fun loginAndCreate(
+      features: Set<LoginFeature>,
+      preferredUser: String?,
+      transport: HttpTransport,
+      clientSecrets: GoogleClientSecrets,
+      uiFacade: UiFacade,
+      oAuthServer: OAuthServer,
+      settings: GoogleLoginApplicationSettings,
+    ): GoogleLoginState? {
+      val featuresRequired =
+        features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
+      val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
+      var loginState: GoogleLoginState? = null
+
+      val success =
+        uiFacade.interactWithBrowser(
+          scopesRequired,
+          preferredUser,
+          featuresRequired.mapNotNull { it.handler },
+        ) { authorizationCodeHolder ->
+          val authResponse: GoogleTokenResponse =
+            oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
+
+          GoogleLoginState(
+              transport,
+              clientSecrets,
+              uiFacade,
+              oAuthServer,
+              settings,
+              authResponse,
+              featuresRequired,
+            )
+            .also { loginState = it }
+            .getCredential()
+        }
+      return if (success) loginState else null
+    }
+
     fun createFromPersistence(
       oAuthDataStore: OAuthDataStore,
       transport: HttpTransport,
@@ -249,7 +291,6 @@ class GoogleLoginState(
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
-      accountClient: GoogleAccountClient,
     ): GoogleLoginState {
       return GoogleLoginState(
           transport,
@@ -257,11 +298,9 @@ class GoogleLoginState(
           uiFacade,
           oAuthServer,
           settings,
-          accountClient,
+          oAuthDataStore.userEmail,
         )
         .apply {
-          email = oAuthDataStore.userEmail
-
           val refreshToken = oAuthDataStore.refreshToken ?: return@apply
 
           val credential =
