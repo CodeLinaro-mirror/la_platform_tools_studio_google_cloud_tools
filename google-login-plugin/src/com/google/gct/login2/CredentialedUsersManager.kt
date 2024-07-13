@@ -43,7 +43,7 @@ internal class CredentialedUsersManager(private val settings: GoogleLoginApplica
     }
   }
 
-  /** Adds a new user or updates the existing user. Also, this user becomes the active user. */
+  /** Adds a new user or updates the existing user. */
   fun addOrUpdateUser(user: CredentialedUser) {
     synchronized(lock) {
       allUsersFlow.update {
