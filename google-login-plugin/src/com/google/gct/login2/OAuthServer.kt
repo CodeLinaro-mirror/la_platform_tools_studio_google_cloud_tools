@@ -16,7 +16,6 @@
 package com.google.gct.login2
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
-import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.JsonFactory
@@ -31,7 +30,6 @@ interface OAuthServer {
   fun getToken(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    clientSecrets: GoogleClientSecrets,
     authorizationCodeHolder: AuthorizationCodeHolder,
   ): GoogleTokenResponse
 
@@ -51,9 +49,9 @@ object GoogleOAuthServer : OAuthServer {
   override fun getToken(
     transport: HttpTransport,
     jsonFactory: JsonFactory,
-    clientSecrets: GoogleClientSecrets,
     authorizationCodeHolder: AuthorizationCodeHolder,
   ): GoogleTokenResponse {
+    val clientSecrets = studioClientInfo
     return GoogleAuthorizationCodeTokenRequest(
         transport,
         jsonFactory,

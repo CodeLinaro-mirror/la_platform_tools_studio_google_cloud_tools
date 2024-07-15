@@ -19,7 +19,6 @@ import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.auth.oauth2.CredentialRefreshListener
 import com.google.api.client.auth.oauth2.TokenErrorResponse
 import com.google.api.client.auth.oauth2.TokenResponse
-import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.googleapis.auth.oauth2.GoogleCredential
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
@@ -52,7 +51,6 @@ class GoogleLoginState
 @VisibleForTesting
 internal constructor(
   private val transport: HttpTransport,
-  private val clientSecrets: GoogleClientSecrets,
   private val uiFacade: UiFacade,
   private val oAuthServer: OAuthServer,
   private val settings: GoogleLoginApplicationSettings,
@@ -61,7 +59,6 @@ internal constructor(
 
   constructor(
     transport: HttpTransport,
-    clientSecrets: GoogleClientSecrets,
     uiFacade: UiFacade,
     oAuthServer: OAuthServer,
     settings: GoogleLoginApplicationSettings,
@@ -69,7 +66,6 @@ internal constructor(
     features: Set<LoginFeature>,
   ) : this(
     transport,
-    clientSecrets,
     uiFacade,
     oAuthServer,
     settings,
@@ -170,7 +166,7 @@ internal constructor(
           setTokenServerEncodedUrl(tokenUrl) // "https://oauth2.googleapis.com/token"
           jsonFactory = GoogleLoginState.jsonFactory
           transport = this@GoogleLoginState.transport
-          setClientSecrets(clientSecrets)
+          setClientSecrets(studioClientInfo)
           addRefreshListener(tokenRefreshListener)
         }
         .build()
@@ -250,7 +246,6 @@ internal constructor(
       features: Set<LoginFeature>,
       preferredUser: String?,
       transport: HttpTransport,
-      clientSecrets: GoogleClientSecrets,
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
@@ -267,11 +262,10 @@ internal constructor(
           featuresRequired.mapNotNull { it.handler },
         ) { authorizationCodeHolder ->
           val authResponse: GoogleTokenResponse =
-            oAuthServer.getToken(transport, jsonFactory, clientSecrets, authorizationCodeHolder)
+            oAuthServer.getToken(transport, jsonFactory, authorizationCodeHolder)
 
           GoogleLoginState(
               transport,
-              clientSecrets,
               uiFacade,
               oAuthServer,
               settings,
@@ -287,19 +281,11 @@ internal constructor(
     fun createFromPersistence(
       oAuthDataStore: OAuthDataStore,
       transport: HttpTransport,
-      clientSecrets: GoogleClientSecrets,
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
     ): GoogleLoginState {
-      return GoogleLoginState(
-          transport,
-          clientSecrets,
-          uiFacade,
-          oAuthServer,
-          settings,
-          oAuthDataStore.userEmail,
-        )
+      return GoogleLoginState(transport, uiFacade, oAuthServer, settings, oAuthDataStore.userEmail)
         .apply {
           val refreshToken = oAuthDataStore.refreshToken ?: return@apply
 

@@ -159,14 +159,7 @@ internal class GoogleLoginServiceImpl(
     if (testModeUser != null) {
       logger.info("Added fake Google user: $testModeUser")
       userManager.addOrUpdateUser(
-        GoogleLoginState(
-          transport,
-          studioClientInfo,
-          uiFacade,
-          oAuthServer,
-          loginApplicationSettings,
-          testModeUser,
-        )
+        GoogleLoginState(transport, uiFacade, oAuthServer, loginApplicationSettings, testModeUser)
       )
       setActiveUser(testModeUser)
       isInitialized = true
@@ -297,7 +290,6 @@ internal class GoogleLoginServiceImpl(
                 features,
                 preferredUser.email,
                 transport,
-                studioClientInfo,
                 uiFacade,
                 oAuthServer,
                 loginApplicationSettings,
@@ -444,7 +436,6 @@ internal class GoogleLoginServiceImpl(
             GoogleLoginState.createFromPersistence(
               oAuthDataStore,
               transport,
-              studioClientInfo,
               uiFacade,
               oAuthServer,
               loginApplicationSettings,
