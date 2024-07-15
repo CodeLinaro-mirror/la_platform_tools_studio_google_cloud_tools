@@ -33,8 +33,8 @@ class LoginUsersRule : NamedExternalResource() {
   lateinit var loginService: GoogleLoginService
   private lateinit var disposable: Disposable
 
-  private val oAuthServer = FakeOAuthServer()
   private val httpTransport = FakeTokenServerTransport()
+  private val oAuthServer = FakeOAuthServer(httpTransport)
   private val client = FakeGoogleAccountClient(httpTransport)
   private val uiFacade = FakeUiFacade()
 

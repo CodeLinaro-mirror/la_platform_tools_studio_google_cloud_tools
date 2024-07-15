@@ -267,7 +267,7 @@ class V2MigrationUtilsKtTest {
         FakeGoogleAccountClient(transport),
         transport,
         FakeUiFacade(),
-        FakeOAuthServer(),
+        FakeOAuthServer(transport),
         settings,
         prefsRule.prefs,
       )

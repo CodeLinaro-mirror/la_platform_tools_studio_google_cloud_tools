@@ -18,7 +18,7 @@ package com.google.gct.login2
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
-import com.google.api.client.json.JsonFactory
+import com.google.api.client.json.gson.GsonFactory
 import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.intellij.util.io.HttpRequests
 import java.io.IOException
@@ -27,11 +27,7 @@ import org.apache.http.entity.ContentType
 interface OAuthServer {
   /** Exchanges the given verification code for a OAuth token. */
   @Throws(IOException::class)
-  fun getToken(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    authorizationCodeHolder: AuthorizationCodeHolder,
-  ): GoogleTokenResponse
+  fun getToken(authorizationCodeHolder: AuthorizationCodeHolder): GoogleTokenResponse
 
   /** Revokes the given [token]. */
   fun revokeToken(token: String)
@@ -45,16 +41,12 @@ internal val tokenUrl
 private val revokeUrl
   get() = "${testServerRootUrl ?: OAUTH_SERVER_ROOT_URL}/revoke"
 
-object GoogleOAuthServer : OAuthServer {
-  override fun getToken(
-    transport: HttpTransport,
-    jsonFactory: JsonFactory,
-    authorizationCodeHolder: AuthorizationCodeHolder,
-  ): GoogleTokenResponse {
+class GoogleOAuthServer(private val transport: HttpTransport) : OAuthServer {
+  override fun getToken(authorizationCodeHolder: AuthorizationCodeHolder): GoogleTokenResponse {
     val clientSecrets = studioClientInfo
     return GoogleAuthorizationCodeTokenRequest(
         transport,
-        jsonFactory,
+        GsonFactory(),
         tokenUrl,
         clientSecrets.details.clientId,
         clientSecrets.details.clientSecret,

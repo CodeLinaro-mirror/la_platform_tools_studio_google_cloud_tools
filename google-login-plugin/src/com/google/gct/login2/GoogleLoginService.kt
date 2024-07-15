@@ -138,7 +138,7 @@ internal class GoogleLoginServiceImpl(
   accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
   private val transport: HttpTransport = NetHttpTransport(),
   private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
-  private val oAuthServer: OAuthServer = GoogleOAuthServer,
+  private val oAuthServer: OAuthServer = GoogleOAuthServer(transport),
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
     service<GoogleLoginApplicationSettings>(),
   private val oldLoginApplicationSettings: GoogleLoginPrefs = GoogleLoginPrefs.INSTANCE,

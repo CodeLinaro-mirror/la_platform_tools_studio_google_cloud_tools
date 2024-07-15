@@ -261,8 +261,7 @@ internal constructor(
           preferredUser,
           featuresRequired.mapNotNull { it.handler },
         ) { authorizationCodeHolder ->
-          val authResponse: GoogleTokenResponse =
-            oAuthServer.getToken(transport, jsonFactory, authorizationCodeHolder)
+          val authResponse: GoogleTokenResponse = oAuthServer.getToken(authorizationCodeHolder)
 
           GoogleLoginState(
               transport,

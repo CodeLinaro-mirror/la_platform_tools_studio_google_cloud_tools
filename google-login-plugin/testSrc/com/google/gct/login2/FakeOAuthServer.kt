@@ -15,6 +15,9 @@
  */
 package com.google.gct.login2
 
-open class FakeOAuthServer : OAuthServer by GoogleOAuthServer {
+import com.google.api.client.http.HttpTransport
+
+open class FakeOAuthServer(httpTransport: HttpTransport) :
+  OAuthServer by GoogleOAuthServer(httpTransport) {
   override fun revokeToken(token: String) = Unit
 }

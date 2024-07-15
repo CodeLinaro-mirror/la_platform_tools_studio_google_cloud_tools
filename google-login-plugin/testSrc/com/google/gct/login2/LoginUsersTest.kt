@@ -44,8 +44,8 @@ class LoginUsersTest {
   @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)!!
 
   private lateinit var settings: GoogleLoginApplicationSettings
-  private val oAuthServer = FakeOAuthServer()
   private val transport = FakeTokenServerTransport()
+  private val oAuthServer = FakeOAuthServer(transport)
   private val accountClient = FakeGoogleAccountClient(transport)
 
   @Before
@@ -217,7 +217,11 @@ class LoginUsersTest {
   @Test
   fun `error when refreshing token results in LoggedIn update`() = runTest {
     val serverTransport = FakeTokenServerTransport(mode = FakeTokenServerTransport.Mode.EXPIRE)
-    val loginService = initGoogleLoginService(transport = serverTransport)
+    val loginService =
+      initGoogleLoginService(
+        transport = serverTransport,
+        oAuthServer = FakeOAuthServer(serverTransport),
+      )
     loginService.logIn(features = setOf(loginFeatureRule.FEATURE1))
 
     assertThat(loginService.allUsersFlow.value.size).isEqualTo(1)

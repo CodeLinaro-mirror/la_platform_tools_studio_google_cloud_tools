@@ -29,6 +29,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
+import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
@@ -58,8 +59,8 @@ class GoogleLoginServiceTest {
   private lateinit var settings: GoogleLoginApplicationSettings
 
   private val uiFacade = FakeUiFacade()
-  private val oAuthServer = FakeOAuthServer()
   private val httpTransport = FakeTokenServerTransport()
+  private val oAuthServer = FakeOAuthServer(httpTransport)
   private val tracker =
     TestUsageTracker(VirtualTimeScheduler()).also { UsageTracker.setWriterForTest(it) }
   private val accountClient = FakeGoogleAccountClient(httpTransport)
@@ -222,7 +223,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `track failed to logout single user`() {
     val errorOAuthServer =
-      object : FakeOAuthServer() {
+      object : FakeOAuthServer(httpTransport) {
         override fun revokeToken(token: String) {
           throw IOException("The token is already revoked.")
         }
@@ -262,7 +263,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `track failed to logout all users`() {
     val errorOAuthServer =
-      object : FakeOAuthServer() {
+      object : FakeOAuthServer(httpTransport) {
         override fun revokeToken(token: String) {
           throw IOException("The token is already revoked.")
         }
@@ -291,16 +292,18 @@ class GoogleLoginServiceTest {
 
   @Test
   fun `track failed to log in`() {
+    val transport = FakeTokenServerTransport(mode = FakeTokenServerTransport.Mode.ERROR)
     val loginService =
-      initGoogleLoginService(
-        transport = FakeTokenServerTransport(mode = FakeTokenServerTransport.Mode.ERROR)
-      )
+      initGoogleLoginService(transport = transport, oAuthServer = FakeOAuthServer(transport))
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val loginUsage = tracker.usages
+    val loginUsage =
+      tracker.usages.filter {
+        it.studioEvent.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT
+      }
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
     loginStudioEvent.checkStudioEvent(
