@@ -39,8 +39,6 @@ import org.jetbrains.annotations.VisibleForTesting
 private val logger: Logger
   get() = Logger.getInstance(GoogleLoginState::class.java)
 
-private const val TOKEN_EXPIRY_THRESHOLD_SECONDS = 30L
-
 /**
  * A login state which maintains tokens that are needed for Studio to make API requests on behalf a
  * user. It also provides methods for logging in/out and refreshing tokens.
@@ -121,9 +119,7 @@ internal constructor(
     val lastOAuthData = oAuthData.get() ?: return null
     val credential = lastOAuthData.credential
 
-    if (credential.expiresInSeconds <= TOKEN_EXPIRY_THRESHOLD_SECONDS) {
-      lastOAuthData.credential.refreshToken()
-    }
+    if (credential.expiresInSeconds <= 0L) lastOAuthData.credential.refreshToken()
     return credential.accessToken
   }
 
