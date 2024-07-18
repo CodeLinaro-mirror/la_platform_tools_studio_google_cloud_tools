@@ -33,10 +33,12 @@ class CredentialedUserManagerTest {
   @get:Rule val applicationRule = ApplicationRule()
 
   private lateinit var manager: CredentialedUsersManager
+  private val transport = FakeTokenServerTransport()
+  private val accountClient = FakeGoogleAccountClient(transport)
 
   @Before
   fun setUp() {
-    manager = CredentialedUsersManager(GoogleLoginApplicationSettings())
+    manager = CredentialedUsersManager(GoogleLoginApplicationSettings(), accountClient)
   }
 
   private fun getUser(userString: String): CredentialedUser {
@@ -49,8 +51,15 @@ class CredentialedUserManagerTest {
 
   private fun getActiveUser() = manager.getActiveUserFlow().value
 
-  private fun createPlaceHolderUser(userString: String): CredentialedUser {
-    return CredentialedUser.createPlaceholder(userString)
+  private fun createPlaceHolderUser(
+    userString: String,
+    vararg features: LoginFeature = arrayOf(),
+  ): GoogleLoginState {
+    val state = mock<GoogleLoginState>()
+    whenever(state.email).thenReturn(userString)
+    whenever(state.getAllowedFeatures()).thenReturn(features.toSet())
+    whenever(state.getCredential()).thenReturn(mock())
+    return state
   }
 
   @Test
@@ -64,25 +73,23 @@ class CredentialedUserManagerTest {
 
   @Test
   fun testUpdateUser(): Unit = runBlocking {
-    val loginState1 = mock<GoogleLoginState>()
-    val loginState2 = mock<GoogleLoginState>()
-
     val feature1 = mock<LoginFeature>()
     val feature2 = mock<LoginFeature>()
 
+    val loginState1 = createPlaceHolderUser(USER1, feature1)
+    val loginState2 = createPlaceHolderUser(USER1, feature2)
+
+    transport.email = USER1
     manager.addOrUpdateUser(createPlaceHolderUser(USER1))
-    manager.addOrUpdateUser(
-      getUser(USER1).copy(feature2LoginStateMap = mapOf(feature1 to loginState1))
-    )
+    manager.addOrUpdateUser(loginState1)
     with(getUser(USER1)) {
       checkNotNull(this)
       assertThat(email).isEqualTo(USER1)
       assertThat(feature2LoginStateMap).containsExactly(feature1, loginState1)
     }
 
-    manager.addOrUpdateUser(
-      getUser(USER1).copy(feature2LoginStateMap = mapOf(feature2 to loginState2))
-    )
+    transport.email = USER2
+    manager.addOrUpdateUser(loginState2)
     with(getUser(USER1)) {
       checkNotNull(this)
       assertThat(email).isEqualTo(USER1)
@@ -117,6 +124,7 @@ class CredentialedUserManagerTest {
 
   @Test
   fun testSetActiveUser(): Unit = runBlocking {
+    transport.email = USER1
     manager.addOrUpdateUser(createPlaceHolderUser(USER1))
     manager.setActiveUser(USER1)
     assertThat(getActiveUser()?.email).isEqualTo(USER1)
@@ -148,20 +156,17 @@ class CredentialedUserManagerTest {
 
   @Test
   fun testRefreshUsers(): Unit = runBlocking {
-    val loginState1 = mock<GoogleLoginState>()
-    whenever(loginState1.isLoggedIn()).thenReturn(false)
-
-    val loginState2 = mock<GoogleLoginState>()
-    whenever(loginState2.isLoggedIn()).thenReturn(true)
-
     val feature1 = mock<LoginFeature>()
     val feature2 = mock<LoginFeature>()
 
-    manager.addOrUpdateUser(createPlaceHolderUser(USER1))
-    manager.addOrUpdateUser(
-      getUser(USER1)
-        .copy(feature2LoginStateMap = mapOf(feature1 to loginState1, feature2 to loginState2))
-    )
+    val loginState1 = createPlaceHolderUser(USER1, feature1)
+    whenever(loginState1.isLoggedIn()).thenReturn(false)
+
+    val loginState2 = createPlaceHolderUser(USER1, feature2)
+    whenever(loginState2.isLoggedIn()).thenReturn(true)
+
+    manager.addOrUpdateUser(loginState1)
+    manager.addOrUpdateUser(loginState2)
 
     assertThat(getUser(USER1).feature2LoginStateMap)
       .containsExactly(feature1, loginState1, feature2, loginState2)

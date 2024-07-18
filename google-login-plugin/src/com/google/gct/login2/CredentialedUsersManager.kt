@@ -21,7 +21,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 /** Manages credentialed users. */
-internal class CredentialedUsersManager(private val settings: GoogleLoginApplicationSettings) {
+internal class CredentialedUsersManager(
+  private val settings: GoogleLoginApplicationSettings,
+  private val accountClient: GoogleAccountClient,
+) {
   private val lock = Any()
 
   private val allUsersFlow = MutableStateFlow<Map<String, CredentialedUser>>(emptyMap())
@@ -43,19 +46,33 @@ internal class CredentialedUsersManager(private val settings: GoogleLoginApplica
     }
   }
 
-  /** Adds a new user or updates the existing user. Also, this user becomes the active user. */
-  fun addOrUpdateUser(user: CredentialedUser) {
+  /** Adds a new user or updates the existing user. */
+  fun addOrUpdateUser(loginState: GoogleLoginState) {
     synchronized(lock) {
       allUsersFlow.update {
         it.toMutableMap().apply {
-          compute(user.email) { _, old ->
+          compute(loginState.email) { _, old ->
             old?.copy(
-              feature2LoginStateMap = old.feature2LoginStateMap + user.feature2LoginStateMap
-            ) ?: user
+              feature2LoginStateMap =
+                old.feature2LoginStateMap +
+                  loginState.getAllowedFeatures().associateWith { loginState }
+            ) ?: createUser(loginState)
           }
         }
       }
     }
+  }
+
+  private fun createUser(loginState: GoogleLoginState): CredentialedUser {
+    val userInfo = loginState.getCredential()?.let { accountClient.getUserInfo(it) }
+    val image = userInfo?.let { accountClient.getUserPicture(it) }
+    val email = loginState.email
+    return CredentialedUser(
+      name = userInfo?.name ?: loginState.email,
+      picture = image,
+      email = email,
+      feature2LoginStateMap = loginState.getAllowedFeatures().associateWith { loginState },
+    )
   }
 
   /**

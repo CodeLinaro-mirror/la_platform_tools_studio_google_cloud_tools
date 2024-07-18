@@ -17,6 +17,7 @@ package com.google.gct.login2
 
 import com.google.api.client.auth.oauth2.Credential
 import java.awt.Image
+import org.jetbrains.annotations.TestOnly
 
 /**
  * Data model that represents a single logged-in user.
@@ -35,7 +36,7 @@ data class CredentialedUser(
   }
 
   internal fun getCredential(feature: LoginFeature): Credential? {
-    return feature2LoginStateMap[feature]?.makeCredential()
+    return feature2LoginStateMap[feature]?.getCredential()
   }
 
   internal fun fetchAccessToken(feature: LoginFeature): String? {
@@ -55,8 +56,8 @@ data class CredentialedUser(
   }
 
   companion object {
-    /** Should only be used as temporary placeholder for a user. */
-    internal fun createPlaceholder(email: String) =
+    @TestOnly
+    internal fun createTestUser(email: String) =
       CredentialedUser(
         name = null,
         email = email,

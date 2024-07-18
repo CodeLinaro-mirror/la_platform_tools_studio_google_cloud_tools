@@ -60,6 +60,8 @@ interface LoginFeature {
 
   fun credential(): Credential? = GoogleLoginService.instance.getCredential(this)
 
+  fun oAuthToken(): String? = GoogleLoginService.instance.fetchOAuth2Token(this)
+
   fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
 
   fun logInAsync(

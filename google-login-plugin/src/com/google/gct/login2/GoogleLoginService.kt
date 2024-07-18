@@ -21,6 +21,8 @@ import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
+import com.google.api.client.http.HttpTransport
+import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.gct.login.GoogleLoginPrefs
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
@@ -133,16 +135,18 @@ interface GoogleLoginService {
 
 /** An implementation of [GoogleLoginService]. */
 internal class GoogleLoginServiceImpl(
-  private val accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
+  accountClient: GoogleAccountClient = GoogleAccountClientImpl(),
+  private val transport: HttpTransport = NetHttpTransport(),
   private val uiFacade: UiFacade = AndroidUiFacade(studioClientInfo.details.clientId),
-  private val oAuthServer: OAuthServer = GoogleOAuthServer,
+  private val oAuthServer: OAuthServer = GoogleOAuthServer(transport),
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
     service<GoogleLoginApplicationSettings>(),
   private val oldLoginApplicationSettings: GoogleLoginPrefs = GoogleLoginPrefs.INSTANCE,
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
-  @VisibleForTesting internal val userManager = CredentialedUsersManager(loginApplicationSettings)
+  @VisibleForTesting
+  internal val userManager = CredentialedUsersManager(loginApplicationSettings, accountClient)
   private val scope = AndroidCoroutineScope(this)
   override var isInitialized = false
     private set
@@ -154,7 +158,9 @@ internal class GoogleLoginServiceImpl(
     val testModeUser = System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)
     if (testModeUser != null) {
       logger.info("Added fake Google user: $testModeUser")
-      userManager.addOrUpdateUser(CredentialedUser.createPlaceholder(testModeUser))
+      userManager.addOrUpdateUser(
+        GoogleLoginState(transport, uiFacade, oAuthServer, loginApplicationSettings, testModeUser)
+      )
       setActiveUser(testModeUser)
       isInitialized = true
     } else {
@@ -257,9 +263,8 @@ internal class GoogleLoginServiceImpl(
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ): Boolean {
-    return suspendCancellableCoroutine<Boolean> { cont ->
-      val state =
-        GoogleLoginState(studioClientInfo, uiFacade, oAuthServer, loginApplicationSettings)
+    return suspendCancellableCoroutine { cont ->
+      var state: GoogleLoginState? = null
 
       val task =
         object :
@@ -280,7 +285,16 @@ internal class GoogleLoginServiceImpl(
               }
             )
 
-            loggedIn = state.logIn(features, preferredUser.email)
+            state =
+              GoogleLoginState.loginAndCreate(
+                features,
+                preferredUser.email,
+                transport,
+                uiFacade,
+                oAuthServer,
+                loginApplicationSettings,
+              )
+            loggedIn = state != null
           }
 
           override fun onCancel() {
@@ -292,13 +306,14 @@ internal class GoogleLoginServiceImpl(
           }
 
           private fun notifyOnComplete() {
-            if (loggedIn) {
+            val currentState = state
+            if (currentState != null) {
               trackEvent(
                 GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
                 loginType,
                 buildLoginFeatures(features),
               )
-              userManager.addOrUpdateUser(checkNotNull(state.createCredentialedUser()))
+              userManager.addOrUpdateUser(currentState)
 
               maybeSetActiveUser()
               loginCompletedCallback?.onCompleted()
@@ -318,12 +333,14 @@ internal class GoogleLoginServiceImpl(
           }
 
           private fun maybeSetActiveUser() {
+            val currentState = state ?: return
             val userSwitchDuringTheFlow =
-              preferredUser.email != null && preferredUser.email != state.email
-            val shouldAsk = userSwitchDuringTheFlow && activeUserFlow.value?.email != state.email
+              preferredUser.email != null && preferredUser.email != currentState.email
+            val shouldAsk =
+              userSwitchDuringTheFlow && activeUserFlow.value?.email != currentState.email
             if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
 
-            setActiveUser(state.email)
+            setActiveUser(currentState.email)
           }
 
           private fun askYesOrNoForSwitchAccountIntent(): Boolean {
@@ -418,16 +435,14 @@ internal class GoogleLoginServiceImpl(
           val state =
             GoogleLoginState.createFromPersistence(
               oAuthDataStore,
-              studioClientInfo,
+              transport,
               uiFacade,
               oAuthServer,
               loginApplicationSettings,
             )
 
-          state.createCredentialedUser()?.let {
-            userManager.addOrUpdateUser(it)
-            setActiveUser(it.email)
-          }
+          userManager.addOrUpdateUser(state)
+          setActiveUser(state.email)
         }
     }
 
@@ -442,18 +457,6 @@ internal class GoogleLoginServiceImpl(
   }
 
   override fun dispose() = Unit
-
-  private fun GoogleLoginState.createCredentialedUser(): CredentialedUser? {
-    val credential = makeCredential() ?: return null
-    val userInfo = accountClient.getUserInfo(credential)
-    val image = userInfo?.let { accountClient.getUserPicture(it) }
-    return CredentialedUser(
-      name = userInfo?.name,
-      picture = image,
-      email = this.email,
-      feature2LoginStateMap = getAllowedFeatures().associateWith { this },
-    )
-  }
 
   /**
    * Logs the login state change event

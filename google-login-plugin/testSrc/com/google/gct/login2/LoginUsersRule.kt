@@ -17,7 +17,6 @@ package com.google.gct.login2
 
 import com.android.testutils.waitForCondition
 import com.android.tools.idea.testing.NamedExternalResource
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
@@ -34,17 +33,23 @@ class LoginUsersRule : NamedExternalResource() {
   lateinit var loginService: GoogleLoginService
   private lateinit var disposable: Disposable
 
-  private val oAuthServer = FakeOAuthServer()
-  private val client = FakeGoogleAccountClient()
+  private val httpTransport = FakeTokenServerTransport()
+  private val oAuthServer = FakeOAuthServer(httpTransport)
+  private val client = FakeGoogleAccountClient(httpTransport)
   private val uiFacade = FakeUiFacade()
 
   override fun before(description: Description) {
     disposable = Disposer.newDisposable()
 
     loginService =
-      GoogleLoginServiceImpl(client, uiFacade, oAuthServer, GoogleLoginApplicationSettings()).also {
-        Disposer.register(disposable, it)
-      }
+      GoogleLoginServiceImpl(
+          client,
+          httpTransport,
+          uiFacade,
+          oAuthServer,
+          GoogleLoginApplicationSettings(),
+        )
+        .also { Disposer.register(disposable, it) }
     waitForCondition(1.seconds) { loginService.isInitialized }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
@@ -56,11 +61,9 @@ class LoginUsersRule : NamedExternalResource() {
     picture: Image? = null,
     features: Collection<LoginFeature> = LoginFeature.EP_NAME.extensionList,
   ) {
-    val user = Userinfo().setEmail(email).setName(name)
-    oAuthServer.userInfoResponse = user
-
-    client.userInfo = user
+    httpTransport.email = email
     client.picture = picture
+    client.name = name
 
     runBlocking {
       loginService.logIn(

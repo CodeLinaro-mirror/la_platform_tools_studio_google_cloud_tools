@@ -15,9 +15,14 @@
  */
 package com.google.gct.login2
 
+import com.google.api.client.json.webtoken.JsonWebSignature
+import com.google.api.client.json.webtoken.JsonWebToken
 import com.google.common.truth.Truth.assertThat
+import com.google.gson.Gson
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 internal fun AndroidStudioEvent.checkStudioEvent(
   event: GoogleLoginPluginEvent.EventKind,
@@ -37,4 +42,21 @@ internal fun buildLoginFeatures(
   return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
     .apply { addAllFeatures(feature.map { it.name }) }
     .build()
+}
+
+/**
+ * Creates a simple JWT ID token to be used in a credential response. Currently very limited: expand
+ * as needed.
+ */
+@OptIn(ExperimentalEncodingApi::class)
+internal fun createJwtIdToken(email: String): String {
+  val jwtHeader =
+    Base64.Default.UrlSafe.encode(
+      Gson().toJson(JsonWebSignature.Header().setAlgorithm("null")).encodeToByteArray()
+    )
+  val jwtPayload =
+    Base64.Default.UrlSafe.encode(
+      Gson().toJson(JsonWebToken.Payload().set("email", email)).encodeToByteArray()
+    )
+  return "$jwtHeader.$jwtPayload."
 }

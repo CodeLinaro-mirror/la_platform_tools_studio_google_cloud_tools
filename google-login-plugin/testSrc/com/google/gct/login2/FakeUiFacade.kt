@@ -32,17 +32,11 @@ class FakeUiFacade : UiFacade {
     try {
       authorizationCodeCallback(AuthorizationCodeHolder("code", "url", "code_verifier"))
     } catch (e: IOException) {
-      showErrorDialog(
-        "Error while signing in",
-        "An error occurred while trying to sign in: " + e.message,
-      )
       thisLogger().warn("Could not sign in", e)
       return false
     }
     return true
   }
-
-  override fun showErrorDialog(title: String, message: String) = Unit
 
   override fun askYesOrNo(title: String, message: String) = true
 

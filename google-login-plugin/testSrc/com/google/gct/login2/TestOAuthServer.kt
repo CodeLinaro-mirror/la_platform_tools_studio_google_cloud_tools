@@ -63,12 +63,11 @@ class TestOAuthServer : AutoCloseable {
         if (clientCredentials.contains(clientInfo)) {
           val accessToken: String = generateAccessToken()
           val refreshToken: String = generateRefreshToken()
-
           val response =
             GoogleTokenResponse().apply {
               this.accessToken = accessToken
               expiresInSeconds = 3599
-              idToken = "est.id.token"
+              idToken = createJwtIdToken("testuser@google.com")
               this.refreshToken = refreshToken
               scope = "scope1 scope2 openid"
               tokenType = "Bearer"

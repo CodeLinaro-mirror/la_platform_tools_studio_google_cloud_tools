@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2
 
-import com.android.testutils.MockitoKt
 import com.android.testutils.MockitoKt.any
 import com.android.testutils.MockitoKt.eq
 import com.android.testutils.MockitoKt.whenever
@@ -25,16 +24,12 @@ import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.testing.disposable
 import com.google.api.client.auth.oauth2.TokenResponseException
-import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
-import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.HttpTransport
-import com.google.api.client.json.JsonFactory
-import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
-import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
+import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
@@ -59,23 +54,20 @@ import org.mockito.Mockito.verify
 class GoogleLoginServiceTest {
   private val projectRule = ProjectRule()
   private val loginFeatureRule = LoginFeatureRule()
-  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)
+  @get:Rule val rules = RuleChain.outerRule(projectRule).around(loginFeatureRule)!!
 
   private lateinit var settings: GoogleLoginApplicationSettings
 
-  private lateinit var uiFacade: FakeUiFacade
-  private lateinit var oAuthServer: FakeOAuthServer
-  private lateinit var tracker: TestUsageTracker
+  private val uiFacade = FakeUiFacade()
+  private val httpTransport = FakeTokenServerTransport()
+  private val oAuthServer = FakeOAuthServer(httpTransport)
+  private val tracker =
+    TestUsageTracker(VirtualTimeScheduler()).also { UsageTracker.setWriterForTest(it) }
+  private val accountClient = FakeGoogleAccountClient(httpTransport)
 
   @Before
   fun setUp() {
     settings = GoogleLoginApplicationSettings()
-
-    oAuthServer = FakeOAuthServer()
-    uiFacade = FakeUiFacade()
-
-    tracker = TestUsageTracker(VirtualTimeScheduler())
-    UsageTracker.setWriterForTest(tracker)
   }
 
   @After
@@ -231,7 +223,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `track failed to logout single user`() {
     val errorOAuthServer =
-      object : FakeOAuthServer() {
+      object : FakeOAuthServer(httpTransport) {
         override fun revokeToken(token: String) {
           throw IOException("The token is already revoked.")
         }
@@ -271,7 +263,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `track failed to logout all users`() {
     val errorOAuthServer =
-      object : FakeOAuthServer() {
+      object : FakeOAuthServer(httpTransport) {
         override fun revokeToken(token: String) {
           throw IOException("The token is already revoked.")
         }
@@ -300,25 +292,18 @@ class GoogleLoginServiceTest {
 
   @Test
   fun `track failed to log in`() {
-    val errorOAuthServer =
-      object : FakeOAuthServer() {
-        override fun getToken(
-          transport: HttpTransport,
-          jsonFactory: JsonFactory,
-          clientSecrets: GoogleClientSecrets,
-          authorizationCodeHolder: AuthorizationCodeHolder,
-        ): GoogleTokenResponse {
-          throw IOException("Invalid.")
-        }
-      }
-
-    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
+    val transport = FakeTokenServerTransport(mode = FakeTokenServerTransport.Mode.ERROR)
+    val loginService =
+      initGoogleLoginService(transport = transport, oAuthServer = FakeOAuthServer(transport))
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val loginUsage = tracker.usages
+    val loginUsage =
+      tracker.usages.filter {
+        it.studioEvent.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT
+      }
     assertThat(loginUsage.size).isEqualTo(1)
     val loginStudioEvent = loginUsage[0].studioEvent
     loginStudioEvent.checkStudioEvent(
@@ -328,37 +313,12 @@ class GoogleLoginServiceTest {
   }
 
   @Test
-  fun `refresh access token`() {
-    val server =
-      FakeOAuthServer().apply {
-        tokenResponse =
-          GoogleTokenResponse().apply {
-            refreshToken = "refreshToken"
-            accessToken = "accessToken"
-            expiresInSeconds = 0 // Make it expire instantly
-          }
-      }
-    val loginService = initGoogleLoginService(oAuthServer = server)
-
-    runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
-
-    server.tokenResponse =
-      GoogleTokenResponse().apply {
-        refreshToken = "refreshToken"
-        accessToken = "new accessToken"
-        expiresInSeconds = 100
-      }
-    val token = loginService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
-    assertThat(token).isEqualTo("new accessToken")
-  }
-
-  @Test
-  fun `get access token on start`() {
+  fun `refresh access token on start`() {
     fun prepareInitialState() {
       settings.saveIncrementalOAuthData(
         OAuthDataStore(
           userEmail = TEST_EMAIL,
-          refreshToken = "refresh_token",
+          refreshToken = DEFAULT_REFRESH_TOKEN,
           setOf(loginFeatureRule.ENFORCED),
         )
       )
@@ -371,7 +331,7 @@ class GoogleLoginServiceTest {
             loginFeatureRule.ENFORCED to
               OAuthDataStore(
                 userEmail = TEST_EMAIL,
-                refreshToken = "refresh_token",
+                refreshToken = DEFAULT_REFRESH_TOKEN,
                 setOf(loginFeatureRule.ENFORCED),
               )
           ),
@@ -382,7 +342,7 @@ class GoogleLoginServiceTest {
 
     val loginService = initGoogleLoginService()
     val accessToken = loginService.fetchOAuth2Token(loginFeatureRule.ENFORCED)
-    assertThat(accessToken).isEqualTo("accessToken")
+    assertThat(accessToken).isEqualTo(REFRESHED_ACCESS_TOKEN)
   }
 
   @Test
@@ -427,33 +387,12 @@ class GoogleLoginServiceTest {
     }
 
     prepareInitialState()
-    var initialized = false
-    val errorOAuthServer =
-      object : FakeOAuthServer() {
-        override fun refreshToken(
-          transport: HttpTransport,
-          jsonFactory: JsonFactory,
-          clientSecrets: GoogleClientSecrets,
-          refreshToken: String,
-        ): GoogleTokenResponse {
-          if (initialized) {
-            // If we're in the body of the test, throw
-            throw MockitoKt.mock<TokenResponseException>()
-          } else
-            return GoogleTokenResponse().apply {
-              // If we're in setup, return a token that's already expired.
-              this@apply.refreshToken = "refreshToken"
-              accessToken = "accessToken"
-              expiresInSeconds = -1
-            }
-        }
-      }
-
-    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
-    initialized = true
+    val serverTransport = FakeTokenServerTransport()
+    val loginService = initGoogleLoginService(transport = serverTransport)
 
     // refresh token1 and fail, we clean up the stored oAuth data.
     try {
+      serverTransport.mode = FakeTokenServerTransport.Mode.ERROR
       loginService.fetchOAuth2Token(loginFeatureRule.FEATURE1)
     } catch (e: TokenResponseException) {
       // ignore
@@ -477,51 +416,6 @@ class GoogleLoginServiceTest {
       assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
       assertThat(settings.userEmail2FeaturesStore).isEmpty()
     }
-  }
-
-  @Test
-  fun `refresh access token and fail when initializing users`() {
-    fun prepareInitialState() {
-      settings.saveIncrementalOAuthData(
-        OAuthDataStore(
-          userEmail = TEST_EMAIL,
-          refreshToken = "refresh_token1",
-          setOf(loginFeatureRule.ENFORCED),
-        )
-      )
-
-      settings.saveActiveUser(TEST_EMAIL)
-
-      assertThat(settings.loadOAuthData())
-        .containsExactly(
-          TEST_EMAIL,
-          mapOf(
-            loginFeatureRule.ENFORCED to
-              OAuthDataStore(
-                userEmail = TEST_EMAIL,
-                refreshToken = "refresh_token1",
-                setOf(loginFeatureRule.ENFORCED),
-              )
-          ),
-        )
-    }
-
-    prepareInitialState()
-    val errorOAuthServer =
-      object : FakeOAuthServer() {
-        override fun refreshToken(
-          transport: HttpTransport,
-          jsonFactory: JsonFactory,
-          clientSecrets: GoogleClientSecrets,
-          refreshToken: String,
-        ): GoogleTokenResponse {
-          throw MockitoKt.mock<TokenResponseException>()
-        }
-      }
-
-    val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
-
-    assertThat(loginService.activeUserFlow.value).isNull()
   }
 
   @Test
@@ -891,7 +785,7 @@ class GoogleLoginServiceTest {
     val spyUiFacade: UiFacade = spy(FakeUiFacade())
     val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
 
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user1@gmail.com")
+    httpTransport.email = "user1@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.ENFORCED),
@@ -906,7 +800,8 @@ class GoogleLoginServiceTest {
 
     // Has prompt as there's user switch during the authorization flow.
     clearInvocations(spyUiFacade)
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
+    httpTransport.email = "user2@gmail.com"
+
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE1),
@@ -920,7 +815,7 @@ class GoogleLoginServiceTest {
 
     // No prompt as the active user is not really switched from AS's perspective.
     clearInvocations(spyUiFacade)
-    oAuthServer.userInfoResponse = Userinfo().setEmail("user2@gmail.com")
+    httpTransport.email = "user2@gmail.com"
     runBlocking {
       loginService.logIn(
         features = setOf(loginFeatureRule.FEATURE2),
@@ -942,7 +837,7 @@ class GoogleLoginServiceTest {
       null
     }
     val service =
-      GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings).apply {
+      GoogleLoginServiceImpl(accountClient, httpTransport, uiFacade, oAuthServer, settings).apply {
         application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
         Disposer.register(projectRule.disposable, this)
       }
@@ -991,7 +886,7 @@ class GoogleLoginServiceTest {
   @Test
   fun `test signout prompt when logging out all users`() {
     val spyUiFacade = spy(FakeUiFacade())
-    val service = initGoogleLoginService(spyUiFacade)
+    val service = initGoogleLoginService(uiFacade = spyUiFacade)
 
     service.logOutAllUsersAsync(null)
 
@@ -1003,15 +898,15 @@ class GoogleLoginServiceTest {
   }
 
   private fun initGoogleLoginService(
+    transport: HttpTransport = this.httpTransport,
     uiFacade: UiFacade = this.uiFacade,
     oAuthServer: OAuthServer = this.oAuthServer,
   ): GoogleLoginService {
-    return GoogleLoginServiceImpl(FakeGoogleAccountClient(), uiFacade, oAuthServer, settings)
-      .apply {
-        application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
-        Disposer.register(projectRule.disposable, this)
-        waitForCondition(1.seconds) { isInitialized }
-      }
+    return GoogleLoginServiceImpl(accountClient, transport, uiFacade, oAuthServer, settings).apply {
+      application.replaceService(GoogleLoginService::class.java, this, projectRule.disposable)
+      Disposer.register(projectRule.disposable, this)
+      waitForCondition(1.seconds) { isInitialized }
+    }
   }
 
   private fun createVetoableLogoutListener(canLogout: Boolean, logOut: () -> Unit) =
