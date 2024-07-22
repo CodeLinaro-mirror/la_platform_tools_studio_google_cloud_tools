@@ -319,7 +319,8 @@ internal object SwitchUserAction :
   override fun update(e: AnActionEvent) {
     val selected = e.getData(SELECTED_USER_KEY)
     e.presentation.isEnabled =
-      selected?.email != service<GoogleLoginService>().activeUserFlow.value?.email
+      selected != null &&
+        selected.email != service<GoogleLoginService>().activeUserFlow.value?.email
   }
 
   override fun actionPerformed(e: AnActionEvent) {
@@ -333,7 +334,7 @@ internal object LogoutAction :
   override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    e.presentation.isEnabled = service<GoogleLoginService>().allUsersFlow.value.isNotEmpty()
+    e.presentation.isEnabled = e.getData(SELECTED_USER_KEY) != null
   }
 
   override fun actionPerformed(e: AnActionEvent) {
