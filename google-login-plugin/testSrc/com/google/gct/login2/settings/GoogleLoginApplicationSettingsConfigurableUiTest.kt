@@ -162,6 +162,13 @@ class GoogleLoginApplicationSettingsConfigurableUiTest(
         assertThat(event.presentation.isEnabled).isFalse()
       }
 
+      // Verify that the action is disabled if no user is selected
+      list.clearSelection()
+      createEvent().also { event ->
+        SwitchUserAction.update(event)
+        assertThat(event.presentation.isEnabled).isFalse()
+      }
+
       // Check that the action switches the active user
       list.selectedIndex = 1 // select user1
       createEvent().also { event ->
@@ -232,10 +239,20 @@ class GoogleLoginApplicationSettingsConfigurableUiTest(
 
       waitForCondition(1, TimeUnit.SECONDS) { list.model.size == 2 }
       // Expected list content: user2, user1
+
+      // Verify that the action is disabled if there is no user selected
+      list.clearSelection()
+      waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue == null }
+      createEvent().also { event ->
+        event.presentation.isEnabled = true
+        LogoutAction.update(event)
+        assertThat(event.presentation.isEnabled).isFalse()
+      }
+
       list.selectedIndex = 0 // select user2
       waitForCondition(1, TimeUnit.SECONDS) { list.selectedValue?.email == "user2" }
 
-      // Verify that the action is enabled if there are users logged in
+      // Verify that the action is enabled if there is a user selected
       createEvent().also { event ->
         LogoutAction.update(event)
         assertThat(event.presentation.isEnabled).isTrue()
