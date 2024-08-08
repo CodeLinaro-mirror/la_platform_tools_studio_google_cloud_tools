@@ -30,6 +30,7 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:jetty",
         "//tools/base/flags:studio.android.sdktools.flags[module]",
         "//tools/adt/idea/android-common:intellij.android.common[module]",
+        "//tools/adt/idea/android-common:intellij.android.common.tests[module, test]",
         "//tools/adt/idea/.idea/libraries:studio-grpc",
         "//tools/adt/idea/.idea/libraries:truth[test]",
         "//tools/analytics-library/tracker:analytics-tracker[module]",
