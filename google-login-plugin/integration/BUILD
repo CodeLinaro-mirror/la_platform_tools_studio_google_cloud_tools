@@ -1,7 +1,6 @@
-load("//tools/adt/idea/studio:studio.bzl", "iml_studio_test")
-load("//tools/base/bazel:bazel.bzl", "iml_module")
+load("//tools/base/bazel:bazel.bzl", "iml_module", "iml_test")
 
-iml_studio_test(
+iml_test(
     name = "LoginE2ETest",
     timeout = "long",
     module = ":google-login-as-integration",
