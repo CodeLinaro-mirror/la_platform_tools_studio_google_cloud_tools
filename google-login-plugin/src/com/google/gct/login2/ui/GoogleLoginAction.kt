@@ -71,7 +71,7 @@ class GoogleLoginAction : DumbAwareAction(), RightAlignedToolbarAction {
 
       // TODO: Checking for NewUI.isEnabled() should be removed when the new UI becomes stable.
       val isNewUi = NewUI.isEnabled() || ApplicationManager.getApplication()?.isUnitTestMode == true
-      val iconSize = scale(if (isNewUi) 20 else 16)
+      val iconSize = if (isNewUi) 20 else 16
       presentation.icon =
         getPictureIcon(activeUser.picture, iconSize, isNewUi)
           ?: GoogleLoginIcons.LOGGED_IN_FALLBACK_USER_AVATAR
