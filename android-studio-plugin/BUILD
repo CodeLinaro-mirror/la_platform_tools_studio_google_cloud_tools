@@ -47,5 +47,7 @@ iml_module(
         "//prebuilts/tools/common/m2:google-api-services-sourcerepo",
         "//tools/adt/idea/android-common:intellij.android.common[module]",
         "//tools/base/flags:studio.android.sdktools.flags[module]",
+        "@intellij//:intellij.platform.vcs.impl",
+        "@intellij//:intellij.platform.vcs.dvcs.impl",
     ],
 )
