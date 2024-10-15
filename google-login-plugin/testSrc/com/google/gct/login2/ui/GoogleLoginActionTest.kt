@@ -16,8 +16,6 @@
 package com.google.gct.login2.ui
 
 import com.android.testutils.ImageDiffUtil
-import com.android.testutils.MockitoKt.mock
-import com.android.testutils.MockitoKt.whenever
 import com.android.testutils.TestUtils
 import com.android.tools.adtui.swing.popup.JBPopupRule
 import com.google.common.truth.Truth.assertThat
@@ -40,6 +38,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunsInEdt
 class GoogleLoginActionTest {
