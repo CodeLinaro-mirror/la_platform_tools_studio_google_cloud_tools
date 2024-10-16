@@ -18,6 +18,7 @@ iml_module(
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
     deps = [
+        "//tools/adt/idea/.idea/libraries:junit4[test]",
         "//tools/adt/idea/as-driver:as-driver.utils[module, test]",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module, test]",
         "@intellij//:intellij-sdk[test]",
