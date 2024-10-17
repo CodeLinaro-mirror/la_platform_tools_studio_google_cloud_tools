@@ -17,7 +17,6 @@ package com.google.gct.login2.ui
 
 import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
-import com.android.testutils.MockitoKt.mock
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
@@ -58,7 +57,8 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import org.mockito.Mockito
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @RunWith(Parameterized::class)
 @RunsInEdt
@@ -99,7 +99,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
     assertThat(closeInvoked).isTrue()
 
     // validate that we're trying to show the correct configurable
-    Mockito.verify(settingsUtil).showSettingsDialog(projectRule.project, "Google Accounts")
+    verify(settingsUtil).showSettingsDialog(projectRule.project, "Google Accounts")
 
     // validate that the accounts configurable actually exists
     val groups = ConfigurableExtensionPointUtil.getConfigurableGroup(null, true)

@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2
 
-import com.android.testutils.MockitoKt.mock
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.javanet.NetHttpTransport
@@ -43,6 +42,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
 
 class CancellableRedirectServerTest {
 
