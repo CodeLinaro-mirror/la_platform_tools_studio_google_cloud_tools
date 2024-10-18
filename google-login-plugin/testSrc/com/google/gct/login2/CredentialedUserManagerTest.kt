@@ -15,8 +15,6 @@
  */
 package com.google.gct.login2
 
-import com.android.testutils.MockitoKt.mock
-import com.android.testutils.MockitoKt.whenever
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.testFramework.ApplicationRule
@@ -24,6 +22,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 private const val USER1 = "user1"
 private const val USER2 = "user2"
