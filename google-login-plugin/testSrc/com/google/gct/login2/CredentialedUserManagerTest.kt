@@ -15,9 +15,13 @@
  */
 package com.google.gct.login2
 
+import com.android.tools.idea.concurrency.executeOnPooledThread
+import com.google.api.client.auth.oauth2.Credential
+import com.google.api.services.oauth2.model.Userinfo
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.intellij.testFramework.ApplicationRule
+import java.util.concurrent.Semaphore
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -69,6 +73,52 @@ class CredentialedUserManagerTest {
 
     val allUsers: Map<String, CredentialedUser> = getUsers()
     assertThat(allUsers.keys).containsExactly(USER1, USER2)
+  }
+
+  @Test
+  fun testAddUserDoesntBlock() {
+    // Lock required to call getUserInfo, which happens when a new user is added.
+    // Starts at 2, so we can add the initial two users.
+    val userInfoLock = Semaphore(2)
+
+    // Lock indicating that the third user has been added, and the final check can happen.
+    val completedLock = Semaphore(0)
+
+    // Lock for when all three getUserInfo calls have started, so we can try the simultaneous
+    // remove.
+    val startedLock = Semaphore(-2)
+
+    val accountClient =
+      object : GoogleAccountClient {
+        override fun getUserPicture(userInfo: Userinfo) = null
+
+        override fun getUserInfo(credential: Credential): Userinfo? {
+          startedLock.release()
+          userInfoLock.acquire()
+          return null
+        }
+      }
+    val manager = CredentialedUsersManager(GoogleLoginApplicationSettings(), accountClient)
+    // Add the initial data
+    manager.addOrUpdateUser(createPlaceHolderUser(USER1))
+    manager.addOrUpdateUser(createPlaceHolderUser(USER2))
+
+    // Async add another user, which will block until userInfoLock is released
+    executeOnPooledThread {
+      manager.addOrUpdateUser(createPlaceHolderUser(USER3))
+      completedLock.release()
+    }
+    startedLock.acquire()
+    // remove a user at the same time the add above is blocked
+    manager.removeUser(USER2)
+    // Allow the add to continue. Note two permits are required: the get will run twice,
+    // since the first one won't be used due to the user list getting changed in the middle
+    // but the remove above.
+    userInfoLock.release(2)
+    completedLock.acquire()
+
+    val allUsers: Map<String, CredentialedUser> = manager.getAllUsersFlow().value
+    assertThat(allUsers.keys).containsExactly(USER1, USER3)
   }
 
   @Test

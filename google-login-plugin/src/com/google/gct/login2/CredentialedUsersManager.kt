@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import com.android.annotations.concurrency.Slow
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,10 +48,12 @@ internal class CredentialedUsersManager(
   }
 
   /** Adds a new user or updates the existing user. */
+  @Slow
   fun addOrUpdateUser(loginState: GoogleLoginState) {
-    synchronized(lock) {
-      allUsersFlow.update {
-        it.toMutableMap().apply {
+    while (true) {
+      val allUsers = allUsersFlow.value
+      val newAllUsers =
+        allUsers.toMutableMap().apply {
           compute(loginState.email) { _, old ->
             old?.copy(
               feature2LoginStateMap =
@@ -59,10 +62,16 @@ internal class CredentialedUsersManager(
             ) ?: createUser(loginState)
           }
         }
+      synchronized(lock) {
+        if (allUsersFlow.value == allUsers) {
+          allUsersFlow.value = newAllUsers
+          return
+        }
       }
     }
   }
 
+  @Slow
   private fun createUser(loginState: GoogleLoginState): CredentialedUser {
     val userInfo = loginState.getCredential()?.let { accountClient.getUserInfo(it) }
     val image = userInfo?.let { accountClient.getUserPicture(it) }
