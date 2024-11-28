@@ -69,5 +69,6 @@
     <orderEntry type="module" module-name="intellij.android.observable" />
     <orderEntry type="module" module-name="intellij.android.observable.ui" />
     <orderEntry type="library" scope="TEST" name="mockito-kotlin" level="project" />
+    <orderEntry type="library" name="studio-plugin-intellij.libraries.grpc" level="project" />
   </component>
 </module>
