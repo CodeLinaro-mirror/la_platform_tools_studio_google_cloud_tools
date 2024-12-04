@@ -18,6 +18,7 @@ package com.google.gct.login2.settings
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurableProvider
 import com.intellij.openapi.options.SimpleConfigurable
+import java.util.function.Supplier
 
 internal const val GOOGLE_LOGIN_CONFIGURABLE_NAME = "Google Accounts"
 
@@ -30,6 +31,7 @@ internal class GoogleLoginApplicationSettingsConfigurableProvider : Configurable
       GOOGLE_LOGIN_CONFIGURABLE_NAME,
       null,
       GoogleLoginApplicationSettingsConfigurableUi::class.java,
-    ) {}
+      Supplier<Unit> { }
+    )
   }
 }
