@@ -15,6 +15,7 @@
  */
 package com.google.gct.studio.appengine.gradle.project;
 
+import com.android.tools.idea.gradle.project.model.ModuleModel;
 import com.google.appengine.gradle.model.AppEngineModel;
 
 import com.intellij.openapi.vfs.VfsUtil;
@@ -26,33 +27,18 @@ import java.io.File;
 /**
  * Transient project wrapper for App Engine Gradle Projects during gradle imports
  */
-public class IdeaAppEngineProject {
+public class IdeaAppEngineProject implements ModuleModel {
   @NotNull private final AppEngineModel myDelegate;
   @NotNull private final String myModuleName;
-  @NotNull private final File myRootDirPath;
-  private transient VirtualFile myRootDir;
 
-  public IdeaAppEngineProject(@NotNull String moduleName, @NotNull File rootDir, @NotNull AppEngineModel delegate) {
+  public IdeaAppEngineProject(@NotNull String moduleName, @NotNull AppEngineModel delegate) {
     myModuleName = moduleName;
-    myRootDirPath = rootDir;
     myDelegate = delegate;
   }
 
   @NotNull
   public String getModuleName() {
     return myModuleName;
-  }
-
-  @NotNull
-  // TODO : this can be useful when determining relative paths when populating the facet
-  public File getRootDirPath() {
-    if (myRootDir == null) {
-      VirtualFile found = VfsUtil.findFileByIoFile(myRootDirPath, true);
-      // the module's root directory can never be null.
-      assert found != null;
-      myRootDir = found;
-    }
-    return myRootDirPath;
   }
 
   @NotNull
