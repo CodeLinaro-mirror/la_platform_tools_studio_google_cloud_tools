@@ -15,9 +15,13 @@
  */
 package com.google.gct.login2.ui
 
+import com.android.tools.adtui.border.RoundedCornerBorder
+import com.intellij.ui.NewUI
+import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import java.awt.Color
+import javax.swing.JPanel
 
 object GoogleLoginUI {
   object Colors {
@@ -33,5 +37,14 @@ object GoogleLoginUI {
     object SettingsPanel {
       val listBackground = UIUtil.getListBackground()
     }
+  }
+
+  internal fun JPanel.showHoverEffect() = apply {
+    border =
+      RoundedCornerBorder(if (NewUI.isEnabled()) 8f else 0f, Colors.PopupMenu.selectedBackground)
+  }
+
+  internal fun JPanel.hideHoverEffect(parentBackground: Color) = apply {
+    border = JBEmptyBorder(4).apply { background = parentBackground }
   }
 }

@@ -2,6 +2,8 @@ package com.google.gct.login2.ui
 
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
+import com.google.gct.login2.ui.GoogleLoginUI.hideHoverEffect
+import com.google.gct.login2.ui.GoogleLoginUI.showHoverEffect
 import com.intellij.openapi.components.service
 import com.intellij.openapi.ui.VerticalFlowLayout
 import com.intellij.ui.SimpleColoredComponent
