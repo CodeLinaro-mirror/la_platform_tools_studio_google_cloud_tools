@@ -21,6 +21,8 @@ import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
+import com.google.gct.login2.ui.GoogleLoginUI.hideHoverEffect
+import com.google.gct.login2.ui.GoogleLoginUI.showHoverEffect
 import com.google.gct.login2.ui.onboarding.GoogleSignInWizard
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI.DEFAULT_STYLE_KEY
 import com.intellij.openapi.components.service

@@ -50,5 +50,6 @@ iml_module(
         "//tools/adt/idea/observable:intellij.android.observable[module]",
         "//tools/adt/idea/observable-ui:intellij.android.observable.ui[module]",
         "//tools/adt/idea/.idea/libraries:mockito-kotlin[test]",
+        "@intellij//:intellij.libraries.grpc",
     ],
 )

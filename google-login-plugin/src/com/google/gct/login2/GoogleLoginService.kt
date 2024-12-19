@@ -19,7 +19,6 @@ import com.android.annotations.concurrency.Slow
 import com.android.tools.analytics.UsageTracker
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
 import com.android.tools.idea.concurrency.AndroidDispatchers
-import com.android.tools.idea.io.grpc.ClientInterceptor
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.javanet.NetHttpTransport
@@ -41,6 +40,7 @@ import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
 import com.intellij.openapi.wm.ex.ProgressIndicatorEx
 import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
+import io.grpc.ClientInterceptor
 import java.io.IOException
 import javax.swing.JComponent
 import kotlin.coroutines.resume
@@ -119,7 +119,10 @@ interface GoogleLoginService {
    */
   fun fetchOAuth2Token(feature: LoginFeature): String?
 
-  /** Gets a gRpc interceptor that will insert the active user's authorization header. */
+  /**
+   * Gets a gRpc interceptor that will insert the active user's authorization header. NB: this uses
+   * the non-jarjar'd version of gRPC (that is, the IntelliJ version).
+   */
   fun getActiveUserAuthInterceptor(feature: LoginFeature): ClientInterceptor
 
   fun addVetoableLogoutListener(l: VetoableLogoutListener) = vetoableLogoutListeners.add(l)
