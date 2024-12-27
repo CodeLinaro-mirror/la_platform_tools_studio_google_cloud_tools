@@ -23,6 +23,15 @@ import com.intellij.openapi.options.ConfigurationException;
 import com.intellij.openapi.options.SettingsEditor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.TextFieldWithBrowseButton;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import java.awt.Dimension;
+import java.awt.Insets;
+import java.lang.reflect.Method;
+import java.util.ResourceBundle;
+import javax.swing.AbstractButton;
+import javax.swing.JLabel;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.JCheckBox;
@@ -48,6 +57,11 @@ public class AppEngineRunConfigurationSettingsEditor extends SettingsEditor<AppE
   private final ConfigurationModuleSelector myModuleSelector;
 
   public AppEngineRunConfigurationSettingsEditor(Project project) {
+    try {
+      setupUI();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
     myProject = project;
     myModuleSelector = new ConfigurationModuleSelector(project, myModuleComboBox);
     myModuleComboBox.addActionListener(new ActionListener() {
@@ -146,4 +160,127 @@ public class AppEngineRunConfigurationSettingsEditor extends SettingsEditor<AppE
   protected void disposeEditor() {
     // nothing here
   }
+
+  private void setupUI() {
+    myMainPanel = new JPanel();
+    myMainPanel.setLayout(new GridLayoutManager(9, 2, new Insets(0, 0, 0, 0), -1, -1));
+    final JLabel label1 = new JLabel();
+    label1.setText("War Path");
+    myMainPanel.add(label1, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    final JLabel label2 = new JLabel();
+    label2.setText("Server Port");
+    myMainPanel.add(label2, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    myServerPortField = new JTextField();
+    myServerPortField.setToolTipText("Defaults to 8080");
+    myMainPanel.add(myServerPortField, new GridConstraints(6, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                           GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                           new Dimension(150, -1), null, 0, false));
+    final JLabel label3 = new JLabel();
+    label3.setText("App Engine SDK");
+    myMainPanel.add(label3, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    final JLabel label4 = new JLabel();
+    label4.setText("VM Args");
+    myMainPanel.add(label4, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    myVmArgsField = new JTextField();
+    myMainPanel.add(myVmArgsField, new GridConstraints(4, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                       GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                       new Dimension(150, -1), null, 0, false));
+    myAppEngineSdkField = new TextFieldWithBrowseButton();
+    myMainPanel.add(myAppEngineSdkField, new GridConstraints(2, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                                             GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                             null, null, 0, false));
+    myWarPathField = new TextFieldWithBrowseButton();
+    myMainPanel.add(myWarPathField, new GridConstraints(3, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                                        GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null,
+                                                        null, 0, false));
+    myServerAddressField = new JTextField();
+    myServerAddressField.setToolTipText("Defaults to \"localhost\" (i.e. 127.0.0.1)");
+    myMainPanel.add(myServerAddressField, new GridConstraints(5, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                              GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                              new Dimension(150, -1), null, 0, false));
+    final JLabel label5 = new JLabel();
+    label5.setText("Server Address");
+    myMainPanel.add(label5, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    final JLabel label6 = new JLabel();
+    label6.setText("Module");
+    myMainPanel.add(label6, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0,
+                                                false));
+    final Spacer spacer1 = new Spacer();
+    myMainPanel.add(spacer1, new GridConstraints(8, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1,
+                                                 GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    myModuleComboBox = new JComboBox();
+    myMainPanel.add(myModuleComboBox, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                          GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                          null, null, 0, false));
+    mySynchronizeWithBuildGradleCheckBox = new JCheckBox();
+    loadButtonText(mySynchronizeWithBuildGradleCheckBox,
+                   getMessageFromBundle("messages/CloudToolsBundle", "appengine.run.sync.checkbox"));
+    myMainPanel.add(mySynchronizeWithBuildGradleCheckBox,
+                    new GridConstraints(1, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                        GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                        GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    myUpdateCheckCheckBox = new JCheckBox();
+    loadButtonText(myUpdateCheckCheckBox,
+                   getMessageFromBundle("messages/CloudToolsBundle", "appengine.run.disable.check.updates"));
+    myUpdateCheckCheckBox.setToolTipText(
+      getMessageFromBundle("messages/CloudToolsBundle", "appengine.run.disable.check.updates.tooltip"));
+    myMainPanel.add(myUpdateCheckCheckBox, new GridConstraints(7, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                               GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                               GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+  }
+
+  private static Method cachedGetBundleMethod = null;
+
+  private String getMessageFromBundle(String path, String key) {
+    ResourceBundle bundle;
+    try {
+      Class<?> thisClass = this.getClass();
+      if (cachedGetBundleMethod == null) {
+        Class<?> dynamicBundleClass = thisClass.getClassLoader().loadClass("com.intellij.DynamicBundle");
+        cachedGetBundleMethod = dynamicBundleClass.getMethod("getBundle", String.class, Class.class);
+      }
+      bundle = (ResourceBundle)cachedGetBundleMethod.invoke(null, path, thisClass);
+    }
+    catch (Exception e) {
+      bundle = ResourceBundle.getBundle(path);
+    }
+    return bundle.getString(key);
+  }
+
+  private void loadButtonText(AbstractButton component, String text) {
+    StringBuffer result = new StringBuffer();
+    boolean haveMnemonic = false;
+    char mnemonic = '\0';
+    int mnemonicIndex = -1;
+    for (int i = 0; i < text.length(); i++) {
+      if (text.charAt(i) == '&') {
+        i++;
+        if (i == text.length()) break;
+        if (!haveMnemonic && text.charAt(i) != '&') {
+          haveMnemonic = true;
+          mnemonic = text.charAt(i);
+          mnemonicIndex = result.length();
+        }
+      }
+      result.append(text.charAt(i));
+    }
+    component.setText(result.toString());
+    if (haveMnemonic) {
+      component.setMnemonic(mnemonic);
+      component.setDisplayedMnemonicIndex(mnemonicIndex);
+    }
+  }
+
+  public JComponent getRootComponent() { return myMainPanel; }
 }

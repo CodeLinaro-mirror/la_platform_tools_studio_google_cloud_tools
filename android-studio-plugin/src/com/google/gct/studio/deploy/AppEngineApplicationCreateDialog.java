@@ -29,14 +29,23 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.ui.JBColor;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Insets;
 import java.awt.event.ItemEvent;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JTextPane;
+import javax.swing.plaf.FontUIResource;
+import javax.swing.text.StyleContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,6 +76,11 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
   public AppEngineApplicationCreateDialog(@NotNull Component parent, @NotNull String gcpProjectId,
                                           @NotNull Credential userCredential) {
     super(parent, false);
+    try {
+      setupUI();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
     this.gcpProjectId = gcpProjectId;
     this.userCredential = userCredential;
     init();
@@ -97,7 +111,7 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
   @Override
   protected void doOKAction() {
     final Location selectedLocation
-      = ((AppEngineLocationSelectorItem) regionComboBox.getSelectedItem()).getLocation();
+      = ((AppEngineLocationSelectorItem)regionComboBox.getSelectedItem()).getLocation();
 
     // show loading state
     disable();
@@ -108,7 +122,7 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
                                                                           AppEngineAdminService.getInstance().createApplication(
                                                                             selectedLocation.getLocationId(), gcpProjectId, userCredential),
                                                                         GctStudioBundle.message("appengine.application.create.loading",
-                                                                                          selectedLocation.getLocationId()),
+                                                                                                selectedLocation.getLocationId()),
                                                                         true /* cancellable */,
                                                                         ProjectManager.getInstance().getDefaultProject());
 
@@ -181,20 +195,20 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
 
   private void updateLocationDetailMessage() {
     AppEngineLocationSelectorItem item
-      = (AppEngineLocationSelectorItem) regionComboBox.getSelectedItem();
+      = (AppEngineLocationSelectorItem)regionComboBox.getSelectedItem();
 
     String displayText = HTML_OPEN_TAG +
                          GctStudioBundle.message("appengine.application.region.supported.environments",
-                                           "<strong>" + item.getLocation().getLocationId() + "</strong>") + "<ul>";
+                                                 "<strong>" + item.getLocation().getLocationId() + "</strong>") + "<ul>";
 
     if (item.isStandardSupported()) {
       displayText += "<li>" + GctStudioBundle.message("appengine.application.region.supports.standard",
-                                                "<a href=\"" + STANDARD_DOCUMENTATION_URL + "\">", "</a>")
+                                                      "<a href=\"" + STANDARD_DOCUMENTATION_URL + "\">", "</a>")
                      + "</li>";
     }
     if (item.isFlexSupported()) {
       displayText += "<li>" + GctStudioBundle.message("appengine.application.region.supports.flex",
-                                                "<a href=\"" + FLEX_DOCUMENTATION_URL + "\">", "</a>")
+                                                      "<a href=\"" + FLEX_DOCUMENTATION_URL + "\">", "</a>")
                      + "</li>";
     }
 
@@ -208,4 +222,70 @@ public class AppEngineApplicationCreateDialog extends DialogWrapper {
     return panel;
   }
 
+  private void setupUI() {
+    panel = new JPanel();
+    panel.setLayout(new GridLayoutManager(4, 1, new Insets(0, 0, 0, 0), -1, -1));
+    panel.setPreferredSize(new Dimension(500, 150));
+    panel.setRequestFocusEnabled(true);
+    instructionsTextPane = new JTextPane();
+    instructionsTextPane.setContentType("text/html");
+    instructionsTextPane.setEditable(false);
+    instructionsTextPane.setEnabled(true);
+    instructionsTextPane.setFocusable(false);
+    instructionsTextPane.setMargin(new Insets(3, 3, 10, 3));
+    instructionsTextPane.setOpaque(false);
+    instructionsTextPane.setText("<html>\n  <head>\n    \n  </head>\n  <body>\n  </body>\n</html>\n");
+    panel.add(instructionsTextPane, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, 1,
+                                                        GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    regionComboBox = new JComboBox();
+    regionComboBox.setEnabled(true);
+    Font regionComboBoxFont = getFont(null, -1, -1, regionComboBox.getFont());
+    if (regionComboBoxFont != null) regionComboBox.setFont(regionComboBoxFont);
+    final DefaultComboBoxModel defaultComboBoxModel1 = new DefaultComboBoxModel();
+    regionComboBox.setModel(defaultComboBoxModel1);
+    panel.add(regionComboBox, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1,
+                                                  GridConstraints.SIZEPOLICY_FIXED, new Dimension(200, -1), null, null, 0, false));
+    statusPane = new JTextPane();
+    statusPane.setEditable(false);
+    statusPane.setFocusable(false);
+    statusPane.setOpaque(false);
+    statusPane.setText("");
+    statusPane.setVisible(false);
+    panel.add(statusPane, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, 1,
+                                              GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    regionDetailPane = new JTextPane();
+    regionDetailPane.setContentType("text/html");
+    regionDetailPane.setEditable(false);
+    regionDetailPane.setFocusable(false);
+    regionDetailPane.setMargin(new Insets(10, 3, 3, 3));
+    regionDetailPane.setOpaque(false);
+    panel.add(regionDetailPane, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH,
+                                                    GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                    GridConstraints.SIZEPOLICY_WANT_GROW, new Dimension(300, -1), null, null, 2, false));
+  }
+
+  private Font getFont(String fontName, int style, int size, Font currentFont) {
+    if (currentFont == null) return null;
+    String resultName;
+    if (fontName == null) {
+      resultName = currentFont.getName();
+    }
+    else {
+      Font testFont = new Font(fontName, Font.PLAIN, 10);
+      if (testFont.canDisplay('a') && testFont.canDisplay('1')) {
+        resultName = fontName;
+      }
+      else {
+        resultName = currentFont.getName();
+      }
+    }
+    Font font = new Font(resultName, style >= 0 ? style : currentFont.getStyle(), size >= 0 ? size : currentFont.getSize());
+    boolean isMac = System.getProperty("os.name", "").toLowerCase(Locale.ENGLISH).startsWith("mac");
+    Font fontWithFallback = isMac
+                            ? new Font(font.getFamily(), font.getStyle(), font.getSize())
+                            : new StyleContext().getFont(font.getFamily(), font.getStyle(), font.getSize());
+    return fontWithFallback instanceof FontUIResource ? fontWithFallback : new FontUIResource(fontWithFallback);
+  }
+
+  public JComponent getRootComponent() { return panel; }
 }

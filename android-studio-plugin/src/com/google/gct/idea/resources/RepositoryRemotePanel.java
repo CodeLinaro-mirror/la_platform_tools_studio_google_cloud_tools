@@ -17,7 +17,11 @@
 package com.google.gct.idea.resources;
 
 import com.intellij.openapi.util.text.StringUtil;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
 import git4idea.repo.GitRepository;
+import java.awt.Dimension;
+import java.awt.Insets;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
@@ -35,6 +39,11 @@ public class RepositoryRemotePanel {
   private static final String CLOUD_SOURCE_REPO_REMOTE_PREFIX = "cloud-platform-";
 
   public RepositoryRemotePanel(@Nullable GitRepository gitRepository) {
+    try {
+      setupUI();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
     this.gitRepository = gitRepository;
 
     disableRemoteNameField();
@@ -82,4 +91,15 @@ public class RepositoryRemotePanel {
       .anyMatch(remote ->
                   "origin".equals(remote.getName()));
   }
+
+  private void setupUI() {
+    remotePanel = new JPanel();
+    remotePanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+    remoteNameField = new JTextField();
+    remotePanel.add(remoteNameField, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                         GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                         new Dimension(150, -1), null, 0, false));
+  }
+
+  public JComponent getRootComponent() { return remotePanel; }
 }

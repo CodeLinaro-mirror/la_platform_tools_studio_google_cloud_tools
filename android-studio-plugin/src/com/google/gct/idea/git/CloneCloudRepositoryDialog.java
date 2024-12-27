@@ -33,6 +33,11 @@ import com.intellij.openapi.ui.TextFieldWithBrowseButton;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.DocumentAdapter;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import java.lang.reflect.Method;
+import java.util.ResourceBundle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -65,6 +70,11 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
   public CloneCloudRepositoryDialog(@NotNull Project project) {
     super(project, true);
     this.project = project;
+    try {
+      setupUI();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
     parentDirectoryLabel.setText(DvcsBundle.message("clone.parent.dir"));
     init();
     initComponents();
@@ -100,21 +110,21 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
     fcd.setDescription(GctBundle.message("clonefromgcp.destination.directory.description"));
     fcd.setHideIgnored(false);
     parentDirectory.addActionListener(new ComponentWithBrowseButton
-        .BrowseFolderActionListener<JTextField>(
-        fcd.getTitle(), fcd.getDescription(), parentDirectory,
-        project, fcd, TextComponentAccessor.TEXT_FIELD_WHOLE_TEXT) {
-        @Override
-        protected VirtualFile getInitialFile() {
-          String text = getComponentText();
-          if (text.isEmpty()) {
-            VirtualFile file = project.getBaseDir();
-            if (file != null) {
-              return file;
-            }
-          }
-          return super.getInitialFile();
-        }
-      }
+                                        .BrowseFolderActionListener<JTextField>(
+                                        fcd.getTitle(), fcd.getDescription(), parentDirectory,
+                                        project, fcd, TextComponentAccessor.TEXT_FIELD_WHOLE_TEXT) {
+                                        @Override
+                                        protected VirtualFile getInitialFile() {
+                                          String text = getComponentText();
+                                          if (text.isEmpty()) {
+                                            VirtualFile file = project.getBaseDir();
+                                            if (file != null) {
+                                              return file;
+                                            }
+                                          }
+                                          return super.getInitialFile();
+                                        }
+                                      }
     );
 
     final DocumentListener updateOkButtonListener = new DocumentAdapter() {
@@ -158,8 +168,8 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
       return;
     }
 
-    if(projectSelector.getSelectedUser() == null
-       || StringUtil.isEmpty(repositorySelector.getSelectedRepository())) {
+    if (projectSelector.getSelectedUser() == null
+        || StringUtil.isEmpty(repositorySelector.getSelectedRepository())) {
       setErrorText(null);
       setOKActionEnabled(false);
       return;
@@ -280,4 +290,100 @@ public class CloneCloudRepositoryDialog extends DialogWrapper {
     paintSelectionOk();
     directoryNameLabel.setForeground(Color.RED);
   }
+
+  private void setupUI() {
+    createUIComponents();
+    rootPanel = new JPanel();
+    rootPanel.setLayout(new GridLayoutManager(5, 4, new Insets(0, 0, 0, 0), -1, -1));
+    final JLabel label1 = new JLabel();
+    loadLabelText(label1, getMessageFromBundle("messages/CloudToolsBundle", "cloud.repository.dialog.project.label"));
+    rootPanel.add(label1,
+                  new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                      GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    final Spacer spacer1 = new Spacer();
+    rootPanel.add(spacer1, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1,
+                                               GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    final Spacer spacer2 = new Spacer();
+    rootPanel.add(spacer2, new GridConstraints(4, 1, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                               GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+    parentDirectoryLabel = new JLabel();
+    loadLabelText(parentDirectoryLabel,
+                       getMessageFromBundle("messages/CloudToolsBundle", "cloud.repository.clone.parent.dir.name"));
+    rootPanel.add(parentDirectoryLabel,
+                  new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                      GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    parentDirectory = new TextFieldWithBrowseButton();
+    rootPanel.add(parentDirectory, new GridConstraints(2, 1, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                                       GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null,
+                                                       null, 0, false));
+    directoryNameLabel = new JLabel();
+    loadLabelText(directoryNameLabel,
+                  getMessageFromBundle("messages/CloudToolsBundle", "cloud.repository.clone.dir.name"));
+    rootPanel.add(directoryNameLabel,
+                  new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                      GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    directoryName = new JTextField();
+    rootPanel.add(directoryName, new GridConstraints(3, 1, 1, 3, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                     GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                                     new Dimension(150, -1), null, 0, false));
+    rootPanel.add(projectSelector, new GridConstraints(0, 1, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH,
+                                                       GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                       new Dimension(200, -1), null, null, 0, false));
+    final JLabel label2 = new JLabel();
+    loadLabelText(label2,
+                  getMessageFromBundle("messages/CloudToolsBundle", "cloud.repository.dialog.repository.label"));
+    rootPanel.add(label2,
+                  new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                      GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    rootPanel.add(repositorySelector, new GridConstraints(1, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                                          GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                          GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null,
+                                                          null, null, 0, false));
+    directoryNameLabel.setLabelFor(directoryName);
+    label2.setLabelFor(directoryName);
+  }
+
+  private static Method cachedGetBundleMethod = null;
+
+  private String getMessageFromBundle(String path, String key) {
+    ResourceBundle bundle;
+    try {
+      Class<?> thisClass = this.getClass();
+      if (cachedGetBundleMethod == null) {
+        Class<?> dynamicBundleClass = thisClass.getClassLoader().loadClass("com.intellij.DynamicBundle");
+        cachedGetBundleMethod = dynamicBundleClass.getMethod("getBundle", String.class, Class.class);
+      }
+      bundle = (ResourceBundle)cachedGetBundleMethod.invoke(null, path, thisClass);
+    }
+    catch (Exception e) {
+      bundle = ResourceBundle.getBundle(path);
+    }
+    return bundle.getString(key);
+  }
+
+  private void loadLabelText(JLabel component, String text) {
+    StringBuffer result = new StringBuffer();
+    boolean haveMnemonic = false;
+    char mnemonic = '\0';
+    int mnemonicIndex = -1;
+    for (int i = 0; i < text.length(); i++) {
+      if (text.charAt(i) == '&') {
+        i++;
+        if (i == text.length()) break;
+        if (!haveMnemonic && text.charAt(i) != '&') {
+          haveMnemonic = true;
+          mnemonic = text.charAt(i);
+          mnemonicIndex = result.length();
+        }
+      }
+      result.append(text.charAt(i));
+    }
+    component.setText(result.toString());
+    if (haveMnemonic) {
+      component.setDisplayedMnemonic(mnemonic);
+      component.setDisplayedMnemonicIndex(mnemonicIndex);
+    }
+  }
+
+  public JComponent getRootComponent() { return rootPanel; }
 }
