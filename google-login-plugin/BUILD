@@ -9,6 +9,7 @@ iml_module(
         "src",
     ],
     iml_files = ["google-login-as.iml"],
+    kotlin_use_compose = True,
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
     test_class = "com.android.tools.idea.AndroidCommonTestSuite",
     test_data = glob(["testData/**"]),
@@ -51,5 +52,6 @@ iml_module(
         "//tools/adt/idea/observable-ui:intellij.android.observable.ui",
         "//tools/adt/idea/.idea/libraries:mockito-kotlin[test]",
         "@intellij//:intellij.libraries.grpc",
+        "//tools/adt/idea/adt-ui-compose:intellij.android.adt.ui.compose",
     ],
 )
