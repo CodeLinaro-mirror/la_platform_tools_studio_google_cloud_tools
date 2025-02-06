@@ -96,9 +96,9 @@ class CancellableRedirectServer(
         throw IOException("User authorization failed ($error)")
       }
     } finally {
+      lock.unlock()
       server?.stop()
       server = null
-      lock.unlock()
     }
   }
 
