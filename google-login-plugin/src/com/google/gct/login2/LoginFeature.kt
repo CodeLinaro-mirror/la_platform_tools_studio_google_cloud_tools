@@ -52,6 +52,9 @@ interface LoginFeature {
   val onLoginCompleted: LoginLogoutCompletedCallback?
     get() = null
 
+  val isAvailable: Boolean
+    get() = true
+
   val isInternal: Boolean
     get() = false
 

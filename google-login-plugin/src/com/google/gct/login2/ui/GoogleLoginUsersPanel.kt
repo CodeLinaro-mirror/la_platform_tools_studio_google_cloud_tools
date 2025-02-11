@@ -198,7 +198,8 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
     val mainPanel =
       panel(VerticalFlowLayout()).apply {
         add(activeUserPanel)
-        val features = activeUser.getAllowedFeatures().filterNot { it.isInternal }
+        val features =
+          activeUser.getAllowedFeatures().filterNot { !it.isAvailable || it.isInternal }
         if (features.isNotEmpty()) {
           val scopesPanel = panel(FlowLayout(FlowLayout.LEFT)).apply { name = "ScopesPanel" }
           val scopesLabel =
