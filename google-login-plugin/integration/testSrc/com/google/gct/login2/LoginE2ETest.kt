@@ -16,13 +16,6 @@
 package com.google.gct.login2
 
 import com.android.tools.asdriver.tests.AndroidSystem
-import com.android.tools.asdriver.tests.ComponentMatchersBuilder
-import com.google.api.client.http.GenericUrl
-import com.google.api.client.http.javanet.NetHttpTransport
-import com.google.common.truth.Truth.assertThat
-import java.net.URLDecoder
-import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 
@@ -35,99 +28,13 @@ class LoginE2ETest {
   @Test
   fun `log in`() {
     TestOAuthServer().use { oAuthServer ->
-      install.addVmOption("-Doauth.use.local.server.for.test=${oAuthServer.getOrigin()}")
-
-      install.addVmOption("-Dgoogle.login.enabled=true")
-      install.addVmOption("-Dgoogle.login.combined.login.enabled=true")
-      install.addVmOption("-Dfirebasetestlab.direct.access.create.project=false")
+      LoginE2EUtil.setRequiredVmOptions(install, oAuthServer.getOrigin())
 
       system.runStudioWithoutProject().use { studio ->
         studio.waitForComponentByClass("FlatWelcomeFrame")
 
-        // Login via the combined sign-in ui
-        studio.executeAction("GoogleLoginV2.LoginService")
-        studio.waitForComponent(
-          ComponentMatchersBuilder().apply {
-            addSwingClassRegexMatch(".*login2\\.ui\\.GoogleLoginUsersPanel")
-          }
-        )
-
-        studio.invokeComponent("Sign In")
-        studio.waitForComponent(
-          ComponentMatchersBuilder().apply {
-            addSwingClassRegexMatch(".*DialogWrapperPeerImpl\\\$MyDialog")
-          }
-        )
-
-        // Note we preselect all features by default. Here we deselect Android Vitals feature.
-        studio.invokeComponent(
-          "<html><b>Google Play:</b> Enable viewing Android Vitals crash reports</html>"
-        )
-
-        studio.invokeComponent("Finish")
-
-        // Check if the scope info is aligned with what we select in the wizard step.
-        val scope = waitForScopeInfo()
-        assertThat(scope.split(" "))
-          .containsExactly(
-            "https://www.googleapis.com/auth/firebase",
-            "https://www.googleapis.com/auth/cloud-platform",
-            "https://www.googleapis.com/auth/aida",
-            "https://www.googleapis.com/auth/userinfo.email",
-          )
-
-        val port = waitForPortInfo()
-
-        // Send a request that's expected by [CancellableRedirectServer].
-        try {
-          NetHttpTransport()
-            .createRequestFactory()
-            .buildGetRequest(
-              GenericUrl("http://localhost:$port/CALLBACK_AUTH").apply {
-                put("code", "TestAuthorizationCode")
-                put("authuser", 0)
-              }
-            )
-            .setReadTimeout(100_000)
-            .setThrowExceptionOnExecuteError(true)
-            .execute()
-        } catch (e: UnknownHostException) {
-          // We catch the error if it's from resolving the landing page.
-          if (e.message != "developer.android.com") throw e
-        }
-
-        install.ideaLog.waitForMatchingLine(".*Login succeeded.$", 3, TimeUnit.MINUTES)
+        LoginE2EUtil.logIn(studio, system.installation)
       }
     }
-  }
-
-  private fun waitForPortInfo(): Int {
-    val matchedResult =
-      install.ideaLog.waitForMatchingLine(
-        ".*Listening on port (\\d+): wait until all handlers are processed or error occurs.$",
-        1,
-        TimeUnit.MINUTES,
-      )
-
-    return matchedResult.group(1).toInt()
-  }
-
-  private fun waitForScopeInfo(): String {
-    val matchedResult =
-      install.ideaLog.waitForMatchingLine(".*Opened url is https://(.*).$", 1, TimeUnit.MINUTES)
-
-    fun String.extractScope(): String {
-      val parameters = mutableMapOf<String, String>()
-      for (parameter in split("&").dropLastWhile { it.isEmpty() }) {
-        val keyValue = parameter.split("=").dropLastWhile { it.isEmpty() }
-        if (keyValue.size == 2) {
-          parameters[keyValue[0]] = URLDecoder.decode(keyValue[1], "UTF-8")
-        }
-      }
-
-      return parameters["scope"] ?: error("No scope found.")
-    }
-
-    return matchedResult.group(1).extractScope()
   }
 }
