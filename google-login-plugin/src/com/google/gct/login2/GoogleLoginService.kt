@@ -61,6 +61,9 @@ interface GoogleLoginService {
 
   fun getCredential(feature: LoginFeature) = activeUserFlow.value?.getCredential(feature)
 
+  fun getCredential(feature: LoginFeature, userEmail: String) =
+    allUsersFlow.value[userEmail]?.getCredential(feature)
+
   fun getEmail() = activeUserFlow.value?.email
 
   /** Sets the given user as an active user. Note the user must be a logged-in user. */
@@ -72,21 +75,26 @@ interface GoogleLoginService {
    * notify the user. If the login process succeeds, the user's account credentials are updated in
    * the [CredentialedUsersManager].
    *
+   * If [switchActiveUserIfApplicable] is true and the login is successful, the newly logged-in user
+   * will be made the active user.
+   *
    * Returns result once the login process completes.
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchActiveUserIfApplicable: Boolean = true,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
-  ): Boolean
+  ): PreferredUser
 
   /** The non-coroutine async callback version of [logIn]. */
   fun logInAsync(
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchActiveUserIfApplicable: Boolean = true,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
   )
@@ -228,11 +236,19 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>,
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
+    switchActiveUserIfApplicable: Boolean,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
   ) {
     scope.launch {
-      logIn(features, loginType, preferredUser, loginCompletedCallback, parentComponent)
+      logIn(
+        features,
+        loginType,
+        preferredUser,
+        switchActiveUserIfApplicable,
+        loginCompletedCallback,
+        parentComponent,
+      )
     }
   }
 
@@ -263,9 +279,10 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>,
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
+    switchActiveUserIfApplicable: Boolean,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
-  ): Boolean {
+  ): PreferredUser {
     return suspendCancellableCoroutine { cont ->
       var state: GoogleLoginState? = null
 
@@ -318,11 +335,14 @@ internal class GoogleLoginServiceImpl(
               )
               userManager.addOrUpdateUser(currentState)
 
-              maybeSetActiveUser()
+              if ((PreferredUser.ActiveUser.email == null) || switchActiveUserIfApplicable) {
+                maybeSetActiveUser()
+              }
+
               loginCompletedCallback?.onCompleted()
 
               thisLogger().info("Login succeeded.")
-              cont.resume(true)
+              cont.resume(PreferredUser.User(currentState.email))
             } else {
               trackEvent(
                 GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
@@ -331,7 +351,7 @@ internal class GoogleLoginServiceImpl(
               )
 
               thisLogger().info("Login cancelled or failed.")
-              cont.resume(false)
+              cont.resume(PreferredUser.None)
             }
           }
 

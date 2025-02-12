@@ -45,7 +45,7 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
   override fun onProceeding() {
     dialogPanel.apply()
 
-    val loggedIn = runBlocking {
+    val loggedInUser = runBlocking {
       GoogleLoginService.instance.logIn(
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
@@ -58,7 +58,9 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
       )
     }
 
-    if (!loggedIn) throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)
+    if (loggedInUser == PreferredUser.None) {
+      throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)
+    }
   }
 
   private fun Panel.featureListPanel() {

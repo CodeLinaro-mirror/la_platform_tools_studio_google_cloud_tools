@@ -73,12 +73,16 @@ interface LoginFeature {
 
   fun credential(): Credential? = GoogleLoginService.instance.getCredential(this)
 
+  fun credential(userEmail: String): Credential? =
+    GoogleLoginService.instance.getCredential(this, userEmail)
+
   fun oAuthToken(): String? = GoogleLoginService.instance.fetchOAuth2Token(this)
 
   fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
 
   fun logInAsync(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchUserIfApplicable: Boolean = true,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -86,12 +90,14 @@ interface LoginFeature {
       features = setOf(this),
       loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
+      switchActiveUserIfApplicable = switchUserIfApplicable,
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,
     )
 
   suspend fun logIn(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchUserIfApplicable: Boolean = true,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -99,6 +105,7 @@ interface LoginFeature {
       features = setOf(this),
       loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
+      switchActiveUserIfApplicable = switchUserIfApplicable,
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,
     )

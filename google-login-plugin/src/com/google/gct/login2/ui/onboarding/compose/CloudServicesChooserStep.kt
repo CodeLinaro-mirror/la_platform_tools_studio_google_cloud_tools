@@ -66,16 +66,19 @@ internal class SignInStepPage : WizardPage() {
 
     return runBlocking {
       val features = requiredIntegrations.toSet()
-      GoogleLoginService.instance.logIn(
-        features = features,
-        loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
-        preferredUser = PreferredUser.None,
-        loginCompletedCallback =
-          features
-            .map { it.onLoginCompleted }
-            .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
-        parentComponent = parentComponent,
-      )
+      val loggedUser =
+        GoogleLoginService.instance.logIn(
+          features = features,
+          loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
+          preferredUser = PreferredUser.None,
+          loginCompletedCallback =
+            features
+              .map { it.onLoginCompleted }
+              .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
+          parentComponent = parentComponent,
+        )
+
+      loggedUser != PreferredUser.None
     }
   }
 }
