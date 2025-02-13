@@ -224,7 +224,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           }
         )
       }
-    val features = LoginFeature.EP_NAME.extensionList.filterNot { it.isInternal }
+    val features = LoginFeature.EP_NAME.extensionList.filterNot { !it.isAvailable || it.isInternal }
     var first = true
     features.forEach {
       if (!first) {
