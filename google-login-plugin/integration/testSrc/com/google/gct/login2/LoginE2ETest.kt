@@ -20,15 +20,9 @@ import com.android.tools.asdriver.tests.ComponentMatchersBuilder
 import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.common.truth.Truth.assertThat
-import com.intellij.execution.util.ExecUtil
-import com.intellij.openapi.util.SystemInfo
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.URLDecoder
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
-import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -37,34 +31,6 @@ class LoginE2ETest {
 
   private val install
     get() = system.installation
-
-  private val ignoredProcessList = mutableListOf<Process>()
-
-  @Before
-  fun setUp() {
-    if (SystemInfo.isWindows) {
-      ignoredProcessList.addAll(listProcesses())
-    }
-  }
-
-  @After
-  fun tearDown() {
-    if (SystemInfo.isWindows) {
-      // We eventually fall back to opening the specified URL in the default web browser -- a new
-      // process is started to run "cmd.exe /c start url"
-      // (see BrowserLauncherAppless#openWithDefaultBrowserCommand) and unfortunately there's some
-      // unknown error under testing environment and this process is left not terminated properly.
-      //
-      // So we explicitly kill the process to make sure that the test will pass in the end.
-
-      val targetList =
-        listProcesses()
-          .filterNot { ignoredProcessList.contains(it) }
-          .filter { it.cmd == ExecUtil.windowsShellName }
-
-      targetList.forEach { it.kill() }
-    }
-  }
 
   @Test
   fun `log in`() {
@@ -164,45 +130,4 @@ class LoginE2ETest {
 
     return matchedResult.group(1).extractScope()
   }
-}
-
-data class Process(val pid: String, val cmd: String) {
-  fun kill(): Boolean {
-    return try {
-      val killProcess = ProcessBuilder("taskkill", "/F", "/PID", pid).start()
-      killProcess.waitFor()
-      println("Killed the process $this.")
-
-      true
-    } catch (e: Exception) {
-      println("Error killing the process $this: ${e.message}")
-      false
-    }
-  }
-}
-
-private fun listProcesses(): List<Process> {
-  val processes = mutableListOf<Process>()
-  try {
-    // Get the list of running processes (same as your killProcessByCmd function)
-    val tasklistProcess = ProcessBuilder("tasklist").start()
-    val reader = BufferedReader(InputStreamReader(tasklistProcess.inputStream))
-
-    var line: String?
-    while (reader.readLine().also { line = it } != null) {
-      // Skip header lines (they don't contain process info)
-      if (line!!.startsWith("Image Name") || line!!.startsWith("=")) continue
-
-      // Extract PID and command name
-      val parts = line!!.split("\\s+".toRegex())
-      if (parts.size >= 2) {
-        val pid = parts[1]
-        val cmd = parts[0]
-        processes.add(Process(pid, cmd))
-      }
-    }
-  } catch (e: Exception) {
-    println("Error listing processes: ${e.message}")
-  }
-  return processes
 }
