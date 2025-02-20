@@ -48,9 +48,12 @@ class GoogleSignInWizard {
   }
 
   fun createDialog(): StructuredFlowWizard {
-    val signInPage = SignInStepPage()
+    val allPages =
+      listOf(SignInStepPage()) +
+        allowedFeaturesList
+          .mapNotNull { LoginFeature.getExtensionByName(it)?.onboardingWizardEntry?.getPages() }
+          .flatten()
 
-    val allPages = listOf(signInPage)
     return StructuredFlowWizard(
       project = null,
       title = GoogleLoginBundle.message("google.sign.in.wizard.title"),
