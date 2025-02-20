@@ -28,11 +28,15 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.roots.ui.configuration.ModulesCombobox;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.ValidationInfo;
 import com.intellij.ui.SortedComboBoxModel;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
 import com.intellij.xml.util.XmlStringUtil;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,6 +68,11 @@ public class AppEngineUpdateDialog extends DialogWrapper {
 
   private AppEngineUpdateDialog(Project project, List<Module> deployableModules, @Nullable Module selectedModule) {
     super(project, true);
+    try {
+      setupUI();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
     myDeployableModules = deployableModules;
     myProject = project;
     myInitiallySelectedModule = selectedModule;
@@ -117,12 +126,64 @@ public class AppEngineUpdateDialog extends DialogWrapper {
     }
   }
 
+  private void setupUI() {
+    myPanel = new JPanel();
+    myPanel.setLayout(new GridLayoutManager(5, 3, new Insets(0, 0, 0, 0), 2, 2));
+    myPanel.setPreferredSize(new Dimension(275, 135));
+    moduleLabel = new JBLabel();
+    moduleLabel.setText("Module:");
+    myPanel.add(moduleLabel,
+                new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_EAST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                    GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    final Spacer spacer1 = new Spacer();
+    myPanel.add(spacer1, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1,
+                                             GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    myModuleComboBox = new ModulesCombobox();
+    myPanel.add(myModuleComboBox, new GridConstraints(0, 1, 1, 2, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                                      GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null,
+                                                      null, 0, false));
+    final JBLabel jBLabel1 = new JBLabel();
+    jBLabel1.setText("Deploy to:");
+    myPanel.add(jBLabel1,
+                new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_EAST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                    GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    final JBLabel jBLabel2 = new JBLabel();
+    jBLabel2.setText("Version:");
+    myPanel.add(jBLabel2,
+                new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_EAST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                    GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    myVersion = new JTextField();
+    myVersion.setEditable(true);
+    myVersion.setEnabled(true);
+    myVersion.setHorizontalAlignment(2);
+    myPanel.add(myVersion, new GridConstraints(3, 1, 1, 2, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
+                                               GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null,
+                                               new Dimension(150, -1), null, 0, false));
+    myElysiumProjectId = new ProjectSelector();
+    myPanel.add(myElysiumProjectId, new GridConstraints(1, 1, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                                                        GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                        GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    final JBLabel jBLabel3 = new JBLabel();
+    jBLabel3.setText("Region:");
+    myPanel.add(jBLabel3,
+                new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_EAST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED,
+                                    GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    applicationInfoPanel = new AppEngineApplicationInfoPanel();
+    applicationInfoPanel.setEnabled(true);
+    myPanel.add(applicationInfoPanel, new GridConstraints(2, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                                                          GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                                                          GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null,
+                                                          null, null, 0, false));
+  }
+
+  public JComponent getRootComponent() { return myPanel; }
+
   /**
    * Shows a dialog to deploy a module to AppEngine.  Will force a login if required
    * If either the login fails or there are no valid modules to upload, it will return  after
    * displaying an error.
    *
-   * @param project The project whose modules will be uploaded.
+   * @param project        The project whose modules will be uploaded.
    * @param selectedModule The module selected by default in the deploy dialog.  Can be null.  If null or not a valid app engine module,
    *                       no module will be selected by default.
    */
