@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import androidx.compose.ui.text.AnnotatedString
 import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
@@ -22,6 +23,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
 import javax.swing.JComponent
+import org.jetbrains.jewel.ui.icon.IconKey
 
 /**
  * Extension representing a feature that requires google login with certain [oAuthScopes]. The
@@ -93,8 +95,14 @@ interface LoginFeature {
       loginCompletedCallback = loginCompletedCallback,
     )
 
-  /** Data provided for onboarding users via the [GoogleSignInWizard]. */
-  data class OnboardingWizardEntry(val icon: Icon, val name: String, val description: String)
+  /** Wizard entry provided for onboarding users via the [GoogleSignInWizard]. */
+  interface OnboardingWizardEntry {
+    val icon: Icon
+    val composeIconKey: IconKey
+    val name: String
+    val annotatedTitle: AnnotatedString
+    val description: String
+  }
 }
 
 class UserInfoEnforcedFeature : LoginFeature {

@@ -17,13 +17,12 @@ package com.google.gct.login2.ui
 
 import com.android.tools.adtui.common.AdtUiUtils.DEFAULT_FONT
 import com.android.tools.adtui.common.ColoredIconGenerator
-import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
 import com.google.gct.login2.ui.GoogleLoginUI.hideHoverEffect
 import com.google.gct.login2.ui.GoogleLoginUI.showHoverEffect
-import com.google.gct.login2.ui.onboarding.GoogleSignInWizard
+import com.google.gct.login2.ui.onboarding.compose.showGoogleSignInWizard
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI.DEFAULT_STYLE_KEY
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ShowSettingsUtil
@@ -272,9 +271,7 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
               putClientProperty(DEFAULT_STYLE_KEY, true)
               addActionListener {
                 closePopup()
-                if (StudioFlags.ENABLE_COMBINED_LOGIN_UI.get()) {
-                  GoogleSignInWizard().show()
-                } else {
+                showGoogleSignInWizard {
                   ShowSettingsUtil.getInstance()
                     .showSettingsDialog(project, GOOGLE_LOGIN_CONFIGURABLE_NAME)
                 }
