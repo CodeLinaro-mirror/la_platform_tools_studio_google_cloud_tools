@@ -22,7 +22,6 @@ import com.android.tools.adtui.stdui.NewLineChunk
 import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.adtui.ui.DynamicRendererList
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
-import com.android.tools.idea.concurrency.AndroidDispatchers
 import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
@@ -39,7 +38,9 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ConfigurableUi
 import com.intellij.openapi.ui.VerticalFlowLayout
@@ -67,6 +68,7 @@ import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.ListSelectionModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -76,7 +78,8 @@ internal val SELECTED_USER_KEY = DataKey.create<CredentialedUser>("login.setting
 
 internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Unit>, Disposable {
 
-  private val scope = AndroidCoroutineScope(this, AndroidDispatchers.uiThread(ModalityState.any()))
+  private val scope =
+    AndroidCoroutineScope(this, Dispatchers.EDT + ModalityState.any().asContextElement())
   private val service: GoogleLoginService
     get() = GoogleLoginService.instance
 
