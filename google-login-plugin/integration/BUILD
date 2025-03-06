@@ -19,8 +19,8 @@ iml_module(
     # do not sort: must match IML order
     deps = [
         "//tools/adt/idea/.idea/libraries:junit4[test]",
-        "//tools/adt/idea/as-driver:as-driver.utils[module, test]",
-        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module, test]",
+        "//tools/adt/idea/as-driver:as-driver.utils[test]",
+        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[test]",
         "@intellij//:intellij-sdk[test]",
         "//tools/adt/idea/.idea/libraries:truth[test]",
         "//tools/adt/idea/.idea/libraries:google-api-client[test]",
