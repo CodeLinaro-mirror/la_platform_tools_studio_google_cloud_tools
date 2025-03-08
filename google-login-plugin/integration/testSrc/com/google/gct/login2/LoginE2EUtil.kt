@@ -63,7 +63,9 @@ object LoginE2EUtil {
 
     // Check if the scope info is aligned with what we select in the wizard step.
     val scope = waitForScopeInfo(installation.ideaLog)
-    assertThat(scope.split(" "))
+    // cloud-platform may appear more than once due to Studio Bot, so we are using
+    // `distinct` here.
+    assertThat(scope.split(" ").distinct())
       .containsExactly(
         "https://www.googleapis.com/auth/firebase",
         "https://www.googleapis.com/auth/cloud-platform",
