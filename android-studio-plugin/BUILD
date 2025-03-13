@@ -14,6 +14,16 @@ iml_module(
     test_data = [
         "//prebuilts/studio/sdk:platforms/latest",
     ],
+    # do not sort: must match IML order
+    test_deps = [
+        "//tools/adt/idea/.idea/libraries:junit4",
+        "//tools/adt/idea/android-test-framework:intellij.android.testFramework",
+        "//tools/adt/idea/.idea/libraries:mockito",
+        "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils",
+        "//tools/base/testutils:studio.android.sdktools.testutils",
+        "//tools/analytics-library/testing:android.sdktools.analytics-testing",
+        "//tools/adt/idea/.idea/libraries:truth",
+    ],
     test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
@@ -22,9 +32,6 @@ iml_module(
         "@intellij//:com.intellij.java",
         "@intellij//:com.intellij.gradle",
         "//tools/adt/idea/android:intellij.android.core",
-        "//tools/adt/idea/.idea/libraries:junit4[test]",
-        "//tools/adt/idea/android-test-framework:intellij.android.testFramework[test]",
-        "//tools/adt/idea/.idea/libraries:mockito[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:gradle-appengine-builder-model-0.1.0",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as",
         "//tools/adt/idea/observable:intellij.android.observable",
@@ -40,10 +47,6 @@ iml_module(
         "//tools/adt/idea/project-system-gradle:intellij.android.projectSystem.gradle",
         "//tools/adt/idea/.idea/libraries:google-api-client",
         "//tools/adt/idea/.idea/libraries:cloudresourcemanager",
-        "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils[test]",
-        "//tools/base/testutils:studio.android.sdktools.testutils[test]",
-        "//tools/analytics-library/testing:android.sdktools.analytics-testing[test]",
-        "//tools/adt/idea/.idea/libraries:truth[test]",
         "//tools/studio/google/cloud/tools/android-studio-plugin/lib:google-api-services-appengine",
         "//prebuilts/tools/common/m2:google-api-services-sourcerepo",
         "//tools/adt/idea/android-common:intellij.android.common",

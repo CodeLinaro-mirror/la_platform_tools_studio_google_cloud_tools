@@ -14,15 +14,15 @@ iml_module(
     name = "google-login-as-integration",
     enable_tests = False,
     iml_files = ["google-login-as-integration.iml"],
+    # do not sort: must match IML order
+    test_deps = [
+        "//tools/adt/idea/.idea/libraries:junit4",
+        "//tools/adt/idea/as-driver:as-driver.utils",
+        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as",
+        "@intellij//:intellij-sdk",
+        "//tools/adt/idea/.idea/libraries:truth",
+        "//tools/adt/idea/.idea/libraries:google-api-client",
+    ],
     test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],
-    # do not sort: must match IML order
-    deps = [
-        "//tools/adt/idea/.idea/libraries:junit4[test]",
-        "//tools/adt/idea/as-driver:as-driver.utils[test]",
-        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[test]",
-        "@intellij//:intellij-sdk[test]",
-        "//tools/adt/idea/.idea/libraries:truth[test]",
-        "//tools/adt/idea/.idea/libraries:google-api-client[test]",
-    ],
 )
