@@ -23,8 +23,9 @@ import com.intellij.testFramework.ExtensionTestUtil
 import org.junit.runner.Description
 
 class LoginFeatureRule : NamedExternalResource() {
-  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf("test.scope.1"))
-  val FEATURE2 = FakeLoginFeature("test_feature_2", setOf("test.scope.2"))
+  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf("test.scope.1"), availability = true)
+  val FEATURE2 = FakeLoginFeature("test_feature_2", setOf("test.scope.2"), availability = true)
+  val FEATURE3 = FakeLoginFeature("test_feature_3", setOf("test.scope.3"), availability = false)
   val ENFORCED = UserInfoEnforcedFeature()
 
   private lateinit var disposable: Disposable
@@ -45,7 +46,11 @@ class LoginFeatureRule : NamedExternalResource() {
   }
 }
 
-open class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFeature {
+open class FakeLoginFeature(
+  featureName: String,
+  scopes: Set<String>,
+  availability: Boolean = true,
+) : LoginFeature {
   override var name: String = featureName
   override var description: String = "This is for testing"
   override var infoUrl: String? = null
@@ -53,4 +58,5 @@ open class FakeLoginFeature(featureName: String, scopes: Set<String>) : LoginFea
   override var settingsAction: AnAction? = null
   override var oAuthScopes: Collection<String> = scopes
   override var onboardingWizardEntry: LoginFeature.OnboardingWizardEntry? = null
+  override var isAvailable: Boolean = availability
 }

@@ -35,7 +35,7 @@ interface LoginFeature {
     val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
 
     fun getExtensionByName(name: String): LoginFeature? {
-      return EP_NAME.extensionList.firstOrNull { it.name == name }
+      return EP_NAME.extensionList.firstOrNull { it.isAvailable && (it.name == name) }
     }
 
     inline fun <reified T : LoginFeature> feature(): T =

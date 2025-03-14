@@ -178,7 +178,7 @@ class GoogleSignInWizardTest {
     // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.
     allowedFeaturesList.apply {
       clear()
-      addAll(listOf(FEATURE1.name, FEATURE2.name))
+      addAll(listOf(FEATURE1.name, FEATURE2.name, FEATURE3.name))
     }
   }
 }

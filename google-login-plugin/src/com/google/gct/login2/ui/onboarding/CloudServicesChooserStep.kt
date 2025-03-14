@@ -71,7 +71,6 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
     buttonsGroup(indent = true) {
       allowedFeaturesList
         .mapNotNull { LoginFeature.getExtensionByName(it) }
-        .filter { it.isAvailable }
         .forEach { feature ->
           val onboardingWizardEntry = feature.onboardingWizardEntry ?: return@forEach
 
