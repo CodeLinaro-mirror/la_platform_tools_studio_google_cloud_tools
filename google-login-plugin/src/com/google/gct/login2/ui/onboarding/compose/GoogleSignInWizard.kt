@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateListOf
 import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.GoogleLoginBundle
 import com.google.gct.login2.LoginFeature
+import com.google.gct.login2.PreferredUser
 import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.wizard.StructuredFlowWizard
 import com.google.gct.wizard.WizardState
@@ -41,6 +42,8 @@ class GoogleSignInWizard {
             .filter { it.onboardingWizardEntry != null }
         )
       }
+
+    var signedInUser: PreferredUser = PreferredUser.None
 
     override fun WizardState.handleFinished() = Unit
   }

@@ -62,11 +62,12 @@ internal class SignInStepPage : WizardPage() {
   }
 
   private fun logIn(stateContext: WizardState, parentComponent: JComponent): Boolean {
-    val requiredIntegrations = stateContext.getOrCreateState { SignInState() }.requiredIntegrations
+    val signInState = stateContext.getOrCreateState { SignInState() }
+    val requiredIntegrations = signInState.requiredIntegrations
 
     return runBlocking {
       val features = requiredIntegrations.toSet()
-      val loggedUser =
+      signInState.signedInUser =
         GoogleLoginService.instance.logIn(
           features = features,
           loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
@@ -78,7 +79,7 @@ internal class SignInStepPage : WizardPage() {
           parentComponent = parentComponent,
         )
 
-      loggedUser != PreferredUser.None
+      signInState.signedInUser != PreferredUser.None
     }
   }
 }
