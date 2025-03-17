@@ -271,10 +271,7 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
               putClientProperty(DEFAULT_STYLE_KEY, true)
               addActionListener {
                 closePopup()
-                showGoogleSignInWizard {
-                  ShowSettingsUtil.getInstance()
-                    .showSettingsDialog(project, GOOGLE_LOGIN_CONFIGURABLE_NAME)
-                }
+                showGoogleSignInWizard()
               }
             }
           )

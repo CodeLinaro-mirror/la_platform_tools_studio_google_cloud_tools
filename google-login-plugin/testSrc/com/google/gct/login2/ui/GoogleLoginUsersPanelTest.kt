@@ -15,13 +15,11 @@
  */
 package com.google.gct.login2.ui
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.ImageDiffUtil
 import com.android.testutils.TestUtils
 import com.android.testutils.waitForCondition
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
 import com.android.tools.adtui.swing.enableHeadlessDialogs
-import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.GoogleLoginBundle.Companion.message
@@ -55,18 +53,11 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
-@RunWith(Parameterized::class)
 @RunsInEdt
-class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
-  companion object {
-    @JvmStatic @Parameterized.Parameters(name = "{0}") fun data() = listOf(true, false)
-  }
-
+class GoogleLoginUsersPanelTest() {
   private val TEST_DATA_ROOT =
     TestUtils.resolveWorkspacePath("tools/studio/google/cloud/tools/google-login-plugin/testData")
 
@@ -77,8 +68,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
 
   @get:Rule
   val ruleChain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
-      .around(disposableRule)
+    RuleChain.outerRule(disposableRule)
       .around(projectRule)
       .around(EdtRule())
       .around(loginFeatureRule)
@@ -137,8 +127,7 @@ class GoogleLoginUsersPanelTest(private val combinedLoginFlagOnOff: Boolean) {
       { settingsButton.doClick() }
     }
 
-    if (combinedLoginFlagOnOff) validateCombinedLoginUiOpenedTest(testBody)
-    else validateSettingsOpenedTest(testBody)
+    validateCombinedLoginUiOpenedTest(testBody)
   }
 
   @Test

@@ -33,7 +33,9 @@ object LoginE2EUtil {
     installation.addVmOption("-Doauth.use.local.server.for.test=${oAuthServerOrigin}")
 
     installation.addVmOption("-Dgoogle.login.enabled=true")
-    installation.addVmOption("-Dgoogle.login.combined.login.enabled=true")
+    installation.addVmOption(
+      "-Dgoogle.login.combined.login.use.compose.flow=false"
+    ) // TODO (b/402223412)
     installation.addVmOption("-Dfirebasetestlab.direct.access.create.project=false")
   }
 

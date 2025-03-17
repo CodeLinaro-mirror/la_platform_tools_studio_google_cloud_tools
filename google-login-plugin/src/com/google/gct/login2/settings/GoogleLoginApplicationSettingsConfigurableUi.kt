@@ -110,12 +110,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           NewLineChunk,
           TextChunk("Streaming, and App Quality Insights with Crashlytics."),
         ),
-        actionData =
-          ActionData("Add an account...") {
-            showGoogleSignInWizard {
-              service.logInAsync(preferredUser = PreferredUser.None, parentComponent = component)
-            }
-          },
+        actionData = ActionData("Add an account...") { showGoogleSignInWizard() },
       )
     component.add(mainComponent, "main")
     component.add(emptyComponent, "empty")
@@ -159,16 +154,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           disableDownAction()
           disableRemoveAction()
           setAddActionName("Add new account")
-          setAddAction {
-            showGoogleSignInWizard {
-              service.logInAsync(
-                features = emptySet(),
-                preferredUser = PreferredUser.None,
-                loginCompletedCallback = null,
-                parentComponent = list,
-              )
-            }
-          }
+          setAddAction { showGoogleSignInWizard() }
           addExtraActions(SwitchUserAction, LogoutAction)
         }
         .createPanel()

@@ -15,13 +15,11 @@
  */
 package com.google.gct.login2.settings
 
-import com.android.flags.junit.FlagRule
 import com.android.testutils.waitForCondition
 import com.android.tools.adtui.stdui.EmptyStatePanel
 import com.android.tools.adtui.swing.HeadlessDialogRule
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
 import com.android.tools.adtui.swing.findDescendant
-import com.android.tools.idea.flags.StudioFlags
 import com.android.tools.idea.testing.ui.flatten
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.CredentialedUser
@@ -56,25 +54,15 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
 
-@RunWith(Parameterized::class)
-class GoogleLoginApplicationSettingsConfigurableUiTest(
-  private val combinedLoginFlagOnOff: Boolean
-) {
-  companion object {
-    @JvmStatic @Parameterized.Parameters(name = "{0}") fun data() = listOf(true, false)
-  }
-
+class GoogleLoginApplicationSettingsConfigurableUiTest() {
   private val loginFeatureRule = LoginFeatureRule()
   private val disposableRule = DisposableRule()
   private val loginUsersRule = LoginUsersRule()
 
   @get:Rule
   val chain =
-    RuleChain.outerRule(FlagRule(StudioFlags.ENABLE_COMBINED_LOGIN_UI, combinedLoginFlagOnOff))
-      .around(EdtRule())
+    RuleChain.outerRule(EdtRule())
       .around(ApplicationRule())
       .around(HeadlessDialogRule())
       .around(loginFeatureRule)
@@ -195,18 +183,13 @@ class GoogleLoginApplicationSettingsConfigurableUiTest(
         )
       }
 
-      if (combinedLoginFlagOnOff) {
-        createModalDialogAndInteractWithIt(dialogTrigger = clickAddAction) { dialogWrapper ->
-          assertThat(dialogWrapper.title).isEqualTo(message("google.sign.in.wizard.title"))
-          dialogWrapper.rootPane
-            .flatten()
-            .filterIsInstance<JButton>()
-            .single { it.text == "Cancel" }
-            .doClick()
-        }
-      } else {
-        clickAddAction()
-        waitForCondition(1.seconds) { loginUsersRule.loginService.activeUserFlow.value != null }
+      createModalDialogAndInteractWithIt(dialogTrigger = clickAddAction) { dialogWrapper ->
+        assertThat(dialogWrapper.title).isEqualTo(message("google.sign.in.wizard.title"))
+        dialogWrapper.rootPane
+          .flatten()
+          .filterIsInstance<JButton>()
+          .single { it.text == "Cancel" }
+          .doClick()
       }
     }
   }

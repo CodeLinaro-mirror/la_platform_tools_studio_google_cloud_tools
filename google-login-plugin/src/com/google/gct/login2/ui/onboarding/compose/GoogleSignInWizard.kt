@@ -25,12 +25,10 @@ import com.google.gct.wizard.WizardState
 import com.google.gct.wizard.WizardStateElement
 import com.intellij.util.ui.JBUI
 
-internal fun showGoogleSignInWizard(fallback: () -> Unit) {
+internal fun showGoogleSignInWizard() {
   if (StudioFlags.ENABLE_COMBINED_LOGIN_COMPOSE_UI.get())
     GoogleSignInWizard().createDialog().showAndGet()
-  else if (StudioFlags.ENABLE_COMBINED_LOGIN_UI.get())
-    com.google.gct.login2.ui.onboarding.GoogleSignInWizard().show()
-  else fallback()
+  else com.google.gct.login2.ui.onboarding.GoogleSignInWizard().show()
 }
 
 class GoogleSignInWizard {
