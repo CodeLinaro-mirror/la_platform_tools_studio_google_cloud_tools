@@ -288,7 +288,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
   @Test
   fun testFeaturePanel() {
     loginUsersRule.setActiveUser("bob@example.com", features = setOf())
-    (LoginFeature.getExtensionByName("test_feature_1") as FakeLoginFeature).apply {
+    (LoginFeature.getExtensionByKey("test_feature_1") as FakeLoginFeature).apply {
       description = "this is test feature 1"
       infoUrl = "http://example.com/feature1"
       infoUrlDisplayText = "Here's URL 1"
@@ -297,7 +297,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
       object : AnAction("Feature 2 Action") {
         override fun actionPerformed(e: AnActionEvent) {}
       }
-    (LoginFeature.getExtensionByName("test_feature_2") as FakeLoginFeature).apply {
+    (LoginFeature.getExtensionByKey("test_feature_2") as FakeLoginFeature).apply {
       description = "this is test feature 2"
       settingsAction = feature2Action
     }
@@ -306,12 +306,12 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
       GoogleLoginApplicationSettingsConfigurableUi()
         .also { Disposer.register(disposableRule.disposable, it) }
         .component
-    val feature1panel = component.flatten().single { it.name == "test_feature_1 panel" }
-    val feature2panel = component.flatten().single { it.name == "test_feature_2 panel" }
+    val feature1panel = component.flatten().single { it.name == "Title for test_feature_1 panel" }
+    val feature2panel = component.flatten().single { it.name == "Title for test_feature_2 panel" }
 
     executeInModalDialog(component) {
       val title = feature1panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
-      assertThat(title.toString()).isEqualTo("test_feature_1")
+      assertThat(title.toString()).isEqualTo("Title for test_feature_1")
 
       val description = feature1panel.flatten().filterIsInstance<JBLabel>().first()
       // description text isn't set until there's a resize event
@@ -329,7 +329,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
       assertThat(feature1Link.url).isEqualTo("http://example.com/feature1")
 
       val title2 = feature2panel.flatten().filterIsInstance<SimpleColoredComponent>().first()
-      assertThat(title2.toString()).isEqualTo("test_feature_2")
+      assertThat(title2.toString()).isEqualTo("Title for test_feature_2")
 
       val description2 = feature2panel.flatten().filterIsInstance<JBLabel>().first()
       // description text isn't set until there's a resize event
@@ -374,14 +374,14 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
     val button1 =
       component
         .flatten()
-        .single { it.name == "test_feature_1 panel" }
+        .single { it.name == "Title for test_feature_1 panel" }
         .flatten()
         .filterIsInstance<JButton>()
         .single()
     val button2 =
       component
         .flatten()
-        .single { it.name == "test_feature_2 panel" }
+        .single { it.name == "Title for test_feature_2 panel" }
         .flatten()
         .filterIsInstance<JButton>()
         .single()

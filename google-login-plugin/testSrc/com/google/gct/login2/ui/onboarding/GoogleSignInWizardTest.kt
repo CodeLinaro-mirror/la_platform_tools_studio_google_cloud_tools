@@ -70,7 +70,12 @@ class GoogleSignInWizardTest {
         val titles =
           filterIsInstance<JLabel>().mapNotNull { it.text }.map { extractTextFromHtml(it) }
         assertThat(titles)
-          .containsExactly("Sign In", "Choose cloud services", "test_feature_1", "test_feature_2")
+          .containsExactly(
+            "Sign In",
+            "Choose cloud services",
+            "Title for test_feature_1",
+            "Title for test_feature_2",
+          )
 
         val descriptions =
           filterIsInstance<JEditorPane>().mapNotNull {
@@ -149,11 +154,11 @@ class GoogleSignInWizardTest {
           override val composeIconKey: IconKey
             get() = TODO("Not yet implemented")
 
-          override val name: String = this@apply.name
+          override val title: String = this@apply.title
           override val annotatedTitle: AnnotatedString
             get() = TODO("Not yet implemented")
 
-          override val description: String = "description of $name"
+          override val description: String = "description of $key"
         }
     }
 
@@ -166,19 +171,19 @@ class GoogleSignInWizardTest {
           override val composeIconKey: IconKey
             get() = TODO("Not yet implemented")
 
-          override val name: String = this@apply.name
+          override val title: String = this@apply.title
           override val annotatedTitle: AnnotatedString
             get() = TODO("Not yet implemented")
 
           override val description: String
-            get() = "description of $name"
+            get() = "description of $key"
         }
     }
 
     // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.
     allowedFeaturesList.apply {
       clear()
-      addAll(listOf(FEATURE1.name, FEATURE2.name, FEATURE3.name))
+      addAll(listOf(FEATURE1.key, FEATURE2.key, FEATURE3.key))
     }
   }
 }

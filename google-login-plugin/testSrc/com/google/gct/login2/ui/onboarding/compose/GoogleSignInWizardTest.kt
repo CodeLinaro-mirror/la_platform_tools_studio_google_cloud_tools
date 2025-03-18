@@ -93,9 +93,9 @@ class GoogleSignInWizardTest {
     assertThat(controller.hasNextPage()).isFalse()
     composeTestRule.setContent { controller.CurrentComposablePage() }
 
-    composeTestRule.onNodeWithText(loginFeatureRule.FEATURE1.name).assertIsDisplayed()
+    composeTestRule.onNodeWithText(loginFeatureRule.FEATURE1.title).assertIsDisplayed()
 
-    composeTestRule.onNodeWithText(loginFeatureRule.FEATURE2.name).assertIsDisplayed()
+    composeTestRule.onNodeWithText(loginFeatureRule.FEATURE2.title).assertIsDisplayed()
 
     // verify that all features are checked by default
     assertThat(state.getOrCreateState { GoogleSignInWizard.SignInState() }.requiredIntegrations)
@@ -114,13 +114,13 @@ class GoogleSignInWizardTest {
 
     // uncheck feature 1 by clicking on the name
     composeTestRule
-      .onNodeWithText(loginFeatureRule.FEATURE1.name)
+      .onNodeWithText(loginFeatureRule.FEATURE1.title)
       .assertIsDisplayed()
       .performClick()
 
     // uncheck feature 2 by clicking on the name
     composeTestRule
-      .onNodeWithText(loginFeatureRule.FEATURE2.name)
+      .onNodeWithText(loginFeatureRule.FEATURE2.title)
       .assertIsDisplayed()
       .performClick()
 
@@ -177,11 +177,11 @@ private fun LoginFeatureRule.prepareFeatures() {
         override val composeIconKey: IconKey
           get() = StudioIllustrationsCompose.Common.GoogleLogo
 
-        override val name: String = this@apply.name
+        override val title: String = this@apply.title
         override val annotatedTitle: AnnotatedString
-          get() = buildAnnotatedString { append(name) }
+          get() = buildAnnotatedString { append(title) }
 
-        override val description: String = "description of $name"
+        override val description: String = "description of $key"
       }
   }
 
@@ -194,18 +194,18 @@ private fun LoginFeatureRule.prepareFeatures() {
         override val composeIconKey: IconKey
           get() = StudioIllustrationsCompose.Common.GoogleLogo
 
-        override val name: String = this@apply.name
+        override val title: String = this@apply.title
         override val annotatedTitle: AnnotatedString
-          get() = buildAnnotatedString { append(name) }
+          get() = buildAnnotatedString { append(title) }
 
-        override val description: String = "description of $name"
+        override val description: String = "description of $key"
       }
   }
 
   // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.
   allowedFeaturesList.apply {
     clear()
-    addAll(listOf(FEATURE1.name, FEATURE2.name, FEATURE3.name))
+    addAll(listOf(FEATURE1.key, FEATURE2.key, FEATURE3.key))
   }
 }
 

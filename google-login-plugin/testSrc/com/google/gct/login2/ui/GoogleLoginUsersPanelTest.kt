@@ -226,9 +226,9 @@ class GoogleLoginUsersPanelTest() {
     activeUserPanelContents.single { it is JLabel && it.text == "my active user" }
     activeUserPanelContents.single { it is JLabel && it.text == "u1@example.com" }
     val scopesPanelContents = panelContents.single { it.name == "ScopesPanel" }.flatten()
-    scopesPanelContents.single { it is JLabel && it.text == loginFeatureRule.FEATURE2.name }
+    scopesPanelContents.single { it is JLabel && it.text == loginFeatureRule.FEATURE2.title }
     for (feature in allFeatures.minus(loginFeatureRule.FEATURE2)) {
-      assertThat(scopesPanelContents.find { it is JLabel && it.text == feature.name }).isNull()
+      assertThat(scopesPanelContents.find { it is JLabel && it.text == feature.title }).isNull()
     }
     assertThat(panelContents.none { it is ActionLink && it.text == "Enable integrations..." })
       .isTrue()

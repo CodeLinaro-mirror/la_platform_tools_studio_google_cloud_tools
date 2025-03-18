@@ -206,7 +206,7 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
           features.forEach {
             scopesPanel.add(
               RoundRectPanel().apply {
-                add(JBLabel(it.name).apply { border = JBUI.Borders.empty(3, 5) })
+                add(JBLabel(it.title).apply { border = JBUI.Borders.empty(3, 5) })
               }
             )
           }

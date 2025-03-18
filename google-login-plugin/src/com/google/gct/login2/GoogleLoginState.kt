@@ -212,7 +212,7 @@ internal constructor(
   }
 
   private fun showSessionExpiredNotification(featureContext: Set<LoginFeature>) {
-    val features = featureContext.joinToString(",") { it.name }
+    val features = featureContext.joinToString(",") { it.key }
     notificationGroup
       .createNotification(
         "Authentication error",
@@ -255,7 +255,7 @@ internal constructor(
       settings: GoogleLoginApplicationSettings,
     ): GoogleLoginState? {
       val featuresRequired =
-        features + setOfNotNull(LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME))
+        features + setOfNotNull(LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY))
       val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
       var loginState: GoogleLoginState? = null
 

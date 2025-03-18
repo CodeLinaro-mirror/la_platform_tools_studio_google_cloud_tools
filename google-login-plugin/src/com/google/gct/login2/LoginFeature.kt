@@ -24,6 +24,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
 import javax.swing.JComponent
+import kotlin.collections.single
 import org.jetbrains.jewel.ui.icon.IconKey
 
 /**
@@ -34,12 +35,12 @@ interface LoginFeature {
   companion object {
     val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
 
-    fun getExtensionByName(name: String): LoginFeature? {
-      val extensions = EP_NAME.extensionList.filter { it.isAvailable && (it.name == name) }
+    fun getExtensionByKey(key: String): LoginFeature? {
+      val extensions = EP_NAME.extensionList.filter { it.isAvailable && (it.key == key) }
       return when (extensions.size) {
         1 -> extensions.single()
         0 -> null
-        else -> throw RuntimeException("Duplicated extension ($name) registered.")
+        else -> throw RuntimeException("Duplicated extension ($key) registered.")
       }
     }
 
@@ -50,7 +51,8 @@ interface LoginFeature {
         )
   }
 
-  val name: String
+  val key: String
+  val title: String
   val description: String
   val infoUrl: String?
   val infoUrlDisplayText: String?
@@ -105,7 +107,7 @@ interface LoginFeature {
   interface OnboardingWizardEntry {
     val icon: Icon
     val composeIconKey: IconKey
-    val name: String
+    val title: String
     val annotatedTitle: AnnotatedString
     val description: String
 
@@ -114,8 +116,9 @@ interface LoginFeature {
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
-  override val name: String
-    get() = NAME
+  override val key = KEY
+
+  override val title = "User Info"
 
   override val description: String
     get() = "This is for getting user info (email)."
@@ -138,6 +141,6 @@ class UserInfoEnforcedFeature : LoginFeature {
   override val isInternal = true
 
   companion object {
-    internal const val NAME = "User Info"
+    internal const val KEY = "User Info"
   }
 }

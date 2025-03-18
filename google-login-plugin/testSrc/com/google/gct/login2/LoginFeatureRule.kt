@@ -51,7 +51,8 @@ open class FakeLoginFeature(
   scopes: Set<String>,
   availability: Boolean = true,
 ) : LoginFeature {
-  override var name: String = featureName
+  override val key: String = featureName
+  override var title: String = "Title for $featureName"
   override var description: String = "This is for testing"
   override var infoUrl: String? = null
   override var infoUrlDisplayText: String? = null

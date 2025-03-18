@@ -107,7 +107,7 @@ internal fun WizardState.CloudServicesChooserStep() {
 
       Column(modifier = Modifier.padding(start = 16.dp, end = 32.dp)) {
         allowedFeaturesList
-          .mapNotNull { LoginFeature.getExtensionByName(it) }
+          .mapNotNull { LoginFeature.getExtensionByKey(it) }
           .forEach { feature ->
             val onboardingWizardEntry = feature.onboardingWizardEntry ?: return@forEach
 

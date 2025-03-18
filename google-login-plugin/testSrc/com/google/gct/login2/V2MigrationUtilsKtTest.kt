@@ -114,7 +114,7 @@ class V2MigrationUtilsKtTest {
 
     assertThat(settings.activeUser).isEqualTo("foo@bar.com")
     assertThat(settings.userEmail2FeaturesStore)
-      .containsExactlyEntriesIn(mapOf("foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name)))
+      .containsExactlyEntriesIn(mapOf("foo@bar.com" to setOf(loginFeatureRule.FEATURE1.key)))
   }
 
   @Test
@@ -156,9 +156,9 @@ class V2MigrationUtilsKtTest {
         mapOf(
           "foo@bar.com" to
             setOf(
-              loginFeatureRule.FEATURE1.name,
-              loginFeatureRule.FEATURE2.name,
-              loginFeatureRule.ENFORCED.name,
+              loginFeatureRule.FEATURE1.key,
+              loginFeatureRule.FEATURE2.key,
+              loginFeatureRule.ENFORCED.key,
             )
         )
       )
@@ -201,9 +201,7 @@ class V2MigrationUtilsKtTest {
     assertThat(settings.activeUser).isEqualTo("foo@bar.com")
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactlyEntriesIn(
-        mapOf(
-          "foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name)
-        )
+        mapOf("foo@bar.com" to setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key))
       )
   }
 
@@ -254,8 +252,8 @@ class V2MigrationUtilsKtTest {
       assertThat(settings.userEmail2FeaturesStore)
         .containsExactlyEntriesIn(
           mapOf(
-            "foo@bar.com" to setOf(loginFeatureRule.FEATURE1.name),
-            TEST_EMAIL to setOf(loginFeatureRule.FEATURE2.name),
+            "foo@bar.com" to setOf(loginFeatureRule.FEATURE1.key),
+            TEST_EMAIL to setOf(loginFeatureRule.FEATURE2.key),
           )
         )
     }

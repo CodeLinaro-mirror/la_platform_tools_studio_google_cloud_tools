@@ -125,7 +125,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
+        setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
     val loginUsage = tracker.usages
@@ -164,7 +164,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
+        setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
     val loginUsage = tracker.usages
@@ -236,7 +236,7 @@ class GoogleLoginServiceTest {
     assertThat(settings.userEmail2FeaturesStore)
       .containsExactly(
         TEST_EMAIL,
-        setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.ENFORCED.name),
+        setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
     val loginUsage = tracker.usages
@@ -402,7 +402,7 @@ class GoogleLoginServiceTest {
 
       assertThat(settings.activeUser).isEqualTo(TEST_EMAIL)
       assertThat(settings.userEmail2FeaturesStore)
-        .containsExactly(TEST_EMAIL, setOf(loginFeatureRule.ENFORCED.name))
+        .containsExactly(TEST_EMAIL, setOf(loginFeatureRule.ENFORCED.key))
     }
 
     // refresh token2 and fail, we clean up the stored oAuth data.

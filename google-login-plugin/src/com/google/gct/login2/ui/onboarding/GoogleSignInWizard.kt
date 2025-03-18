@@ -44,7 +44,7 @@ import javax.swing.border.CompoundBorder
 /**
  * Prioritized allowed features
  *
- * Please update this list if your feature should be included in [GoogleSignInWizard].
+ * Please update this feature key list if your feature should be included in [GoogleSignInWizard].
  */
 internal val allowedFeaturesList =
   mutableListOf("Google Backup & Sync", "Firebase", "Gemini", "Android Vitals")

@@ -231,7 +231,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         isOpaque = false
         ipad = JBUI.emptyInsets()
         myBorder = JBUI.Borders.empty(0, 1)
-        append(feature.name, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+        append(feature.title, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
       }
     val allowButton =
       JButton().apply {
@@ -271,7 +271,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
         }
       }
     // for testing
-    renderer.name = "${feature.name} panel"
+    renderer.name = "${feature.title} panel"
     description.addComponentListener(
       object : ComponentAdapter() {
         override fun componentResized(e: ComponentEvent?) {

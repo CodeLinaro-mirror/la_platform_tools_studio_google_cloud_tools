@@ -37,7 +37,7 @@ class GoogleSignInWizard {
       mutableStateListOf<LoginFeature>().apply {
         addAll(
           allowedFeaturesList
-            .mapNotNull { LoginFeature.getExtensionByName(it) }
+            .mapNotNull { LoginFeature.getExtensionByKey(it) }
             .filter { it.onboardingWizardEntry != null }
         )
       }
@@ -49,7 +49,7 @@ class GoogleSignInWizard {
     val allPages =
       listOf(SignInStepPage()) +
         allowedFeaturesList
-          .mapNotNull { LoginFeature.getExtensionByName(it)?.onboardingWizardEntry?.getPages() }
+          .mapNotNull { LoginFeature.getExtensionByKey(it)?.onboardingWizardEntry?.getPages() }
           .flatten()
 
     return StructuredFlowWizard(
