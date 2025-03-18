@@ -35,7 +35,12 @@ interface LoginFeature {
     val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
 
     fun getExtensionByName(name: String): LoginFeature? {
-      return EP_NAME.extensionList.firstOrNull { it.isAvailable && (it.name == name) }
+      val extensions = EP_NAME.extensionList.filter { it.isAvailable && (it.name == name) }
+      return when (extensions.size) {
+        1 -> extensions.single()
+        0 -> null
+        else -> throw RuntimeException("Duplicated extension ($name) registered.")
+      }
     }
 
     inline fun <reified T : LoginFeature> feature(): T =
