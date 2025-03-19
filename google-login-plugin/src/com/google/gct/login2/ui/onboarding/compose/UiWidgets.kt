@@ -15,18 +15,32 @@
  */
 package com.google.gct.login2.ui.onboarding.compose
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.foundation.theme.LocalTextStyle
 import org.jetbrains.jewel.ui.Orientation
+import org.jetbrains.jewel.ui.component.Checkbox
 import org.jetbrains.jewel.ui.component.Divider
+import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.Text
+import org.jetbrains.jewel.ui.icon.IconKey
 
 /**
  * A composable template representing an inner page within a wizard flow.
@@ -46,5 +60,50 @@ fun InnerWizardContentPage(annotatedTitleString: AnnotatedString, content: @Comp
 
     Divider(orientation = Orientation.Horizontal, Modifier.fillMaxWidth())
     Box(Modifier.weight(1f)) { content() }
+  }
+}
+
+/** A checkbox with a primary label and additional explanatory text below. */
+@Composable
+internal fun CheckboxWithComment(
+  annotatedString: AnnotatedString,
+  iconKey: IconKey,
+  comment: String,
+  checked: Boolean,
+  onCheckedChange: (Boolean) -> Unit,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+
+  Row(
+    verticalAlignment = Alignment.Top,
+    modifier =
+      Modifier.clickable(
+        onClick = { onCheckedChange.invoke(!checked) },
+        enabled = true,
+        role = Role.Checkbox,
+        interactionSource = interactionSource,
+        indication = null, // Disable highlighting of the row on hover
+      ),
+  ) {
+    Checkbox(
+      checked = checked,
+      onCheckedChange = { onCheckedChange.invoke(it) },
+      interactionSource = interactionSource,
+    )
+
+    Spacer(modifier = Modifier.width(4.dp))
+
+    Column {
+      Row(Modifier.padding(top = 2.dp)) {
+        Icon(iconKey, contentDescription = null)
+
+        Spacer(modifier = Modifier.width(4.dp))
+
+        Text(text = annotatedString, textAlign = TextAlign.Center)
+      }
+
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(text = comment, color = JewelTheme.globalColors.text.info)
+    }
   }
 }
