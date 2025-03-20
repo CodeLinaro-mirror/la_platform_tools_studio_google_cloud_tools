@@ -70,8 +70,7 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
 
     buttonsGroup(indent = true) {
       allowedFeaturesList
-        .mapNotNull { LoginFeature.getExtensionByName(it) }
-        .filter { it.isAvailable }
+        .mapNotNull { LoginFeature.getExtensionByKey(it) }
         .forEach { feature ->
           val onboardingWizardEntry = feature.onboardingWizardEntry ?: return@forEach
 
@@ -105,7 +104,7 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
             icon(onboardingWizardEntry.icon)
               .applyToComponent { addMouseListener(onMouseClicked) }
               .gap(RightGap.SMALL)
-            label("<html>${onboardingWizardEntry.name}</html>").applyToComponent {
+            label("<html>${onboardingWizardEntry.title}</html>").applyToComponent {
               addMouseListener(onMouseClicked)
             }
           }

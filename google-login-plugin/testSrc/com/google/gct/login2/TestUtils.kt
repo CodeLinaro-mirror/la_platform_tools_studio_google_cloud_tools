@@ -40,7 +40,7 @@ internal fun buildLoginFeatures(
   vararg feature: LoginFeature
 ): GoogleLoginPluginEvent.LoginFeatures {
   return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
-    .apply { addAllFeatures(feature.map { it.name }) }
+    .apply { addAllFeatures(feature.map { it.key }) }
     .build()
 }
 

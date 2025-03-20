@@ -1,5 +1,6 @@
 package com.google.gct.login2.ui.onboarding
 
+import androidx.compose.ui.text.AnnotatedString
 import com.android.testutils.VirtualTimeScheduler
 import com.android.tools.adtui.swing.HeadlessDialogRule
 import com.android.tools.adtui.swing.createModalDialogAndInteractWithIt
@@ -11,18 +12,18 @@ import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
 import com.google.gct.login2.LoginUsersRule
 import com.google.gct.login2.TEST_EMAIL
-import com.google.gct.login2.buildLoginFeatures
-import com.google.gct.login2.checkStudioEvent
-import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import com.google.gct.login2.ui.onboarding.compose.checkTrackedContents
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.testFramework.EdtRule
 import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.RunsInEdt
 import com.intellij.ui.components.JBCheckBox
 import icons.StudioIcons
+import javax.swing.Icon
 import javax.swing.JButton
 import javax.swing.JEditorPane
 import javax.swing.JLabel
+import org.jetbrains.jewel.ui.icon.IconKey
 import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Before
@@ -69,7 +70,12 @@ class GoogleSignInWizardTest {
         val titles =
           filterIsInstance<JLabel>().mapNotNull { it.text }.map { extractTextFromHtml(it) }
         assertThat(titles)
-          .containsExactly("Sign In", "Choose cloud services", "test_feature_1", "test_feature_2")
+          .containsExactly(
+            "Sign In",
+            "Choose cloud services",
+            "Title for test_feature_1",
+            "Title for test_feature_2",
+          )
 
         val descriptions =
           filterIsInstance<JEditorPane>().mapNotNull {
@@ -110,7 +116,7 @@ class GoogleSignInWizardTest {
         loginFeatureRule.FEATURE2,
         loginFeatureRule.ENFORCED,
       )
-    checkTrackedContents(listOf(loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE2))
+    tracker.checkTrackedContents(listOf(loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE2))
   }
 
   @Test
@@ -135,44 +141,50 @@ class GoogleSignInWizardTest {
     assertThat(loginUsersRule.getUser(TEST_EMAIL)!!.getAllowedFeatures())
       .containsExactly(loginFeatureRule.ENFORCED)
 
-    checkTrackedContents(emptyList())
+    tracker.checkTrackedContents(emptyList())
   }
 
   private fun LoginFeatureRule.prepareFeatures() {
     FEATURE1.apply {
       onboardingWizardEntry =
-        LoginFeature.OnboardingWizardEntry(
-          icon = StudioIcons.Common.ANDROID_HEAD,
-          name = name,
-          description = "description of $name",
-        )
+        object : LoginFeature.OnboardingWizardEntry {
+          override val icon: Icon
+            get() = StudioIcons.Common.ANDROID_HEAD
+
+          override val composeIconKey: IconKey
+            get() = TODO("Not yet implemented")
+
+          override val title: String = this@apply.title
+          override val annotatedTitle: AnnotatedString
+            get() = TODO("Not yet implemented")
+
+          override val description: String = "description of $key"
+        }
     }
 
     FEATURE2.apply {
       onboardingWizardEntry =
-        LoginFeature.OnboardingWizardEntry(
-          icon = StudioIcons.Common.ANDROID_HEAD,
-          name = name,
-          description = "description of $name",
-        )
+        object : LoginFeature.OnboardingWizardEntry {
+          override val icon: Icon
+            get() = StudioIcons.Common.ANDROID_HEAD
+
+          override val composeIconKey: IconKey
+            get() = TODO("Not yet implemented")
+
+          override val title: String = this@apply.title
+          override val annotatedTitle: AnnotatedString
+            get() = TODO("Not yet implemented")
+
+          override val description: String
+            get() = "description of $key"
+        }
     }
 
     // Make sure our features are list in [CloudServicesChooserStep] by the predefined order.
     allowedFeaturesList.apply {
       clear()
-      addAll(listOf(FEATURE1.name, FEATURE2.name))
+      addAll(listOf(FEATURE1.key, FEATURE2.key, FEATURE3.key))
     }
-  }
-
-  private fun checkTrackedContents(expectedFeatures: List<LoginFeature>) {
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
-    loginStudioEvent.checkStudioEvent(
-      GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
-      buildLoginFeatures(*expectedFeatures.toTypedArray()),
-      GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
-    )
   }
 }
 

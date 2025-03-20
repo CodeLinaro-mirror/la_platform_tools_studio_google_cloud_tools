@@ -56,13 +56,13 @@ class GoogleLoginApplicationSettings(
 
     if (oAuthDataList.isEmpty()) return
 
-    val features = oAuthDataList.flatMap { it.allowedFeatures }.map { it.name }.toSet()
+    val features = oAuthDataList.flatMap { it.allowedFeatures }.map { it.key }.toSet()
 
     val feature2RefreshToken: Map<String, String> =
       oAuthDataList
         .filterNot { it.refreshToken.isNullOrBlank() }
         .flatMap { oAuthDataStore ->
-          oAuthDataStore.allowedFeatures.map { it.name to oAuthDataStore.refreshToken!! }
+          oAuthDataStore.allowedFeatures.map { it.key to oAuthDataStore.refreshToken!! }
         }
         .toMap()
 
@@ -110,15 +110,15 @@ class GoogleLoginApplicationSettings(
       features
         .mapNotNull {
           // It can be null if the associated plugin is turned off.
-          LoginFeature.getExtensionByName(it)
+          LoginFeature.getExtensionByKey(it)
         }
         .associateWith { loginFeature ->
           val refreshToken =
-            feature2Token.value[loginFeature.name]
+            feature2Token.value[loginFeature.key]
               ?: run {
                 thisLogger()
                   .warn(
-                    "No refresh token found for $user and specific feature: ${loginFeature.name}."
+                    "No refresh token found for $user and specific feature: ${loginFeature.key}."
                   )
                 null
               }

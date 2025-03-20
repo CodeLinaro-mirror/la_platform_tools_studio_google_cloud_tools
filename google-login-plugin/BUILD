@@ -26,6 +26,7 @@ iml_module(
         "//tools/adt/idea/.idea/libraries:jetbrains.kotlinx.coroutines.test",
         "//tools/adt/idea/adt-testutils:intellij.android.adt.testutils",
         "//tools/adt/idea/.idea/libraries:mockito-kotlin",
+        "//tools/adt/idea/artwork-compose:intellij.android.artwork-compose",
     ],
     test_srcs = ["testSrc"],
     visibility = ["//visibility:public"],

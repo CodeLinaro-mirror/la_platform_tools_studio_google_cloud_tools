@@ -15,13 +15,17 @@
  */
 package com.google.gct.login2
 
+import androidx.compose.ui.text.AnnotatedString
 import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
+import com.google.gct.wizard.WizardPage
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
 import javax.swing.JComponent
+import kotlin.collections.single
+import org.jetbrains.jewel.ui.icon.IconKey
 
 /**
  * Extension representing a feature that requires google login with certain [oAuthScopes]. The
@@ -31,8 +35,13 @@ interface LoginFeature {
   companion object {
     val EP_NAME = ExtensionPointName<LoginFeature>("com.google.gct.login.googleLoginFeature")
 
-    fun getExtensionByName(name: String): LoginFeature? {
-      return EP_NAME.extensionList.firstOrNull { it.name == name }
+    fun getExtensionByKey(key: String): LoginFeature? {
+      val extensions = EP_NAME.extensionList.filter { it.isAvailable && (it.key == key) }
+      return when (extensions.size) {
+        1 -> extensions.single()
+        0 -> null
+        else -> throw RuntimeException("Duplicated extension ($key) registered.")
+      }
     }
 
     inline fun <reified T : LoginFeature> feature(): T =
@@ -42,7 +51,8 @@ interface LoginFeature {
         )
   }
 
-  val name: String
+  val key: String
+  val title: String
   val description: String
   val infoUrl: String?
   val infoUrlDisplayText: String?
@@ -93,13 +103,22 @@ interface LoginFeature {
       loginCompletedCallback = loginCompletedCallback,
     )
 
-  /** Data provided for onboarding users via the [GoogleSignInWizard]. */
-  data class OnboardingWizardEntry(val icon: Icon, val name: String, val description: String)
+  /** Wizard entry provided for onboarding users via the [GoogleSignInWizard]. */
+  interface OnboardingWizardEntry {
+    val icon: Icon
+    val composeIconKey: IconKey
+    val title: String
+    val annotatedTitle: AnnotatedString
+    val description: String
+
+    fun getPages(): List<WizardPage> = emptyList()
+  }
 }
 
 class UserInfoEnforcedFeature : LoginFeature {
-  override val name: String
-    get() = NAME
+  override val key = KEY
+
+  override val title = "User Info"
 
   override val description: String
     get() = "This is for getting user info (email)."
@@ -122,6 +141,6 @@ class UserInfoEnforcedFeature : LoginFeature {
   override val isInternal = true
 
   companion object {
-    internal const val NAME = "User Info"
+    internal const val KEY = "User Info"
   }
 }

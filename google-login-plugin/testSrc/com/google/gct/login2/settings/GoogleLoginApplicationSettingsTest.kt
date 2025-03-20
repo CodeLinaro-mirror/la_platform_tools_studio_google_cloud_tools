@@ -64,12 +64,12 @@ class GoogleLoginApplicationSettingsTest {
         GoogleLoginApplicationSettings().apply {
           activeUser = USER1
           userEmail2FeaturesStore[USER1] =
-            setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)
+            setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key)
 
           secretStore.save(
             getKey(USER1),
             """
-              {"${loginFeatureRule.FEATURE1.name}":"test_refresh_token_1","${loginFeatureRule.FEATURE2.name}":"test_refresh_token_2"}
+              {"${loginFeatureRule.FEATURE1.key}":"test_refresh_token_1","${loginFeatureRule.FEATURE2.key}":"test_refresh_token_2"}
             """
               .trimIndent(),
           )
@@ -98,21 +98,21 @@ class GoogleLoginApplicationSettingsTest {
           activeUser = USER1
 
           userEmail2FeaturesStore[USER1] =
-            setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)
+            setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key)
           userEmail2FeaturesStore[USER2] =
-            setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name)
+            setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key)
 
           secretStore.save(
             getKey(USER1),
             """
-              {"${loginFeatureRule.FEATURE1.name}":"1.1","${loginFeatureRule.FEATURE2.name}":"1.2"}
+              {"${loginFeatureRule.FEATURE1.key}":"1.1","${loginFeatureRule.FEATURE2.key}":"1.2"}
             """
               .trimIndent(),
           )
           secretStore.save(
             getKey(USER2),
             """
-              {"${loginFeatureRule.FEATURE1.name}":"1.1","${loginFeatureRule.FEATURE2.name}":"1.2"}
+              {"${loginFeatureRule.FEATURE1.key}":"1.1","${loginFeatureRule.FEATURE2.key}":"1.2"}
             """
               .trimIndent(),
           )
@@ -130,7 +130,7 @@ class GoogleLoginApplicationSettingsTest {
       assertThat(activeUser).isEqualTo(USER1)
       assertThat(userEmail2FeaturesStore)
         .containsExactlyEntriesIn(
-          mapOf(USER1 to setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name))
+          mapOf(USER1 to setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key))
         )
 
       assertThat(secretStore.retrieve(getKey(USER2))).isNull()
@@ -168,10 +168,7 @@ class GoogleLoginApplicationSettingsTest {
     with(settings.state) {
       assertThat(activeUser).isEqualTo(USER1)
       assertThat(userEmail2FeaturesStore)
-        .containsExactly(
-          USER1,
-          setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name),
-        )
+        .containsExactly(USER1, setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key))
     }
 
     assertThat(settings.loadOAuthData())
@@ -216,10 +213,7 @@ class GoogleLoginApplicationSettingsTest {
     with(settings.state) {
       assertThat(activeUser).isEqualTo(USER1)
       assertThat(userEmail2FeaturesStore)
-        .containsExactly(
-          USER1,
-          setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name),
-        )
+        .containsExactly(USER1, setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key))
     }
 
     assertThat(settings.loadOAuthData())
@@ -266,9 +260,9 @@ class GoogleLoginApplicationSettingsTest {
       assertThat(userEmail2FeaturesStore)
         .containsExactly(
           USER1,
-          setOf(loginFeatureRule.FEATURE1.name),
+          setOf(loginFeatureRule.FEATURE1.key),
           USER2,
-          setOf(loginFeatureRule.FEATURE2.name),
+          setOf(loginFeatureRule.FEATURE2.key),
         )
     }
 
@@ -313,10 +307,7 @@ class GoogleLoginApplicationSettingsTest {
     with(settings.state) {
       assertThat(activeUser).isEqualTo(USER1)
       assertThat(userEmail2FeaturesStore)
-        .containsExactly(
-          USER1,
-          setOf("no_longer_available_feature", loginFeatureRule.FEATURE2.name),
-        )
+        .containsExactly(USER1, setOf("no_longer_available_feature", loginFeatureRule.FEATURE2.key))
     }
 
     // Check no "no_longer_available_feature" associated oAuth data is restored.
@@ -359,10 +350,7 @@ class GoogleLoginApplicationSettingsTest {
     with(settings.state) {
       assertThat(activeUser).isEqualTo(USER1)
       assertThat(userEmail2FeaturesStore)
-        .containsExactly(
-          USER1,
-          setOf(loginFeatureRule.FEATURE1.name, loginFeatureRule.FEATURE2.name),
-        )
+        .containsExactly(USER1, setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.FEATURE2.key))
     }
 
     val expectedFeature2OAuthDataStore =

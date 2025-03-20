@@ -42,8 +42,8 @@ fun createPage(name: String, shouldShow: Boolean): WizardPage {
   }
 }
 
-class FakeController(pages: List<WizardPage>, stateProvider: WizardState = WizardState()) :
-  WizardDialogController(pages, stateProvider) {
+class FakeController(pages: List<WizardPage>, state: WizardState = WizardState()) :
+  WizardDialogController(pages, state) {
   override val component: JComponent
     get() = mock(JComponent::class.java)
 

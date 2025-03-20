@@ -170,7 +170,7 @@ internal class GoogleLoginServiceImpl(
       scope.launch(AndroidDispatchers.workerThread) {
         try {
           initializeUsers()
-          val enforcedFeature = LoginFeature.getExtensionByName(UserInfoEnforcedFeature.NAME)
+          val enforcedFeature = LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY)
           checkNotNull(enforcedFeature)
 
           if (isLoggedIn(enforcedFeature)) {
@@ -491,7 +491,7 @@ internal class GoogleLoginServiceImpl(
     features: Set<LoginFeature>
   ): GoogleLoginPluginEvent.LoginFeatures {
     return GoogleLoginPluginEvent.LoginFeatures.newBuilder()
-      .apply { addAllFeatures(features.map { it.name }) }
+      .apply { addAllFeatures(features.map { it.key }) }
       .build()
   }
 
