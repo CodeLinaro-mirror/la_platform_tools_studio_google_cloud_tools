@@ -28,7 +28,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
 import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.login2.ui.onboarding.compose.GoogleSignInWizard.SignInState
@@ -72,10 +71,11 @@ internal class SignInStepPage : WizardPage() {
           features = features,
           loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
           preferredUser = PreferredUser.None,
-          loginCompletedCallback =
-            features
-              .map { it.onLoginCompleted }
-              .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
+          loginCompletedCallback = {
+            for (feature in features) {
+              feature.onLoginCompleted?.onCompleted()
+            }
+          },
           parentComponent = parentComponent,
         )
 

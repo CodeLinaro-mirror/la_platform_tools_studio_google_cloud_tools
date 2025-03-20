@@ -19,7 +19,6 @@ import com.android.tools.idea.wizard.model.ModelWizard
 import com.android.tools.idea.wizard.model.ModelWizardStep
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.ui.DialogPanel
@@ -50,10 +49,11 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
-        loginCompletedCallback =
-          model.requiredIntegrations
-            .map { it.onLoginCompleted }
-            .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
+        loginCompletedCallback = {
+          for (feature in model.requiredIntegrations) {
+            feature.onLoginCompleted?.onCompleted()
+          }
+        },
         parentComponent = dialogPanel,
       )
     }

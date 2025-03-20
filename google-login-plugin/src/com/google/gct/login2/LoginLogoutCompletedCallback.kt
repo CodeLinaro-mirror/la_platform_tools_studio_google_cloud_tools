@@ -19,15 +19,4 @@ package com.google.gct.login2
 fun interface LoginLogoutCompletedCallback {
   /** Called when log in is complete. */
   fun onCompleted()
-
-  operator fun plus(other: LoginLogoutCompletedCallback?): LoginLogoutCompletedCallback {
-    return LoginLogoutCompletedCallback {
-      onCompleted()
-      other?.onCompleted()
-    }
-  }
-
-  companion object {
-    val EMPTY = LoginLogoutCompletedCallback {}
-  }
 }
