@@ -140,7 +140,11 @@ class UserInfoEnforcedFeature : LoginFeature {
     get() = null
 
   override val oAuthScopes: Collection<String>
-    get() = setOf("https://www.googleapis.com/auth/userinfo.email")
+    get() =
+      setOf(
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
+      )
 
   override val onboardingWizardEntry: LoginFeature.OnboardingWizardEntry
     get() = throw IllegalStateException("Shouldn't reach this since it's an internal feature.")
