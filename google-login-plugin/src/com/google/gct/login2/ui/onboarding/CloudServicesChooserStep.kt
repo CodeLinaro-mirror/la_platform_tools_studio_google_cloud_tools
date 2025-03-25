@@ -32,7 +32,6 @@ import com.intellij.util.ui.JBUI
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JComponent
-import kotlinx.coroutines.runBlocking
 
 class CloudServicesChooserStep(model: GoogleSignInModel) :
   ModelWizardStep<GoogleSignInModel>(model, "Sign In Choose cloud services") {
@@ -44,8 +43,8 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
   override fun onProceeding() {
     dialogPanel.apply()
 
-    val loggedInUser = runBlocking {
-      GoogleLoginService.instance.logIn(
+    val loggedInUser =
+      GoogleLoginService.instance.logInAsync(
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
@@ -56,7 +55,6 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
         },
         parentComponent = dialogPanel,
       )
-    }
 
     if (loggedInUser == PreferredUser.None) {
       throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)

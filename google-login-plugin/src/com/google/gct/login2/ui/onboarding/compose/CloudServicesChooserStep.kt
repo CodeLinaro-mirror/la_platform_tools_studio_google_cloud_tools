@@ -37,7 +37,6 @@ import com.google.gct.wizard.WizardPageControl
 import com.google.gct.wizard.WizardState
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import javax.swing.JComponent
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.jewel.ui.component.Text
 
 private val combinedSignedInPageTitle = buildAnnotatedString {
@@ -64,23 +63,21 @@ internal class SignInStepPage : WizardPage() {
     val signInState = stateContext.getOrCreateState { SignInState() }
     val requiredIntegrations = signInState.requiredIntegrations
 
-    return runBlocking {
-      val features = requiredIntegrations.toSet()
-      signInState.signedInUser =
-        GoogleLoginService.instance.logIn(
-          features = features,
-          loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
-          preferredUser = PreferredUser.None,
-          loginCompletedCallback = {
-            for (feature in features) {
-              feature.onLoginCompleted?.onCompleted()
-            }
-          },
-          parentComponent = parentComponent,
-        )
+    val features = requiredIntegrations.toSet()
+    signInState.signedInUser =
+      GoogleLoginService.instance.logInAsync(
+        features = features,
+        loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
+        preferredUser = PreferredUser.None,
+        loginCompletedCallback = {
+          for (feature in features) {
+            feature.onLoginCompleted?.onCompleted()
+          }
+        },
+        parentComponent = parentComponent,
+      )
 
-      signInState.signedInUser != PreferredUser.None
-    }
+    return signInState.signedInUser != PreferredUser.None
   }
 }
 
