@@ -27,7 +27,7 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
   ListCellRenderer<CredentialedUser> {
   private val avatars = mutableMapOf<Image?, Icon>()
 
-  private val avatarLabel = JBLabel()
+  private val avatarLabel = JBLabel().apply { border = JBEmptyBorder(4, 8, 4, 4) }
   private val nameComponent = SimpleColoredComponent().apply { isOpaque = false }
   private val emailComponent =
     SimpleColoredComponent().apply {
@@ -36,21 +36,15 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     }
 
   private val activeLabel =
-    JPanel(BorderLayout()).apply {
-      border = JBUI.Borders.empty(3)
-      isOpaque = false
+    RoundRectPanel().apply {
+      border = JBUI.Borders.empty()
+      isOpaque = true
       add(
-        RoundRectPanel().apply {
-          border = JBUI.Borders.empty()
-          add(
-            SimpleColoredComponent().apply {
-              append("Currently active")
-              isOpaque = false
-              border = JBUI.Borders.empty(0, 2)
-            }
-          )
-        },
-        BorderLayout.WEST,
+        SimpleColoredComponent().apply {
+          append("Currently active")
+          isOpaque = false
+          border = JBUI.Borders.empty(0, 2)
+        }
       )
     }
 
@@ -61,7 +55,13 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
         JPanel(VerticalFlowLayout(VerticalFlowLayout.MIDDLE, 5, 0, true, false)).apply {
           add(nameComponent)
           add(emailComponent)
-          add(activeLabel)
+          add(
+            JPanel(BorderLayout()).apply {
+              border = JBUI.Borders.empty(3)
+              isOpaque = false
+              add(activeLabel, BorderLayout.WEST)
+            }
+          )
           isOpaque = false
         },
         BorderLayout.CENTER,
@@ -123,6 +123,8 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
         renderer.foreground = list.selectionForeground
         nameComponent.foreground = list.selectionForeground
         emailComponent.foreground = list.selectionForeground
+        activeLabel.background = GoogleLoginUI.Colors.SettingsPanel.selectedActiveChip
+        activeLabel.foreground = GoogleLoginUI.Colors.foreground
       }
       index == hoverIdx -> {
         renderer.showHoverEffect()
@@ -134,6 +136,8 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
         renderer.setForeground(list.foreground)
         nameComponent.foreground = list.foreground
         emailComponent.foreground = GoogleLoginUI.Colors.secondaryForeground
+        activeLabel.background = GoogleLoginUI.Colors.SettingsPanel.defaultActiveChip
+        activeLabel.foreground = GoogleLoginUI.Colors.foreground
       }
     }
 

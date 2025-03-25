@@ -16,6 +16,8 @@
 package com.google.gct.login2.ui
 
 import com.android.tools.adtui.border.RoundedCornerBorder
+import com.android.tools.adtui.compose.IntUiPaletteDefaults
+import com.intellij.ui.JBColor
 import com.intellij.ui.NewUI
 import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
@@ -36,6 +38,10 @@ object GoogleLoginUI {
 
     object SettingsPanel {
       val listBackground = UIUtil.getListBackground()
+      val selectedActiveChip =
+        JBColor(IntUiPaletteDefaults.Light.Gray12, IntUiPaletteDefaults.Dark.Gray2)
+      val defaultActiveChip =
+        JBColor(IntUiPaletteDefaults.Light.Gray12, IntUiPaletteDefaults.Dark.Gray2)
     }
   }
 
