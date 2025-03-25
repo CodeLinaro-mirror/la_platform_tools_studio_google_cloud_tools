@@ -6,8 +6,8 @@ import com.google.gct.login2.ui.GoogleLoginUI.hideHoverEffect
 import com.google.gct.login2.ui.GoogleLoginUI.showHoverEffect
 import com.intellij.openapi.components.service
 import com.intellij.openapi.ui.VerticalFlowLayout
+import com.intellij.ui.RelativeFont
 import com.intellij.ui.SimpleColoredComponent
-import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBEmptyBorder
 import com.intellij.util.ui.JBUI
@@ -29,7 +29,11 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
 
   private val avatarLabel = JBLabel()
   private val nameComponent = SimpleColoredComponent().apply { isOpaque = false }
-  private val emailComponent = SimpleColoredComponent().apply { isOpaque = false }
+  private val emailComponent =
+    SimpleColoredComponent().apply {
+      isOpaque = false
+      font = RelativeFont.SMALL.derive(font)
+    }
 
   private val activeLabel =
     JPanel(BorderLayout()).apply {
@@ -101,7 +105,7 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     cellHasFocus: Boolean,
   ): Component {
     nameComponent.clear()
-    nameComponent.append(value.name ?: value.email, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+    nameComponent.append(value.name ?: value.email)
     emailComponent.clear()
     emailComponent.append(value.email).apply {
       foreground = GoogleLoginUI.Colors.secondaryForeground
