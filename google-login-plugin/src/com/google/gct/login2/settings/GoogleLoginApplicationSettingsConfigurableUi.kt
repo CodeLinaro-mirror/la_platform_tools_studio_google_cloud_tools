@@ -236,7 +236,7 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
     val allowButton =
       JButton().apply {
         addActionListener {
-          feature.logInAsync(
+          feature.logInBlocking(
             preferredUser =
               selectedUserFlow.value?.email?.let { PreferredUser.User(it) } ?: PreferredUser.None,
             loginCompletedCallback = feature.onLoginCompleted,

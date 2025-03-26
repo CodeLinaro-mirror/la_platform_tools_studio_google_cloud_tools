@@ -67,7 +67,7 @@ class LoginUsersRule : NamedExternalResource() {
     client.name = name
 
     invokeAndWaitIfNeeded {
-      loginService.logInAsync(
+      loginService.logInBlocking(
         features.toSet(),
         GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
         PreferredUser.User(email),

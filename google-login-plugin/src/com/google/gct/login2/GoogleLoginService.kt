@@ -88,8 +88,8 @@ interface GoogleLoginService {
     parentComponent: JComponent? = null,
   ): PreferredUser
 
-  /** The non-coroutine async callback version of [logIn]. */
-  fun logInAsync(
+  /** The non-coroutine version of [logIn]. */
+  fun logInBlocking(
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
@@ -101,7 +101,7 @@ interface GoogleLoginService {
   /** Logs out the given [user]. */
   suspend fun logOutSingleUser(user: CredentialedUser)
 
-  /** The non-coroutine async callback version of [logOutSingleUser]. */
+  /** The non-coroutine async version of [logOutSingleUser]. */
   fun logOutSingleUserAsync(
     user: CredentialedUser,
     logoutCompletedCallback: LoginLogoutCompletedCallback? = null,
@@ -110,7 +110,7 @@ interface GoogleLoginService {
   /** Logs out all the signed-in users. */
   suspend fun logOutAllUsers()
 
-  /** The non-coroutine async callback version of [logOutAllUsers]. */
+  /** The non-coroutine async version of [logOutAllUsers]. */
   fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback? = null)
 
   /** Checks if the active user is logged in to the given [feature]. */
@@ -231,7 +231,7 @@ internal class GoogleLoginServiceImpl(
     userManager.setActiveUser(userEmail)
   }
 
-  override fun logInAsync(
+  override fun logInBlocking(
     features: Set<LoginFeature>,
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,

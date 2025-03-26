@@ -65,7 +65,7 @@ internal class SignInStepPage : WizardPage() {
 
     val features = requiredIntegrations.toSet()
     signInState.signedInUser =
-      GoogleLoginService.instance.logInAsync(
+      GoogleLoginService.instance.logInBlocking(
         features = features,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,

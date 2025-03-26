@@ -215,7 +215,7 @@ class GoogleLoginServiceTest {
     }
 
     invokeAndWaitIfNeeded {
-      loginService.logInAsync(
+      loginService.logInBlocking(
         features = setOf(loginFeatureRule.FEATURE1),
         loginCompletedCallback = task,
       )
@@ -850,7 +850,7 @@ class GoogleLoginServiceTest {
     assertThat(activeUserFlow.value).isNull()
     assertThat(allUsersFlow.value).isEmpty()
     lock.release()
-    invokeAndWaitIfNeeded { service.logInAsync() }
+    invokeAndWaitIfNeeded { service.logInBlocking() }
     waitForCondition(1.seconds) { activeUserFlow.value?.email == "test_user@gmail.com" }
     waitForCondition(1.seconds) { allUsersFlow.value.containsKey("test_user@gmail.com") }
   }

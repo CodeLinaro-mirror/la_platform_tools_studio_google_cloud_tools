@@ -44,7 +44,7 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
     dialogPanel.apply()
 
     val loggedInUser =
-      GoogleLoginService.instance.logInAsync(
+      GoogleLoginService.instance.logInBlocking(
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,

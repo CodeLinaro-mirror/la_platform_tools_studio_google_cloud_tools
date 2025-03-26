@@ -80,13 +80,13 @@ interface LoginFeature {
 
   fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
 
-  fun logInAsync(
+  fun logInBlocking(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchUserIfApplicable: Boolean = true,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
-    GoogleLoginService.instance.logInAsync(
+    GoogleLoginService.instance.logInBlocking(
       features = setOf(this),
       loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
