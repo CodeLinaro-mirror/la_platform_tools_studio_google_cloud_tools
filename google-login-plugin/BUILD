@@ -4,13 +4,11 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-login-as",
     # do not sort: must match IML order
-    srcs = [
-        "resources",
-        "src",
-    ],
+    srcs = ["src"],
     iml_files = ["google-login-as.iml"],
     kotlin_use_compose = True,
     lint_baseline = "//tools/base/lint:studio-checks/empty_baseline.xml",
+    resources = ["resources"],
     test_class = "com.android.tools.idea.AndroidCommonTestSuite",
     test_data = glob(["testData/**"]),
     # do not sort: must match IML order
