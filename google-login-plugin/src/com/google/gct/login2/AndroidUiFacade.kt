@@ -15,6 +15,7 @@
  */
 package com.google.gct.login2
 
+import com.android.annotations.concurrency.UiThread
 import com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl
 import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
@@ -90,6 +91,7 @@ internal class AndroidUiFacade(private val clientId: String) : UiFacade {
     return true
   }
 
+  @UiThread
   override fun askYesOrNo(title: String, message: String): Boolean {
     return MessageDialogBuilder.yesNo(title, message).guessWindowAndAsk()
   }

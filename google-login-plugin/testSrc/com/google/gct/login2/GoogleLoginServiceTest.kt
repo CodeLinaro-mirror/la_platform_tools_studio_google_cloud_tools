@@ -861,7 +861,7 @@ class GoogleLoginServiceTest {
     val countDownLatch = CountDownLatch(1)
     val logoutListener = createVetoableLogoutListener(true) { countDownLatch.countDown() }
     loginService.addVetoableLogoutListener(logoutListener)
-    loginService.logOutAllUsersAsync()
+    invokeAndWaitIfNeeded { loginService.logOutAllUsersAsync() }
     assertThat(countDownLatch.count).isEqualTo(0)
   }
 
@@ -871,7 +871,7 @@ class GoogleLoginServiceTest {
     val countDownLatch = CountDownLatch(1)
     val logoutListener = createVetoableLogoutListener(false) { countDownLatch.countDown() }
     loginService.addVetoableLogoutListener(logoutListener)
-    loginService.logOutAllUsersAsync()
+    invokeAndWaitIfNeeded { loginService.logOutAllUsersAsync() }
     assertThat(countDownLatch.count).isEqualTo(1)
   }
 
@@ -883,7 +883,7 @@ class GoogleLoginServiceTest {
       val logoutListener = createVetoableLogoutListener(it % 2 == 0) { countDownLatch.countDown() }
       loginService.addVetoableLogoutListener(logoutListener)
     }
-    loginService.logOutAllUsersAsync()
+    invokeAndWaitIfNeeded { loginService.logOutAllUsersAsync() }
     assertThat(countDownLatch.count).isEqualTo(5)
   }
 
@@ -892,7 +892,7 @@ class GoogleLoginServiceTest {
     val spyUiFacade = spy(FakeUiFacade())
     val service = initGoogleLoginService(uiFacade = spyUiFacade)
 
-    service.logOutAllUsersAsync(null)
+    invokeAndWaitIfNeeded { service.logOutAllUsersAsync() }
 
     verify(spyUiFacade)
       .askYesOrNo(
