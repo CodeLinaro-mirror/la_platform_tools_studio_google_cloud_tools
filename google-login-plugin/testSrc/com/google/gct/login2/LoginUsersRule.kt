@@ -21,6 +21,7 @@ import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.replaceService
 import java.awt.Image
@@ -65,13 +66,14 @@ class LoginUsersRule : NamedExternalResource() {
     client.picture = picture
     client.name = name
 
-    runBlocking {
-      loginService.logIn(
+    invokeAndWaitIfNeeded {
+      loginService.logInBlocking(
         features.toSet(),
         GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
         PreferredUser.User(email),
       )
     }
+
     loginService.setActiveUser(email)
   }
 

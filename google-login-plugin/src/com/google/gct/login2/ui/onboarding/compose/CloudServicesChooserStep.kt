@@ -28,7 +28,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
 import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.login2.ui.onboarding.compose.GoogleSignInWizard.SignInState
@@ -38,7 +37,6 @@ import com.google.gct.wizard.WizardPageControl
 import com.google.gct.wizard.WizardState
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import javax.swing.JComponent
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.jewel.ui.component.Text
 
 private val combinedSignedInPageTitle = buildAnnotatedString {
@@ -62,21 +60,24 @@ internal class SignInStepPage : WizardPage() {
   }
 
   private fun logIn(stateContext: WizardState, parentComponent: JComponent): Boolean {
-    val requiredIntegrations = stateContext.getOrCreateState { SignInState() }.requiredIntegrations
+    val signInState = stateContext.getOrCreateState { SignInState() }
+    val requiredIntegrations = signInState.requiredIntegrations
 
-    return runBlocking {
-      val features = requiredIntegrations.toSet()
-      GoogleLoginService.instance.logIn(
+    val features = requiredIntegrations.toSet()
+    signInState.signedInUser =
+      GoogleLoginService.instance.logInBlocking(
         features = features,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
-        loginCompletedCallback =
-          features
-            .map { it.onLoginCompleted }
-            .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
+        loginCompletedCallback = {
+          for (feature in features) {
+            feature.onLoginCompleted?.onCompleted()
+          }
+        },
         parentComponent = parentComponent,
       )
-    }
+
+    return signInState.signedInUser != PreferredUser.None
   }
 }
 

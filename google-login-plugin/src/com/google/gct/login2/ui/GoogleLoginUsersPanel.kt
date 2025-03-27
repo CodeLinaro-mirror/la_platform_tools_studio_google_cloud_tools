@@ -17,6 +17,7 @@ package com.google.gct.login2.ui
 
 import com.android.tools.adtui.common.AdtUiUtils.DEFAULT_FONT
 import com.android.tools.adtui.common.ColoredIconGenerator
+import com.android.tools.adtui.compose.IntUiPaletteDefaults
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.settings.GOOGLE_LOGIN_CONFIGURABLE_NAME
@@ -28,6 +29,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.VerticalFlowLayout
+import com.intellij.ui.JBColor
 import com.intellij.ui.NewUI
 import com.intellij.ui.RelativeFont
 import com.intellij.ui.TitledSeparator
@@ -46,7 +48,6 @@ import java.awt.AlphaComposite
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.FlowLayout
-import java.awt.Font
 import java.awt.Image
 import java.awt.LayoutManager
 import java.awt.RenderingHints
@@ -109,9 +110,7 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
 
     val avatar = JLabel(createAvatar(activeUser.picture, isLoggedIn = true))
     val activeUserName =
-      JLabel(activeUser.name ?: activeUser.email).apply {
-        font = RelativeFont.LARGE.derive(font.deriveFont(Font.BOLD))
-      }
+      JLabel(activeUser.name ?: activeUser.email).apply { font = RelativeFont.LARGE.derive(font) }
     val activeUserEmail =
       JLabel(activeUser.email).apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
 
@@ -200,13 +199,20 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
         val features =
           activeUser.getAllowedFeatures().filterNot { !it.isAvailable || it.isInternal }
         if (features.isNotEmpty()) {
-          val scopesPanel = panel(FlowLayout(FlowLayout.LEFT)).apply { name = "ScopesPanel" }
+          val scopesPanel =
+            panel(FlowLayout(FlowLayout.LEFT, 0, 5)).apply {
+              name = "ScopesPanel"
+              border = JBUI.Borders.empty()
+            }
           val scopesLabel =
             JLabel("Integrations").apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
           features.forEach {
             scopesPanel.add(
               RoundRectPanel().apply {
                 add(JBLabel(it.title).apply { border = JBUI.Borders.empty(3, 5) })
+                border = JBUI.Borders.emptyRight(5)
+                background =
+                  JBColor(IntUiPaletteDefaults.Light.Gray13, IntUiPaletteDefaults.Dark.Gray4)
               }
             )
           }

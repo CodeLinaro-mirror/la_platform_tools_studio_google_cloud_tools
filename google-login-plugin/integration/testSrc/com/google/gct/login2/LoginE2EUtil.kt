@@ -71,6 +71,7 @@ object LoginE2EUtil {
         "https://www.googleapis.com/auth/cloud-platform",
         "https://www.googleapis.com/auth/aida",
         "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
       )
 
     val port = waitForPortInfo(installation.ideaLog)

@@ -33,6 +33,13 @@ class RoundRectPanel : JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)) {
       setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
     }
     g.color = background
-    g.fillRoundRect(0, 0, width, height, 12, 12)
+    g.fillRoundRect(
+      insets.left,
+      insets.top,
+      width - insets.left - insets.right,
+      height - insets.top - insets.bottom,
+      12,
+      12,
+    )
   }
 }

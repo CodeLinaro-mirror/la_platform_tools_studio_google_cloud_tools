@@ -19,7 +19,6 @@ import com.android.tools.idea.wizard.model.ModelWizard
 import com.android.tools.idea.wizard.model.ModelWizardStep
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.LoginLogoutCompletedCallback
 import com.google.gct.login2.PreferredUser
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.ui.DialogPanel
@@ -33,7 +32,6 @@ import com.intellij.util.ui.JBUI
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JComponent
-import kotlinx.coroutines.runBlocking
 
 class CloudServicesChooserStep(model: GoogleSignInModel) :
   ModelWizardStep<GoogleSignInModel>(model, "Sign In Choose cloud services") {
@@ -45,20 +43,22 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
   override fun onProceeding() {
     dialogPanel.apply()
 
-    val loggedIn = runBlocking {
-      GoogleLoginService.instance.logIn(
+    val loggedInUser =
+      GoogleLoginService.instance.logInBlocking(
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
-        loginCompletedCallback =
-          model.requiredIntegrations
-            .map { it.onLoginCompleted }
-            .fold(LoginLogoutCompletedCallback.EMPTY) { acc, callback -> acc + callback },
+        loginCompletedCallback = {
+          for (feature in model.requiredIntegrations) {
+            feature.onLoginCompleted?.onCompleted()
+          }
+        },
         parentComponent = dialogPanel,
       )
-    }
 
-    if (!loggedIn) throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)
+    if (loggedInUser == PreferredUser.None) {
+      throw ModelWizard.ActionCancellationException("Log-in failed or aborted.", null)
+    }
   }
 
   private fun Panel.featureListPanel() {

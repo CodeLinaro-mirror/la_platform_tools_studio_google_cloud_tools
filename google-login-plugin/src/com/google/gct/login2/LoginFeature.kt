@@ -73,25 +73,31 @@ interface LoginFeature {
 
   fun credential(): Credential? = GoogleLoginService.instance.getCredential(this)
 
+  fun credential(userEmail: String): Credential? =
+    GoogleLoginService.instance.getCredential(this, userEmail)
+
   fun oAuthToken(): String? = GoogleLoginService.instance.fetchOAuth2Token(this)
 
   fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
 
-  fun logInAsync(
+  fun logInBlocking(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchUserIfApplicable: Boolean = true,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
-    GoogleLoginService.instance.logInAsync(
+    GoogleLoginService.instance.logInBlocking(
       features = setOf(this),
       loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
+      switchActiveUserIfApplicable = switchUserIfApplicable,
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,
     )
 
   suspend fun logIn(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchUserIfApplicable: Boolean = true,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -99,6 +105,7 @@ interface LoginFeature {
       features = setOf(this),
       loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
       preferredUser = preferredUser,
+      switchActiveUserIfApplicable = switchUserIfApplicable,
       parentComponent = parentComponent,
       loginCompletedCallback = loginCompletedCallback,
     )
@@ -133,7 +140,11 @@ class UserInfoEnforcedFeature : LoginFeature {
     get() = null
 
   override val oAuthScopes: Collection<String>
-    get() = setOf("https://www.googleapis.com/auth/userinfo.email")
+    get() =
+      setOf(
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
+      )
 
   override val onboardingWizardEntry: LoginFeature.OnboardingWizardEntry
     get() = throw IllegalStateException("Shouldn't reach this since it's an internal feature.")

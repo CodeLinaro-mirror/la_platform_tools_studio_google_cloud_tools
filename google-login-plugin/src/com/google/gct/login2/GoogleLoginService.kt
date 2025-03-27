@@ -29,25 +29,24 @@ import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.application.ModalityState
-import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.thisLogger
-import com.intellij.openapi.progress.ProgressIndicator
-import com.intellij.openapi.progress.Task
-import com.intellij.openapi.progress.util.AbstractProgressIndicatorExBase
-import com.intellij.openapi.wm.ex.ProgressIndicatorEx
+import com.intellij.platform.ide.progress.ModalTaskOwner
+import com.intellij.platform.ide.progress.TaskCancellation
+import com.intellij.platform.ide.progress.runWithModalProgressBlocking
+import com.intellij.platform.ide.progress.withModalProgress
 import com.jetbrains.rd.util.first
 import com.jetbrains.rd.util.firstOrNull
 import io.grpc.ClientInterceptor
 import java.io.IOException
 import javax.swing.JComponent
-import kotlin.coroutines.resume
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
 
@@ -61,6 +60,9 @@ interface GoogleLoginService {
 
   fun getCredential(feature: LoginFeature) = activeUserFlow.value?.getCredential(feature)
 
+  fun getCredential(feature: LoginFeature, userEmail: String) =
+    allUsersFlow.value[userEmail]?.getCredential(feature)
+
   fun getEmail() = activeUserFlow.value?.email
 
   /** Sets the given user as an active user. Note the user must be a logged-in user. */
@@ -72,29 +74,34 @@ interface GoogleLoginService {
    * notify the user. If the login process succeeds, the user's account credentials are updated in
    * the [CredentialedUsersManager].
    *
+   * If [switchActiveUserIfApplicable] is true and the login is successful, the newly logged-in user
+   * will be made the active user.
+   *
    * Returns result once the login process completes.
    */
   suspend fun logIn(
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchActiveUserIfApplicable: Boolean = true,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
-  ): Boolean
+  ): PreferredUser
 
-  /** The non-coroutine async callback version of [logIn]. */
-  fun logInAsync(
+  /** The non-coroutine version of [logIn]. */
+  fun logInBlocking(
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
+    switchActiveUserIfApplicable: Boolean = true,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
-  )
+  ): PreferredUser
 
   /** Logs out the given [user]. */
   suspend fun logOutSingleUser(user: CredentialedUser)
 
-  /** The non-coroutine async callback version of [logOutSingleUser]. */
+  /** The non-coroutine async version of [logOutSingleUser]. */
   fun logOutSingleUserAsync(
     user: CredentialedUser,
     logoutCompletedCallback: LoginLogoutCompletedCallback? = null,
@@ -103,7 +110,7 @@ interface GoogleLoginService {
   /** Logs out all the signed-in users. */
   suspend fun logOutAllUsers()
 
-  /** The non-coroutine async callback version of [logOutAllUsers]. */
+  /** The non-coroutine async version of [logOutAllUsers]. */
   fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback? = null)
 
   /** Checks if the active user is logged in to the given [feature]. */
@@ -224,15 +231,26 @@ internal class GoogleLoginServiceImpl(
     userManager.setActiveUser(userEmail)
   }
 
-  override fun logInAsync(
+  override fun logInBlocking(
     features: Set<LoginFeature>,
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
+    switchActiveUserIfApplicable: Boolean,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
-  ) {
-    scope.launch {
-      logIn(features, loginType, preferredUser, loginCompletedCallback, parentComponent)
+  ): PreferredUser {
+    return runWithModalProgressBlocking(
+      parentComponent?.let { ModalTaskOwner.component(it) } ?: ModalTaskOwner.guess(),
+      GoogleLoginBundle.message("google.sign.in.progress.title"),
+      TaskCancellation.cancellable(),
+    ) {
+      performLogIn(
+        features,
+        loginType,
+        preferredUser,
+        switchActiveUserIfApplicable,
+        loginCompletedCallback,
+      )
     }
   }
 
@@ -259,104 +277,103 @@ internal class GoogleLoginServiceImpl(
       "Are you sure you want to sign out? This will sign out all logged in users.",
     )
 
+  private fun askYesOrNoForSwitchAccountIntent(): Boolean {
+    return uiFacade.askYesOrNo(
+      "Confirm to use different Google account",
+      "You selected a different Google account to use in Android Studio, that hasn't been added before. \n\n" +
+        "Would you like to use this account and set it to be the currently active one?",
+    )
+  }
+
+  private fun maybeSetActiveUser(preferredUser: PreferredUser, currentState: GoogleLoginState) {
+    val userSwitchDuringTheFlow =
+      preferredUser.email != null && preferredUser.email != currentState.email
+    val shouldAsk = userSwitchDuringTheFlow && activeUserFlow.value?.email != currentState.email
+
+    if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
+
+    setActiveUser(currentState.email)
+  }
+
+  private suspend fun CoroutineScope.performLogIn(
+    features: Set<LoginFeature>,
+    loginType: GoogleLoginPluginEvent.LoginType,
+    preferredUser: PreferredUser,
+    switchActiveUserIfApplicable: Boolean,
+    loginCompletedCallback: LoginLogoutCompletedCallback?,
+  ): PreferredUser {
+    val currentState =
+      try {
+        // loginAndCreate does not support cancellation or interruption, so launch it in the
+        // background, and use await() to observe cancellation.
+        async(Dispatchers.IO) {
+            GoogleLoginState.loginAndCreate(
+              features,
+              preferredUser.email,
+              transport,
+              uiFacade,
+              oAuthServer,
+              loginApplicationSettings,
+            )
+          }
+          .await()
+      } catch (e: CancellationException) {
+        thisLogger().info("Login cancelled.")
+        uiFacade.stop() // This causes loginAndCreate to terminate.
+
+        throw e
+      }
+
+    return withContext(Dispatchers.Default) {
+      if (currentState != null) {
+        trackEvent(
+          GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+          loginType,
+          buildLoginFeatures(features),
+        )
+        userManager.addOrUpdateUser(currentState)
+
+        if ((PreferredUser.ActiveUser.email == null) || switchActiveUserIfApplicable) {
+          maybeSetActiveUser(preferredUser, currentState)
+        }
+
+        loginCompletedCallback?.onCompleted()
+
+        thisLogger().info("Login succeeded.")
+        PreferredUser.User(currentState.email)
+      } else {
+        trackEvent(
+          GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
+          loginType,
+          buildLoginFeatures(features),
+        )
+
+        thisLogger().info("Login failed.")
+        PreferredUser.None
+      }
+    }
+  }
+
   override suspend fun logIn(
     features: Set<LoginFeature>,
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
+    switchActiveUserIfApplicable: Boolean,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
     parentComponent: JComponent?,
-  ): Boolean {
-    return suspendCancellableCoroutine { cont ->
-      var state: GoogleLoginState? = null
-
-      val task =
-        object :
-          Task.Modal(null, parentComponent, "Please sign in via the opened browser...", true) {
-          private var loggedIn = false
-
-          override fun run(indicator: ProgressIndicator) {
-            indicator.isIndeterminate = true
-            if (indicator !is ProgressIndicatorEx) {
-              return
-            }
-            indicator.addStateDelegate(
-              object : AbstractProgressIndicatorExBase() {
-                override fun cancel() {
-                  uiFacade.stop()
-                  super.cancel()
-                }
-              }
-            )
-
-            state =
-              GoogleLoginState.loginAndCreate(
-                features,
-                preferredUser.email,
-                transport,
-                uiFacade,
-                oAuthServer,
-                loginApplicationSettings,
-              )
-            loggedIn = state != null
-          }
-
-          override fun onCancel() {
-            notifyOnComplete()
-          }
-
-          override fun onSuccess() {
-            notifyOnComplete()
-          }
-
-          private fun notifyOnComplete() {
-            val currentState = state
-            if (currentState != null) {
-              trackEvent(
-                GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
-                loginType,
-                buildLoginFeatures(features),
-              )
-              userManager.addOrUpdateUser(currentState)
-
-              maybeSetActiveUser()
-              loginCompletedCallback?.onCompleted()
-
-              thisLogger().info("Login succeeded.")
-              cont.resume(true)
-            } else {
-              trackEvent(
-                GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
-                loginType,
-                buildLoginFeatures(features),
-              )
-
-              thisLogger().info("Login cancelled or failed.")
-              cont.resume(false)
-            }
-          }
-
-          private fun maybeSetActiveUser() {
-            val currentState = state ?: return
-            val userSwitchDuringTheFlow =
-              preferredUser.email != null && preferredUser.email != currentState.email
-            val shouldAsk =
-              userSwitchDuringTheFlow && activeUserFlow.value?.email != currentState.email
-            if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
-
-            setActiveUser(currentState.email)
-          }
-
-          private fun askYesOrNoForSwitchAccountIntent(): Boolean {
-            return uiFacade.askYesOrNo(
-              "Confirm to use different Google account",
-              "You selected a different Google account to use in Android Studio, that hasn't been added before. \n\n" +
-                "Would you like to use this account and set it to be the currently active one?",
-            )
-          }
-        }
-
-      @Suppress("UnstableApiUsage") invokeAndWaitIfNeeded(ModalityState.any()) { task.queue() }
-      cont.invokeOnCancellation { uiFacade.stop() }
+  ): PreferredUser {
+    return withModalProgress(
+      parentComponent?.let { ModalTaskOwner.component(it) } ?: ModalTaskOwner.guess(),
+      GoogleLoginBundle.message("google.sign.in.progress.title"),
+      TaskCancellation.cancellable(),
+    ) {
+      performLogIn(
+        features,
+        loginType,
+        preferredUser,
+        switchActiveUserIfApplicable,
+        loginCompletedCallback,
+      )
     }
   }
 

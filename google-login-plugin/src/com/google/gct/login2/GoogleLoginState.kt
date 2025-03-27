@@ -221,7 +221,7 @@ internal constructor(
       )
       .addAction(
         NotificationAction.createExpiring("Sign in...") { _, _ ->
-          GoogleLoginService.instance.logInAsync(
+          GoogleLoginService.instance.logInBlocking(
             featureContext,
             preferredUser = PreferredUser.User(email),
             loginCompletedCallback = null,

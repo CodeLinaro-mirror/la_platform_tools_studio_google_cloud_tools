@@ -28,6 +28,7 @@ import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
 import com.intellij.testFramework.replaceService
@@ -213,10 +214,13 @@ class GoogleLoginServiceTest {
       countdownLatch.countDown()
     }
 
-    loginService.logInAsync(
-      features = setOf(loginFeatureRule.FEATURE1),
-      loginCompletedCallback = task,
-    )
+    invokeAndWaitIfNeeded {
+      loginService.logInBlocking(
+        features = setOf(loginFeatureRule.FEATURE1),
+        loginCompletedCallback = task,
+      )
+    }
+
     assertThat(countdownLatch.await(2, TimeUnit.SECONDS)).isTrue()
   }
 
@@ -846,7 +850,7 @@ class GoogleLoginServiceTest {
     assertThat(activeUserFlow.value).isNull()
     assertThat(allUsersFlow.value).isEmpty()
     lock.release()
-    service.logInAsync()
+    invokeAndWaitIfNeeded { service.logInBlocking() }
     waitForCondition(1.seconds) { activeUserFlow.value?.email == "test_user@gmail.com" }
     waitForCondition(1.seconds) { allUsersFlow.value.containsKey("test_user@gmail.com") }
   }
