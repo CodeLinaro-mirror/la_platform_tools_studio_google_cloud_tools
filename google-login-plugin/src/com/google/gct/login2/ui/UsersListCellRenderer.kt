@@ -105,7 +105,7 @@ internal class UsersListCellRenderer(list: JList<CredentialedUser>?) :
     cellHasFocus: Boolean,
   ): Component {
     nameComponent.clear()
-    nameComponent.append(value.name ?: value.email)
+    nameComponent.append(value.fullName ?: value.email)
     emailComponent.clear()
     emailComponent.append(value.email).apply {
       foreground = GoogleLoginUI.Colors.secondaryForeground

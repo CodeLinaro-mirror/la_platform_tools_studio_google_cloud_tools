@@ -26,7 +26,8 @@ import org.jetbrains.annotations.TestOnly
  *   single [GoogleLoginState] shared by multiple features.
  */
 data class CredentialedUser(
-  val name: String?,
+  val fullName: String?,
+  val givenName: String?,
   val picture: Image?,
   val email: String,
   val feature2LoginStateMap: Map<LoginFeature, GoogleLoginState>,
@@ -59,9 +60,10 @@ data class CredentialedUser(
     @TestOnly
     internal fun createTestUser(email: String) =
       CredentialedUser(
-        name = null,
-        email = email,
+        fullName = null,
+        givenName = null,
         picture = null,
+        email = email,
         feature2LoginStateMap = emptyMap(),
       )
   }

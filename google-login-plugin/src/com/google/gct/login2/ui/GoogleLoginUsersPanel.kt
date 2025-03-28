@@ -110,7 +110,9 @@ class GoogleLoginUsersPanel(private val project: Project?, private val closePopu
 
     val avatar = JLabel(createAvatar(activeUser.picture, isLoggedIn = true))
     val activeUserName =
-      JLabel(activeUser.name ?: activeUser.email).apply { font = RelativeFont.LARGE.derive(font) }
+      JLabel(activeUser.fullName ?: activeUser.email).apply {
+        font = RelativeFont.LARGE.derive(font)
+      }
     val activeUserEmail =
       JLabel(activeUser.email).apply { foreground = GoogleLoginUI.Colors.secondaryForeground }
 

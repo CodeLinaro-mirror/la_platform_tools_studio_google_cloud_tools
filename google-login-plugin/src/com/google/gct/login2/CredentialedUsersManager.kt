@@ -77,7 +77,8 @@ internal class CredentialedUsersManager(
     val image = userInfo?.let { accountClient.getUserPicture(it) }
     val email = loginState.email
     return CredentialedUser(
-      name = userInfo?.name ?: loginState.email,
+      fullName = userInfo?.name ?: loginState.email,
+      givenName = userInfo?.givenName?.takeIf { it.isNotBlank() },
       picture = image,
       email = email,
       feature2LoginStateMap = loginState.getAllowedFeatures().associateWith { loginState },
