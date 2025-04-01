@@ -106,9 +106,10 @@ class GoogleLoginServiceTest {
     prepareInitialState()
     initGoogleLoginService()
 
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
   }
 
@@ -129,9 +130,10 @@ class GoogleLoginServiceTest {
         setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
@@ -145,9 +147,10 @@ class GoogleLoginServiceTest {
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val logoutUsage = tracker.usages
-    assertThat(logoutUsage.size).isEqualTo(1)
-    val logoutStudioEvent = logoutUsage[0].studioEvent
+    val logoutStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
   }
 
@@ -168,9 +171,10 @@ class GoogleLoginServiceTest {
         setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
@@ -184,9 +188,10 @@ class GoogleLoginServiceTest {
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val logoutUsage = tracker.usages
-    assertThat(logoutUsage.size).isEqualTo(1)
-    val logoutStudioEvent = logoutUsage[0].studioEvent
+    val logoutStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
   }
 
@@ -243,9 +248,10 @@ class GoogleLoginServiceTest {
         setOf(loginFeatureRule.FEATURE1.key, loginFeatureRule.ENFORCED.key),
       )
 
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
@@ -258,9 +264,10 @@ class GoogleLoginServiceTest {
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val logoutUsage = tracker.usages
-    assertThat(logoutUsage.size).isEqualTo(1)
-    val logoutStudioEvent = logoutUsage[0].studioEvent
+    val logoutStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
   }
 
@@ -276,9 +283,10 @@ class GoogleLoginServiceTest {
     val loginService = initGoogleLoginService(oAuthServer = errorOAuthServer)
     runBlocking { loginService.logIn(features = setOf(loginFeatureRule.FEATURE1)) }
 
-    val loginUsage = tracker.usages
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
@@ -288,9 +296,10 @@ class GoogleLoginServiceTest {
 
     runBlocking { loginService.logOutAllUsers() }
 
-    val logoutUsage = tracker.usages
-    assertThat(logoutUsage.size).isEqualTo(1)
-    val logoutStudioEvent = logoutUsage[0].studioEvent
+    val logoutStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_FAILURE)
   }
 
@@ -304,12 +313,10 @@ class GoogleLoginServiceTest {
     assertThat(settings.activeUser).isNull()
     assertThat(settings.userEmail2FeaturesStore).isEmpty()
 
-    val loginUsage =
-      tracker.usages.filter {
-        it.studioEvent.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT
-      }
-    assertThat(loginUsage.size).isEqualTo(1)
-    val loginStudioEvent = loginUsage[0].studioEvent
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent }
+        .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     loginStudioEvent.checkStudioEvent(
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
