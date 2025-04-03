@@ -20,6 +20,7 @@ import com.google.gct.login2.common.AuthorizationCodeHolder
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.login2.common.UiFacade
 import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.util.concurrency.ThreadingAssertions
 import java.io.IOException
 
 class FakeUiFacade : UiFacade {
@@ -38,7 +39,10 @@ class FakeUiFacade : UiFacade {
     return true
   }
 
-  override fun askYesOrNo(title: String, message: String) = true
+  override fun askYesOrNo(title: String, message: String): Boolean {
+    ThreadingAssertions.assertEventDispatchThread()
+    return true
+  }
 
   override fun stop() = Unit
 }

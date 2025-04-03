@@ -27,7 +27,6 @@ class RoundRectPanel : JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)) {
   }
 
   override fun paintComponent(g: Graphics) {
-    super.paintComponent(g)
     with(g as Graphics2D) {
       setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
       setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)

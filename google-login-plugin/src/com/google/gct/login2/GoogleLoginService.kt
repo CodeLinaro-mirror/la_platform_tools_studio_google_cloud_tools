@@ -29,6 +29,7 @@ import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.thisLogger
@@ -277,22 +278,39 @@ internal class GoogleLoginServiceImpl(
       "Are you sure you want to sign out? This will sign out all logged in users.",
     )
 
-  private fun askYesOrNoForSwitchAccountIntent(): Boolean {
-    return uiFacade.askYesOrNo(
-      "Confirm to use different Google account",
-      "You selected a different Google account to use in Android Studio, that hasn't been added before. \n\n" +
-        "Would you like to use this account and set it to be the currently active one?",
-    )
+  private suspend fun askYesOrNoForSwitchAccountIntent(fromUser: String, toUser: String): Boolean {
+    return withContext(Dispatchers.EDT) {
+      uiFacade.askYesOrNo(
+        "Confirm account switch",
+        "Your currently active account is $fromUser. Would you like to switch to $toUser?",
+      )
+    }
   }
 
-  private fun maybeSetActiveUser(preferredUser: PreferredUser, currentState: GoogleLoginState) {
+  private suspend fun maybeSetActiveUser(preferredUser: PreferredUser, newState: GoogleLoginState) {
+    // If no currently active user, just set active.
+    val currentlyActiveUserEmail =
+      PreferredUser.ActiveUser.email
+        ?: run {
+          setActiveUser(newState.email)
+          return
+        }
+
+    // Check it's actually "switch" instead of "add account".
     val userSwitchDuringTheFlow =
-      preferredUser.email != null && preferredUser.email != currentState.email
-    val shouldAsk = userSwitchDuringTheFlow && activeUserFlow.value?.email != currentState.email
+      preferredUser.email != null && preferredUser.email != newState.email
+    val shouldAsk = userSwitchDuringTheFlow && (currentlyActiveUserEmail != newState.email)
 
-    if (shouldAsk && !askYesOrNoForSwitchAccountIntent()) return
+    if (
+      shouldAsk &&
+        !askYesOrNoForSwitchAccountIntent(
+          fromUser = currentlyActiveUserEmail,
+          toUser = newState.email,
+        )
+    )
+      return
 
-    setActiveUser(currentState.email)
+    setActiveUser(newState.email)
   }
 
   private suspend fun CoroutineScope.performLogIn(
@@ -302,7 +320,7 @@ internal class GoogleLoginServiceImpl(
     switchActiveUserIfApplicable: Boolean,
     loginCompletedCallback: LoginLogoutCompletedCallback?,
   ): PreferredUser {
-    val currentState =
+    val newState =
       try {
         // loginAndCreate does not support cancellation or interruption, so launch it in the
         // background, and use await() to observe cancellation.
@@ -325,22 +343,22 @@ internal class GoogleLoginServiceImpl(
       }
 
     return withContext(Dispatchers.Default) {
-      if (currentState != null) {
+      if (newState != null) {
         trackEvent(
           GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
           loginType,
           buildLoginFeatures(features),
         )
-        userManager.addOrUpdateUser(currentState)
+        userManager.addOrUpdateUser(newState)
 
         if ((PreferredUser.ActiveUser.email == null) || switchActiveUserIfApplicable) {
-          maybeSetActiveUser(preferredUser, currentState)
+          maybeSetActiveUser(preferredUser, newState)
         }
 
         loginCompletedCallback?.onCompleted()
 
         thisLogger().info("Login succeeded.")
-        PreferredUser.User(currentState.email)
+        PreferredUser.User(newState.email)
       } else {
         trackEvent(
           GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
