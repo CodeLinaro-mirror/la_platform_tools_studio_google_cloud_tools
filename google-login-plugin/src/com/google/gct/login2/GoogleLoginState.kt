@@ -28,6 +28,7 @@ import com.google.api.client.json.webtoken.JsonWebSignature
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroup
 import com.intellij.notification.NotificationType
@@ -225,6 +226,7 @@ internal constructor(
             featureContext,
             preferredUser = PreferredUser.User(email),
             loginCompletedCallback = null,
+            loginType = GoogleLoginPluginEvent.LoginType.AUTH_ERROR_NOTIFICATION_LOGIN,
           )
         }
       )

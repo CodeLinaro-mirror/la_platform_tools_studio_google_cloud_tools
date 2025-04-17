@@ -28,9 +28,13 @@ import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import com.intellij.notification.Notification
+import com.intellij.notification.NotificationAction
+import com.intellij.notification.NotificationsManager
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ProjectRule
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.replaceService
 import com.intellij.util.application
 import java.io.IOException
@@ -223,6 +227,7 @@ class GoogleLoginServiceTest {
       loginService.logInBlocking(
         features = setOf(loginFeatureRule.FEATURE1),
         loginCompletedCallback = task,
+        loginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
       )
     }
 
@@ -857,7 +862,9 @@ class GoogleLoginServiceTest {
     assertThat(activeUserFlow.value).isNull()
     assertThat(allUsersFlow.value).isEmpty()
     lock.release()
-    invokeAndWaitIfNeeded { service.logInBlocking() }
+    invokeAndWaitIfNeeded {
+      service.logInBlocking(loginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE)
+    }
     waitForCondition(1.seconds) { activeUserFlow.value?.email == "test_user@gmail.com" }
     waitForCondition(1.seconds) { allUsersFlow.value.containsKey("test_user@gmail.com") }
   }
@@ -906,6 +913,43 @@ class GoogleLoginServiceTest {
         eq("Sign out?"),
         eq("Are you sure you want to sign out? This will sign out all logged in users."),
       )
+  }
+
+  @Test
+  fun `notification sign in tracks correct LoginType`() {
+    settings.saveIncrementalOAuthData(
+      OAuthDataStore(
+        userEmail = TEST_EMAIL,
+        refreshToken = "refresh_token1",
+        setOf(loginFeatureRule.ENFORCED),
+      )
+    )
+    settings.saveActiveUser(TEST_EMAIL)
+
+    val serverTransport = FakeTokenServerTransport()
+    val loginService = initGoogleLoginService(transport = serverTransport)
+    serverTransport.mode = FakeTokenServerTransport.Mode.ERROR
+
+    try {
+      loginService.fetchOAuth2Token(loginFeatureRule.ENFORCED)
+    } catch (ignored: Exception) {}
+
+    val notification =
+      NotificationsManager.getNotificationsManager()
+        .getNotificationsOfType(Notification::class.java, projectRule.project)
+        .first()
+    val signInAction = notification.actions[0] as NotificationAction
+    invokeAndWaitIfNeeded {
+      signInAction.actionPerformed(TestActionEvent.createTestEvent(), notification)
+    }
+
+    val loginStudioEvent =
+      tracker.usages
+        .map { it.studioEvent.googleLoginEvent }
+        .first { it.event == GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS }
+
+    assertThat(loginStudioEvent.loginType)
+      .isEqualTo(GoogleLoginPluginEvent.LoginType.AUTH_ERROR_NOTIFICATION_LOGIN)
   }
 
   private fun initGoogleLoginService(

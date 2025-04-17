@@ -92,7 +92,7 @@ interface GoogleLoginService {
   /** The non-coroutine version of [logIn]. */
   fun logInBlocking(
     features: Set<LoginFeature> = emptySet(),
-    loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+    loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchActiveUserIfApplicable: Boolean = true,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
