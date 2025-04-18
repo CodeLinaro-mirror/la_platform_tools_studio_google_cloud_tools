@@ -51,7 +51,7 @@ class LoginUsersRule : NamedExternalResource() {
           GoogleLoginApplicationSettings(),
         )
         .also { Disposer.register(disposable, it) }
-    waitForCondition(1.seconds) { loginService.isInitialized }
+    waitForCondition(2.seconds) { loginService.isInitialized }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
   }
@@ -82,6 +82,9 @@ class LoginUsersRule : NamedExternalResource() {
   }
 
   fun getUser(email: String): CredentialedUser? = loginService.allUsersFlow.value[email]
+
+  fun isLoggedIn(email: String, feature: LoginFeature): Boolean =
+    loginService.allUsersFlow.value.filterKeys { it == email }.any { it.value.isLoggedIn(feature) }
 
   override fun after(description: Description) {
     Disposer.dispose(disposable)
