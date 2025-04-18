@@ -351,7 +351,14 @@ internal class GoogleLoginServiceImpl(
         )
         userManager.addOrUpdateUser(newState)
 
-        if ((PreferredUser.ActiveUser.email == null) || switchActiveUserIfApplicable) {
+        if (
+          (PreferredUser.ActiveUser.email == null) ||
+            // Even if we don't want to switch the active user, we need to make sure the
+            // currently active user is updated in the case where the active user had a new
+            // feature authorized.
+            (newState.email == PreferredUser.ActiveUser.email) ||
+            switchActiveUserIfApplicable
+        ) {
           maybeSetActiveUser(preferredUser, newState)
         }
 

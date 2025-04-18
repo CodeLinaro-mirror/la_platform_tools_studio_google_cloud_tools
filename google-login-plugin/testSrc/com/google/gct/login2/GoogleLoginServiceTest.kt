@@ -845,6 +845,44 @@ class GoogleLoginServiceTest {
   }
 
   @Test
+  fun `update active user irrespective of active user switch intention`() {
+    val spyUiFacade: UiFacade = spy(FakeUiFacade())
+    val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
+
+    httpTransport.email = "user1@gmail.com"
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.ENFORCED),
+        preferredUser = PreferredUser.User("user1@gmail.com"),
+        switchActiveUserIfApplicable = false,
+      )
+    }
+    val (email1, user1) = loginService.allUsersFlow.value.entries.single()
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(email1).isEqualTo("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user1)
+    assertThat(user1.email).isEqualTo("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
+      .containsExactly(loginFeatureRule.ENFORCED)
+
+    // Has prompt as there's user switch during the authorization flow.
+    clearInvocations(spyUiFacade)
+
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.FEATURE1),
+        preferredUser = PreferredUser.User("user1@gmail.com"),
+        switchActiveUserIfApplicable = false,
+      )
+    }
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(loginService.allUsersFlow.value.keys).containsExactly("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value?.getAllowedFeatures())
+      .containsExactly(loginFeatureRule.ENFORCED, loginFeatureRule.FEATURE1)
+  }
+
+  @Test
   fun `flows work after initialize`() {
     val lock = Semaphore(0)
     settings = spy(GoogleLoginApplicationSettings())
