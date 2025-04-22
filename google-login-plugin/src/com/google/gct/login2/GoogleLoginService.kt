@@ -185,7 +185,7 @@ internal class GoogleLoginServiceImpl(
             trackEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
           }
         } catch (e: Exception) {
-          thisLogger().warn("Error when initializing users: $e")
+          logger.warn("Error when initializing users: $e")
         } finally {
           isInitialized = true
         }
@@ -336,7 +336,7 @@ internal class GoogleLoginServiceImpl(
           }
           .await()
       } catch (e: CancellationException) {
-        thisLogger().info("Login cancelled.")
+        logger.info("Login cancelled.")
         uiFacade.stop() // This causes loginAndCreate to terminate.
 
         throw e
@@ -364,7 +364,7 @@ internal class GoogleLoginServiceImpl(
 
         loginCompletedCallback?.onCompleted()
 
-        thisLogger().info("Login succeeded.")
+        logger.info("Login succeeded.")
         PreferredUser.User(newState.email)
       } else {
         trackEvent(
@@ -373,7 +373,7 @@ internal class GoogleLoginServiceImpl(
           buildLoginFeatures(features),
         )
 
-        thisLogger().info("Login failed.")
+        logger.info("Login failed.")
         PreferredUser.None
       }
     }
@@ -497,7 +497,7 @@ internal class GoogleLoginServiceImpl(
     } else if (allUsers.isNotEmpty()) {
       val user = allUsers.first().key
       setActiveUser(user)
-      thisLogger().warn("Can't restore to the last active user, so $user becomes active.")
+      logger.warn("Can't restore to the last active user, so $user becomes active.")
     }
   }
 
