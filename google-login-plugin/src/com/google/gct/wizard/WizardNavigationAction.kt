@@ -17,8 +17,11 @@ package com.google.gct.wizard
 
 import androidx.compose.runtime.Composable
 import com.android.tools.adtui.compose.catchAndShowErrors
+import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.OutlinedButton
 import org.jetbrains.jewel.ui.component.Text
+import org.jetbrains.jewel.ui.component.styling.ButtonStyle
+import org.jetbrains.jewel.ui.theme.outlinedButtonStyle
 
 /**
  * Represents a navigation action within a wizard dialog.
@@ -89,8 +92,13 @@ sealed class WizardNavigationAction(
 internal fun WizardActionButton(
   action: WizardNavigationAction,
   wizardContext: WizardDialogController,
+  style: ButtonStyle = JewelTheme.outlinedButtonStyle,
 ) {
-  OutlinedButton(onClick = { with(action) { wizardContext.invoke() } }, enabled = action.enabled) {
+  OutlinedButton(
+    onClick = { with(action) { wizardContext.invoke() } },
+    enabled = action.enabled,
+    style = style,
+  ) {
     Text(with(action) { wizardContext.displayText() })
   }
 }

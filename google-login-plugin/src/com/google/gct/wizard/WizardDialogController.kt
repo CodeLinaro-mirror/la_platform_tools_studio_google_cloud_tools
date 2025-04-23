@@ -29,8 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import javax.swing.JComponent
+import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
+import org.jetbrains.jewel.ui.theme.defaultButtonStyle
 
 /**
  * Base class for managing the flow and state of a wizard dialog.
@@ -208,7 +210,7 @@ abstract class WizardDialogController(
         Spacer(Modifier.weight(1f))
         WizardActionButton(onCancel, this@WizardDialogController)
         WizardActionButton(onBack, this@WizardDialogController)
-        WizardActionButton(onProceed, this@WizardDialogController)
+        WizardActionButton(onProceed, this@WizardDialogController, JewelTheme.defaultButtonStyle)
       }
     }
   }
