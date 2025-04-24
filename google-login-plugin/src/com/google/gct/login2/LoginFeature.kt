@@ -68,6 +68,9 @@ interface LoginFeature {
   val isInternal: Boolean
     get() = false
 
+  val showInIntegrations: Boolean
+    get() = isAvailable && !isInternal
+
   val handler: LoginCallbackHandler?
     get() = null
 
