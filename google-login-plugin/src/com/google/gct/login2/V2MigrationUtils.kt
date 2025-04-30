@@ -62,6 +62,6 @@ private fun OAuthData.toOAuthDataStore(): OAuthDataStore? {
 
 private fun extractFeatures(scopeSet: Set<String>): Set<LoginFeature> {
   return LoginFeature.EP_NAME.extensionList
-    .filter { loginFeature -> scopeSet.containsAll(loginFeature.oAuthScopes) }
+    .filter { loginFeature -> scopeSet.containsAll(loginFeature.oAuthScopes.map { it.scope }) }
     .toSet()
 }

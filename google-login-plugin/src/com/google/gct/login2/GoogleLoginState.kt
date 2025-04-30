@@ -258,7 +258,7 @@ internal constructor(
     ): GoogleLoginState? {
       val featuresRequired =
         features + setOfNotNull(LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY))
-      val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }
+      val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }.map { it.scope }
       var loginState: GoogleLoginState? = null
 
       val success =

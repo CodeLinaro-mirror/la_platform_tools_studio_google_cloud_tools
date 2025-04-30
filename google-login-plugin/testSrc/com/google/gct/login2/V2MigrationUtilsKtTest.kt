@@ -44,7 +44,7 @@ class V2MigrationUtilsKtTest {
           "test-access-token",
           "test-refresh-token",
           "foo@bar.com",
-          loginFeatureRule.FEATURE1.oAuthScopes.toSortedSet(),
+          loginFeatureRule.FEATURE1.oAuthScopes.map { it.scope }.toSortedSet(),
           100,
         )
       )
@@ -95,7 +95,7 @@ class V2MigrationUtilsKtTest {
           "test-access-token",
           "test-refresh-token",
           "foo@bar.com",
-          loginFeatureRule.FEATURE1.oAuthScopes.toSortedSet(),
+          loginFeatureRule.FEATURE1.oAuthScopes.map { it.scope }.toSortedSet(),
           100,
         )
       )
@@ -129,6 +129,7 @@ class V2MigrationUtilsKtTest {
           (loginFeatureRule.FEATURE1.oAuthScopes +
               loginFeatureRule.FEATURE2.oAuthScopes +
               loginFeatureRule.ENFORCED.oAuthScopes)
+            .map { it.scope }
             .toSortedSet(),
           100,
         )
@@ -178,6 +179,7 @@ class V2MigrationUtilsKtTest {
           "test-refresh-token",
           "foo@bar.com",
           (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes)
+            .map { it.scope }
             .toSortedSet(),
           100,
         )
@@ -214,7 +216,7 @@ class V2MigrationUtilsKtTest {
           "test-access-token1",
           "test-refresh-token1",
           "foo@bar.com",
-          loginFeatureRule.FEATURE1.oAuthScopes.toSortedSet(),
+          loginFeatureRule.FEATURE1.oAuthScopes.map { it.scope }.toSortedSet(),
           100,
         )
       )
@@ -223,7 +225,7 @@ class V2MigrationUtilsKtTest {
           "test-access-token2",
           "test-refresh-token2",
           TEST_EMAIL,
-          loginFeatureRule.FEATURE2.oAuthScopes.toSortedSet(),
+          loginFeatureRule.FEATURE2.oAuthScopes.map { it.scope }.toSortedSet(),
           100,
         )
       )

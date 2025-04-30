@@ -28,9 +28,9 @@ class LoginFeatureTest {
 
   @Test
   fun testExtensionFinder() {
-    val feature1 = FakeLoginFeature("test_feature_1", setOf("test.scope.1"))
-    class MyFakeFeature : FakeLoginFeature("test_feature_2", setOf("test.scope.2"))
-    class MyFakeFeature2 : FakeLoginFeature("test_feature_3", setOf("test.scope.3"))
+    val feature1 = FakeLoginFeature("test_feature_1", setOf(OAuthScope.Email))
+    class MyFakeFeature : FakeLoginFeature("test_feature_2", setOf(OAuthScope.Profile))
+    class MyFakeFeature2 : FakeLoginFeature("test_feature_3", setOf(OAuthScope.Aida))
 
     val mf1 = MyFakeFeature()
     val mf2 = MyFakeFeature2()
