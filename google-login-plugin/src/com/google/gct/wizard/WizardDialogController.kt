@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import javax.swing.JComponent
@@ -93,8 +94,15 @@ abstract class WizardDialogController(
         Box(Modifier.weight(1f)) { state.composableContent() }
         Divider(Orientation.Horizontal)
 
-        // Draw action buttons
-        navigationHandler.NavigationActions(Modifier.padding(vertical = 8.dp, horizontal = 12.dp))
+        Row(
+          Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          // Draw bottom left panel
+          state.navigationLeftPanel()
+          // Draw action buttons
+          navigationHandler.NavigationActions()
+        }
       }
     }
   }
@@ -205,8 +213,8 @@ abstract class WizardDialogController(
     }
 
     @Composable
-    fun NavigationActions(modifier: Modifier) {
-      Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    fun NavigationActions() {
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Spacer(Modifier.weight(1f))
         WizardActionButton(onCancel, this@WizardDialogController)
         WizardActionButton(onBack, this@WizardDialogController)

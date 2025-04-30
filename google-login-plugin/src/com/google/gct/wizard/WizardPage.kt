@@ -41,6 +41,15 @@ abstract class WizardPage {
   abstract val composableContent: @Composable WizardState.() -> Unit
 
   /**
+   * The composable content to be displayed in the bottom left for this page.
+   *
+   * This property provides a composable function that defines the UI for bottom left panel inline
+   * with the navigation buttons.
+   */
+  open val navigationLeftPanel: @Composable WizardState.() -> Unit
+    get() = {}
+
+  /**
    * The control logic associated with this wizard page.
    *
    * This property provides a function that creates a [WizardPageControl] instance. This control

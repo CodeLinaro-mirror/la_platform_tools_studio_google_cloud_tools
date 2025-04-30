@@ -51,3 +51,10 @@ enum class OAuthScope(val scope: String, val description: String) {
     "See your personal info, including any personal info you've made publicly available.",
   ),
 }
+
+fun Collection<OAuthScope>.toText() =
+  if (size == 1) {
+    "1 scope"
+  } else {
+    "$size scopes"
+  }

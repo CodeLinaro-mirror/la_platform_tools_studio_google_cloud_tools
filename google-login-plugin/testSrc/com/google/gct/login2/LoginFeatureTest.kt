@@ -19,6 +19,7 @@ import com.android.tools.idea.testing.disposable
 import com.google.common.truth.Truth.assertThat
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.ProjectRule
+import javax.swing.JLabel
 import org.junit.Rule
 import org.junit.Test
 
@@ -45,5 +46,40 @@ class LoginFeatureTest {
     assertThat(f1).isSameAs(mf1)
     val f2: MyFakeFeature2 = LoginFeature.feature()
     assertThat(f2).isSameAs(mf2)
+  }
+
+  @Test
+  fun testHelpTooltip() {
+    var isLoggedIn = false
+    val feature =
+      object : FakeLoginFeature("test_feature_1", setOf(OAuthScope.Email, OAuthScope.Profile)) {
+        override fun isLoggedIn() = isLoggedIn
+      }
+    val tipPanel = feature.createHelpTooltip().createTipPanel()
+
+    val (header, desc) = tipPanel.components.filterIsInstance<JLabel>()
+    assertThat(header.text).contains("<b>Requested scopes<b>")
+    assertThat(desc.text)
+      .contains(
+        "Title for test_feature_1 will request the provided authorization scopes from your Google Account.\n" +
+          "<ul>" +
+          "<li>${OAuthScope.Email.description}</li>" +
+          "<li>${OAuthScope.Profile.description}</li>" +
+          "</ul>"
+      )
+
+    isLoggedIn = true
+
+    val tipPanel2 = feature.createHelpTooltip().createTipPanel()
+    val (header2, desc2) = tipPanel2.components.filterIsInstance<JLabel>()
+    assertThat(header2.text).contains("<b>Requested scopes<b>")
+    assertThat(desc2.text)
+      .contains(
+        "Title for test_feature_1 has requested the provided authorization scopes from your Google Account.\n" +
+          "<ul>" +
+          "<li>${OAuthScope.Email.description}</li>" +
+          "<li>${OAuthScope.Profile.description}</li>" +
+          "</ul>"
+      )
   }
 }

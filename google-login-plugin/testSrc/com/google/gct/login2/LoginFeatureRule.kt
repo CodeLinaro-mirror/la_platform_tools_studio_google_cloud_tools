@@ -23,11 +23,20 @@ import com.intellij.testFramework.ExtensionTestUtil
 import org.junit.runner.Description
 
 class LoginFeatureRule : NamedExternalResource() {
-  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf(OAuthScope.Email), availability = true)
+  val FEATURE1 =
+    FakeLoginFeature(
+      "test_feature_1",
+      setOf(OAuthScope.CloudPlatform, OAuthScope.Firebase),
+      availability = true,
+    )
   val FEATURE2 =
-    FakeLoginFeature("test_feature_2", setOf(OAuthScope.CloudPlatform), availability = true)
+    FakeLoginFeature("test_feature_2", setOf(OAuthScope.DriveAppData), availability = true)
   val FEATURE3 =
-    FakeLoginFeature("test_feature_3", setOf(OAuthScope.Firebase), availability = false)
+    FakeLoginFeature(
+      "test_feature_3",
+      setOf(OAuthScope.PlayDeveloperReporting),
+      availability = false,
+    )
   val ENFORCED = UserInfoEnforcedFeature()
 
   private lateinit var disposable: Disposable
