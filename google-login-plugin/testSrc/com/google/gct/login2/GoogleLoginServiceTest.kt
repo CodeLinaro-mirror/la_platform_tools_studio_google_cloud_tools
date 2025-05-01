@@ -114,7 +114,10 @@ class GoogleLoginServiceTest {
       tracker.usages
         .map { it.studioEvent }
         .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
-    loginStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START)
+    loginStudioEvent.checkStudioEvent(
+      GoogleLoginPluginEvent.EventKind.LOGGED_IN_ON_STUDIO_START,
+      userCount = 1,
+    )
   }
 
   @Test
@@ -142,6 +145,7 @@ class GoogleLoginServiceTest {
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
       GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+      userCount = 0,
     )
 
     tracker.usages.clear()
@@ -183,6 +187,7 @@ class GoogleLoginServiceTest {
       GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
       buildLoginFeatures(loginFeatureRule.FEATURE1),
       GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+      userCount = 0,
     )
 
     tracker.usages.clear()
@@ -197,6 +202,33 @@ class GoogleLoginServiceTest {
         .map { it.studioEvent }
         .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
     logoutStudioEvent.checkStudioEvent(GoogleLoginPluginEvent.EventKind.LOGOUT_WITH_SUCCESS)
+  }
+
+  @Test
+  fun `track multi user login`() {
+    val loginService = initGoogleLoginService()
+    for (i in 0..3) {
+      httpTransport.email = "fake_user$i@gmail.com"
+      runBlocking {
+        loginService.logIn(
+          features = setOf(loginFeatureRule.FEATURE1),
+          loginType = GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+        )
+      }
+
+      val loginStudioEvent =
+        tracker.usages
+          .map { it.studioEvent }
+          .single { it.kind == AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT }
+      loginStudioEvent.checkStudioEvent(
+        GoogleLoginPluginEvent.EventKind.LOGIN_WITH_SUCCESS,
+        buildLoginFeatures(loginFeatureRule.FEATURE1),
+        GoogleLoginPluginEvent.LoginType.FEATURE_LOGIN,
+        // Ensure we're tracking the right number of previously-logged-in users
+        userCount = i,
+      )
+      tracker.usages.clear()
+    }
   }
 
   @Test

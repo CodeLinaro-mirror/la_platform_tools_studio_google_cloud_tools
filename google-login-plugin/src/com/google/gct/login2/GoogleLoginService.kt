@@ -523,6 +523,7 @@ internal class GoogleLoginServiceImpl(
               event = eventKind
               features = loginFeatures
               this.loginType = loginType
+              totalUserCount = userManager.getAllUsersFlow().value.size
             }
             .build()
         )

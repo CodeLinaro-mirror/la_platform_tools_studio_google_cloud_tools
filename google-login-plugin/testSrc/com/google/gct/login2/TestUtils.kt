@@ -29,11 +29,13 @@ internal fun AndroidStudioEvent.checkStudioEvent(
   features: GoogleLoginPluginEvent.LoginFeatures =
     GoogleLoginPluginEvent.LoginFeatures.getDefaultInstance(),
   type: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
+  userCount: Int? = null, // null -> don't check
 ) {
   assertThat(kind).isEqualTo(AndroidStudioEvent.EventKind.GOOGLE_LOGIN_EVENT)
   assertThat(googleLoginEvent.event).isEqualTo(event)
   assertThat(googleLoginEvent.features).isEqualTo(features)
   assertThat(googleLoginEvent.loginType).isEqualTo(type)
+  userCount?.let { assertThat(googleLoginEvent.totalUserCount).isEqualTo(it) }
 }
 
 internal fun buildLoginFeatures(
