@@ -39,10 +39,15 @@ import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import javax.swing.JComponent
 import org.jetbrains.jewel.ui.component.Text
 
-private val combinedSignedInPageTitle = buildAnnotatedString {
-  withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) { append("Sign in") }
-  append(" Choose cloud service")
-}
+@Composable
+internal fun CombinedSignedInPageTitle() =
+  PageHeaderText(
+    title =
+      buildAnnotatedString {
+        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) { append("Sign in ") }
+        append(" Choose cloud service")
+      }
+  )
 
 internal class SignInStepPage : WizardPage() {
   override val description: String = "Features/Services Sign in page"
@@ -85,7 +90,7 @@ internal class SignInStepPage : WizardPage() {
 internal fun WizardState.CloudServicesChooserStep() {
   val requiredIntegrations = getOrCreateState { SignInState() }.requiredIntegrations
 
-  InnerWizardContentPage(combinedSignedInPageTitle) {
+  InnerWizardContentPage(header = { CombinedSignedInPageTitle() }) {
     Column(Modifier.padding(vertical = 16.dp, horizontal = 32.dp)) {
       Text(
         "Please choose the services and features you'd like to enable when you sign into Android Studio with your Google account."
