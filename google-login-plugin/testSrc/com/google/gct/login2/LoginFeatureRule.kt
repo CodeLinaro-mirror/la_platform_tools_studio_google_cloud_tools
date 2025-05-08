@@ -23,9 +23,11 @@ import com.intellij.testFramework.ExtensionTestUtil
 import org.junit.runner.Description
 
 class LoginFeatureRule : NamedExternalResource() {
-  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf("test.scope.1"), availability = true)
-  val FEATURE2 = FakeLoginFeature("test_feature_2", setOf("test.scope.2"), availability = true)
-  val FEATURE3 = FakeLoginFeature("test_feature_3", setOf("test.scope.3"), availability = false)
+  val FEATURE1 = FakeLoginFeature("test_feature_1", setOf(OAuthScope.Email), availability = true)
+  val FEATURE2 =
+    FakeLoginFeature("test_feature_2", setOf(OAuthScope.CloudPlatform), availability = true)
+  val FEATURE3 =
+    FakeLoginFeature("test_feature_3", setOf(OAuthScope.Firebase), availability = false)
   val ENFORCED = UserInfoEnforcedFeature()
 
   private lateinit var disposable: Disposable
@@ -48,7 +50,7 @@ class LoginFeatureRule : NamedExternalResource() {
 
 open class FakeLoginFeature(
   featureName: String,
-  scopes: Set<String>,
+  scopes: Set<OAuthScope>,
   availability: Boolean = true,
 ) : LoginFeature {
   override val key: String = featureName
@@ -57,7 +59,7 @@ open class FakeLoginFeature(
   override var infoUrl: String? = null
   override var infoUrlDisplayText: String? = null
   override var settingsAction: AnAction? = null
-  override var oAuthScopes: Collection<String> = scopes
+  override var oAuthScopes: Collection<OAuthScope> = scopes
   override var onboardingWizardEntry: LoginFeature.OnboardingWizardEntry? = null
   override var isAvailable: Boolean = availability
 }

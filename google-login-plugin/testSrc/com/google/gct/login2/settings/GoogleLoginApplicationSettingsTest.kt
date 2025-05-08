@@ -18,6 +18,7 @@ package com.google.gct.login2.settings
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.FakeLoginFeature
 import com.google.gct.login2.LoginFeatureRule
+import com.google.gct.login2.OAuthScope
 import com.google.gct.login2.common.OAuthDataStore
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.testFramework.ApplicationRule
@@ -293,7 +294,8 @@ class GoogleLoginApplicationSettingsTest {
   fun `test no oAuth data restored for no longer available feature`() {
     ensureInitialEmptyState()
 
-    val noLongerAvailableFeature = FakeLoginFeature("no_longer_available_feature", setOf("scope"))
+    val noLongerAvailableFeature =
+      FakeLoginFeature("no_longer_available_feature", setOf(OAuthScope.Email))
     settings.saveIncrementalOAuthData(
       OAuthDataStore(
         userEmail = USER1,

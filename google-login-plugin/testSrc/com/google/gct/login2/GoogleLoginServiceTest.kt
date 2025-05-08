@@ -749,7 +749,11 @@ class GoogleLoginServiceTest {
 
     verify(spyUiFacade)
       .interactWithBrowser(
-        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(
+          (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes).map {
+            it.scope
+          }
+        ),
         eq(null),
         eq(listOf()),
         any(),
@@ -768,7 +772,11 @@ class GoogleLoginServiceTest {
 
     verify(spyUiFacade)
       .interactWithBrowser(
-        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(
+          (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes).map {
+            it.scope
+          }
+        ),
         eq(TEST_EMAIL),
         eq(listOf()),
         any(),
@@ -786,7 +794,11 @@ class GoogleLoginServiceTest {
 
     verify(spyUiFacade)
       .interactWithBrowser(
-        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(
+          (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes).map {
+            it.scope
+          }
+        ),
         eq(null),
         eq(listOf()),
         any(),
@@ -803,7 +815,11 @@ class GoogleLoginServiceTest {
     }
     verify(spyUiFacade)
       .interactWithBrowser(
-        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(
+          (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes).map {
+            it.scope
+          }
+        ),
         eq(TEST_EMAIL),
         eq(listOf()),
         any(),
@@ -821,7 +837,11 @@ class GoogleLoginServiceTest {
 
     verify(spyUiFacade)
       .interactWithBrowser(
-        eq(loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes),
+        eq(
+          (loginFeatureRule.FEATURE1.oAuthScopes + loginFeatureRule.ENFORCED.oAuthScopes).map {
+            it.scope
+          }
+        ),
         eq("user2@gmail.com"),
         eq(listOf()),
         any(),
