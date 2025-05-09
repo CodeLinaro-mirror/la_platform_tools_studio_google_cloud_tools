@@ -51,7 +51,7 @@ class LoginUsersRule : NamedExternalResource() {
           GoogleLoginApplicationSettings(),
         )
         .also { Disposer.register(disposable, it) }
-    waitForCondition(2.seconds) { loginService.isInitialized }
+    waitForCondition(1.seconds) { loginService.isInitialized }
     ApplicationManager.getApplication()
       .replaceService(GoogleLoginService::class.java, loginService, disposable)
   }
