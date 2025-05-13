@@ -16,6 +16,7 @@
 package com.google.gct.login2
 
 import androidx.compose.ui.text.AnnotatedString
+import com.android.tools.idea.flags.StudioFlags
 import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.wizard.WizardPage
@@ -147,7 +148,12 @@ class UserInfoEnforcedFeature : LoginFeature {
     get() = null
 
   override val oAuthScopes: Collection<OAuthScope>
-    get() = setOf(OAuthScope.Email, OAuthScope.Profile)
+    get() =
+      mutableSetOf(OAuthScope.Email, OAuthScope.Profile).apply {
+        if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+          add(OAuthScope.Notifications)
+        }
+      }
 
   override val onboardingWizardEntry: LoginFeature.OnboardingWizardEntry
     get() = throw IllegalStateException("Shouldn't reach this since it's an internal feature.")
