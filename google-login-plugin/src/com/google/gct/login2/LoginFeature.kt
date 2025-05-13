@@ -66,6 +66,9 @@ interface LoginFeature {
   val isAvailable: Boolean
     get() = true
 
+  val activeUserSwitchRequired: Boolean
+    get() = true
+
   val isInternal: Boolean
     get() = false
 
@@ -86,7 +89,7 @@ interface LoginFeature {
 
   fun logInBlocking(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchUserIfApplicable: Boolean = true,
+    switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -101,7 +104,7 @@ interface LoginFeature {
 
   suspend fun logIn(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchUserIfApplicable: Boolean = true,
+    switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
