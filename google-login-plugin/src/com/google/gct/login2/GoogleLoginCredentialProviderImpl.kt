@@ -37,7 +37,21 @@ class GoogleLoginCredentialProviderImpl : GoogleLoginCredentialProvider {
     }
   }
 
+  override fun isUserLoggedIntoGemini(): Boolean {
+    val feature = getLoginFeature() ?: return false
+    return feature.isLoggedIn()
+  }
+
   private fun getCredential(): Credential? {
+    val feature = getLoginFeature() ?: return null
+    if (!feature.isLoggedIn()) {
+      return null
+    }
+
+    return feature.credential()?.also { it.refreshToken() }
+  }
+
+  private fun getLoginFeature(): LoginFeature? {
     val loginFeatureId =
       if (StudioFlags.STUDIOBOT_SUPPORT_GIAS_ENTERPRISE.get()) {
         // Note: this is from com.android.studio.ml.GiasLoginFeature.
@@ -46,11 +60,6 @@ class GoogleLoginCredentialProviderImpl : GoogleLoginCredentialProvider {
         // Note: this is from com.android.studio.ml.StudioBotLoginFeature.
         "Gemini"
       }
-    val feature = LoginFeature.getExtensionByKey(loginFeatureId) ?: return null
-    if (!feature.isLoggedIn()) {
-      return null
-    }
-
-    return feature.credential()?.also { it.refreshToken() }
+    return LoginFeature.getExtensionByKey(loginFeatureId)
   }
 }
