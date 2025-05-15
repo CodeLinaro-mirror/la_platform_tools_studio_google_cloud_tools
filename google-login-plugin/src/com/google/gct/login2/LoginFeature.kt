@@ -166,7 +166,7 @@ fun LoginFeature.createHelpTooltip(): HelpTooltip =
     .setDescription(
       """
       $title ${if (isLoggedIn()) { "has requested" } else { "will request" }} the provided authorization scopes from your Google Account.
-      ${oAuthScopes.joinToString("</li><li>", "<ul><li>", "</li></ul>") { it.description }}
+      ${oAuthScopes.filter { !it.is1P }.joinToString("</li><li>", "<ul><li>", "</li></ul>") { it.description }}
     """
         .trimIndent()
     )

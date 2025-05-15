@@ -82,4 +82,24 @@ class LoginFeatureTest {
           "</ul>"
       )
   }
+
+  @Test
+  fun test1pScopeNotShownToUser() {
+    val feature =
+      object :
+        FakeLoginFeature("test_feature_1", setOf(OAuthScope.Email, OAuthScope.Notifications)) {
+        override fun isLoggedIn() = false
+      }
+    val tipPanel = feature.createHelpTooltip().createTipPanel()
+
+    val (header, desc) = tipPanel.components.filterIsInstance<JLabel>()
+    assertThat(header.text).contains("<b>Requested scopes<b>")
+    assertThat(desc.text)
+      .contains(
+        "Title for test_feature_1 will request the provided authorization scopes from your Google Account.\n" +
+          "<ul>" +
+          "<li>${OAuthScope.Email.description}</li>" +
+          "</ul>"
+      )
+  }
 }
