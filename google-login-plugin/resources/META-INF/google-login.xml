@@ -15,26 +15,16 @@
   -->
 <idea-plugin>
   <actions>
-    <action id="GoogleLogin.LoginService"
-            class="com.google.gct.login.ui.GoogleLoginAction"
-            text="Google Login">
+    <action id="GoogleLoginV2.LoginService"
+            class="com.google.gct.login2.ui.GoogleLoginAction"
+            text="Google Login V2">
       <add-to-group group-id="MainToolBar" anchor="last" />
       <add-to-group group-id="MainToolbarRight" anchor="last" />
       <add-to-group group-id="NavBarToolBar" anchor="last" />
     </action>
-    <action id="GoogleLoginV2.LoginService"
-            class="com.google.gct.login2.ui.GoogleLoginAction"
-            text="Google Login V2">
-      <add-to-group group-id="MainToolBar" anchor="before" relative-to-action="GoogleLogin.LoginService" />
-      <add-to-group group-id="MainToolbarRight" anchor="before" relative-to-action="GoogleLogin.LoginService" />
-      <add-to-group group-id="NavBarToolBar" anchor="before" relative-to-action="GoogleLogin.LoginService" />
-    </action>
   </actions>
 
   <extensions defaultExtensionNs="com.intellij">
-    <applicationService
-      serviceInterface="com.google.gct.login.GoogleLogin"
-      serviceImplementation="com.google.gct.login.GoogleLoginImpl" />
     <applicationService
       serviceInterface="com.google.gct.login2.GoogleLoginService"
       serviceImplementation="com.google.gct.login2.GoogleLoginServiceImpl" />
