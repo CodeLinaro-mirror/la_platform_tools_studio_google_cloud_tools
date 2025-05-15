@@ -16,6 +16,7 @@
 package com.google.gct.login2.ui.onboarding.compose
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.AnnotatedString
@@ -25,6 +26,7 @@ import com.android.tools.adtui.compose.utils.StudioComposeTestRule.Companion.cre
 import com.android.tools.adtui.swing.HeadlessDialogRule
 import com.android.tools.analytics.TestUsageTracker
 import com.android.tools.analytics.UsageTracker
+import com.android.tools.idea.flags.StudioFlags
 import com.google.common.truth.Truth.assertThat
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.LoginFeatureRule
@@ -112,17 +114,29 @@ class GoogleSignInWizardTest {
 
     composeTestRule.setContent { controller.CurrentComposablePage() }
 
+    if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+      check1pLabel(5)
+    }
+
     // uncheck feature 1 by clicking on the name
     composeTestRule
       .onNodeWithText(loginFeatureRule.FEATURE1.title)
       .assertIsDisplayed()
       .performClick()
 
+    if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+      check1pLabel(3)
+    }
+
     // uncheck feature 2 by clicking on the name
     composeTestRule
       .onNodeWithText(loginFeatureRule.FEATURE2.title)
       .assertIsDisplayed()
       .performClick()
+
+    if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+      check1pLabel(2)
+    }
 
     // verify that none features are checked
     assertThat(state.getOrCreateState { GoogleSignInWizard.SignInState() }.requiredIntegrations)
@@ -134,11 +148,19 @@ class GoogleSignInWizardTest {
       .assertIsDisplayed()
       .performClick()
 
+    if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+      check1pLabel(4)
+    }
+
     // check feature 2 by clicking on the description section
     composeTestRule
       .onNodeWithText(loginFeatureRule.FEATURE2.onboardingWizardEntry!!.description)
       .assertIsDisplayed()
       .performClick()
+
+    if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+      check1pLabel(5)
+    }
 
     // verify that all features are checked
     assertThat(state.getOrCreateState { GoogleSignInWizard.SignInState() }.requiredIntegrations)
@@ -165,6 +187,12 @@ class GoogleSignInWizardTest {
 
     tracker.checkTrackedContents(listOf(loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE2))
   }
+
+  private fun check1pLabel(numScopes: Int) =
+    composeTestRule
+      .onNodeWithText("will be requested", substring = true)
+      .assertIsDisplayed()
+      .assertTextEquals("$numScopes scopes will be requested.")
 }
 
 private fun LoginFeatureRule.prepareFeatures() {

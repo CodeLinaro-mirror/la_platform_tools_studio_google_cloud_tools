@@ -35,6 +35,7 @@ object LoginE2EUtil {
       "-Dgoogle.login.combined.login.use.compose.flow=false"
     ) // TODO (b/402223412)
     installation.addVmOption("-Dfirebasetestlab.direct.access.create.project=false")
+    installation.addVmOption("-Dsettingssync.enable=true")
   }
 
   @JvmStatic
@@ -72,6 +73,7 @@ object LoginE2EUtil {
         "https://www.googleapis.com/auth/aida",
         "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/userinfo.profile",
+        "https://www.googleapis.com/auth/drive.appdata",
       )
 
     val port = waitForPortInfo(installation.ideaLog)

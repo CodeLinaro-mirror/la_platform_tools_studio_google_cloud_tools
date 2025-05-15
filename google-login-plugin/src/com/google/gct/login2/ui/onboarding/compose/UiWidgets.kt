@@ -25,14 +25,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.foundation.theme.LocalTextStyle
 import org.jetbrains.jewel.ui.Orientation
@@ -42,22 +46,46 @@ import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.icon.IconKey
 
+const val HEADER_INLINE_ICON_KEY = "header_inline_icon"
+
+/**
+ * A composable function that displays a header text for a wizard page, optionally including an
+ * inline icon.
+ */
+@Composable
+fun PageHeaderText(title: AnnotatedString, iconKey: IconKey? = null) {
+  Text(
+    text = title,
+    inlineContent =
+      mapOf(
+        HEADER_INLINE_ICON_KEY to
+          InlineTextContent(
+            placeholder =
+              Placeholder(
+                width = 16.sp,
+                height = 16.sp,
+                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+              )
+          ) {
+            iconKey?.let { Icon(iconKey, contentDescription = null) }
+          }
+      ),
+    fontSize = LocalTextStyle.current.fontSize * 1.2,
+    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 32.dp),
+  )
+}
+
 /**
  * A composable template representing an inner page within a wizard flow.
  *
  * This function is intended for creating consistent step displays within a multi-step wizard,
- * providing a standardized visual structure with a title (with optional icon), separator, and
- * content area.
+ * providing a standardized visual structure with a title (with optional icon, see
+ * [PageHeaderText]), separator, and content area.
  */
 @Composable
-fun InnerWizardContentPage(annotatedTitleString: AnnotatedString, content: @Composable () -> Unit) {
+fun InnerWizardContentPage(header: @Composable () -> Unit, content: @Composable () -> Unit) {
   Column {
-    Text(
-      text = annotatedTitleString,
-      fontSize = LocalTextStyle.current.fontSize * 1.2,
-      modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 32.dp),
-    )
-
+    header()
     Divider(orientation = Orientation.Horizontal, Modifier.fillMaxWidth())
     Box(Modifier.weight(1f)) { content() }
   }

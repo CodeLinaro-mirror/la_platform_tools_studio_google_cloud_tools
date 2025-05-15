@@ -22,15 +22,19 @@ import com.android.tools.adtui.stdui.NewLineChunk
 import com.android.tools.adtui.stdui.TextChunk
 import com.android.tools.adtui.ui.DynamicRendererList
 import com.android.tools.idea.concurrency.AndroidCoroutineScope
+import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.CredentialedUser
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
 import com.google.gct.login2.PreferredUser
+import com.google.gct.login2.createHelpTooltip
+import com.google.gct.login2.toText
 import com.google.gct.login2.ui.GoogleLoginUI
 import com.google.gct.login2.ui.UsersListCellRenderer
 import com.google.gct.login2.ui.onboarding.compose.showGoogleSignInWizard
 import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
+import com.intellij.ide.HelpTooltip
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ActionUpdateThread
@@ -53,7 +57,9 @@ import com.intellij.ui.components.AnActionLink
 import com.intellij.ui.components.BrowserLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
+import com.intellij.ui.components.panels.HorizontalLayout
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.NamedColorUtil
 import icons.StudioIcons
 import java.awt.BorderLayout
 import java.awt.CardLayout
@@ -61,7 +67,6 @@ import java.awt.Dimension
 import java.awt.Font
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
-import javax.swing.Box
 import javax.swing.DefaultListModel
 import javax.swing.JButton
 import javax.swing.JComponent
@@ -244,6 +249,36 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           )
         }
       }
+    val scopePanel =
+      JPanel(HorizontalLayout(gap = 5)).apply {
+        add(
+          JBLabel().apply {
+            text = feature.oAuthScopes.toText()
+            foreground = NamedColorUtil.getInactiveTextColor()
+            // Add a border to compensate for "s" in more than 1 scope scenario
+            border =
+              JBUI.Borders.emptyLeft(
+                if (feature.oAuthScopes.size == 1) {
+                  JBUI.scale(getFontMetrics(font).charWidth('s') + 2)
+                } else {
+                  0
+                }
+              )
+          }
+        )
+        add(
+          JBLabel(AllIcons.General.ContextHelp).apply {
+            scope.launch {
+              selectedUserFlow.collect {
+                HelpTooltip.dispose(this@apply)
+                feature.createHelpTooltip().installOn(this@apply)
+              }
+            }
+          }
+        )
+        border = JBUI.Borders.empty(2, 4)
+      }
+
     updateAllowButton(feature, allowButton)
     scope.launch { selectedUserFlow.collect { updateAllowButton(feature, allowButton) } }
     val renderer =
@@ -253,13 +288,17 @@ internal class GoogleLoginApplicationSettingsConfigurableUi : ConfigurableUi<Uni
           JPanel(BorderLayout()).apply {
             add(title, BorderLayout.NORTH)
             add(description, BorderLayout.CENTER)
+            border = JBUI.Borders.emptyRight(4)
           },
           BorderLayout.CENTER,
         )
         add(
-          JPanel(BorderLayout()).apply {
-            add(allowButton, BorderLayout.NORTH)
-            add(Box.createVerticalGlue(), BorderLayout.CENTER)
+          JPanel(VerticalFlowLayout(true, false)).apply {
+            border = JBUI.Borders.empty()
+            add(allowButton)
+            if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+              add(scopePanel)
+            }
           },
           BorderLayout.EAST,
         )

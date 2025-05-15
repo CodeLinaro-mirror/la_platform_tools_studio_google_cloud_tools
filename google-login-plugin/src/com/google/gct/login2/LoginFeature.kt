@@ -20,6 +20,7 @@ import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.wizard.WizardPage
 import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+import com.intellij.ide.HelpTooltip
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.extensions.ExtensionPointName
 import javax.swing.Icon
@@ -154,3 +155,15 @@ class UserInfoEnforcedFeature : LoginFeature {
     internal const val KEY = "User Info"
   }
 }
+
+// TODO(b/414421374): Add URL for helptooltip when available.
+fun LoginFeature.createHelpTooltip(): HelpTooltip =
+  HelpTooltip()
+    .setTitle("<b>Requested scopes<b>")
+    .setDescription(
+      """
+      $title ${if (isLoggedIn()) { "has requested" } else { "will request" }} the provided authorization scopes from your Google Account.
+      ${oAuthScopes.joinToString("</li><li>", "<ul><li>", "</li></ul>") { it.description }}
+    """
+        .trimIndent()
+    )
