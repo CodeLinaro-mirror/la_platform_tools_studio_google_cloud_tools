@@ -19,9 +19,9 @@ package com.google.gct.login2
  * OAuth scopes request by various features of Android Studio.
  *
  * @param scope - OAuth scope as found in apiscopes/
- * @param description - Description for [scope] as found in messages.xmb
+ * @param info - Description for [scope] as found in messages.xmb
  */
-enum class OAuthScope(val scope: String, val description: String) {
+enum class OAuthScope(val scope: String, private val info: String, val is1P: Boolean = false) {
   Aida(
     "https://www.googleapis.com/auth/aida",
     "Submit data to Google for AI-based developer assistance.",
@@ -42,6 +42,7 @@ enum class OAuthScope(val scope: String, val description: String) {
     "https://www.googleapis.com/auth/firebase",
     "View and administer all your Firebase data and settings.",
   ),
+  Notifications("https://www.googleapis.com/auth/notifications", "", true),
   PlayDeveloperReporting(
     "https://www.googleapis.com/auth/playdeveloperreporting",
     "See metrics and data about the apps in your Google Play Developer account.",
@@ -49,12 +50,20 @@ enum class OAuthScope(val scope: String, val description: String) {
   Profile(
     "https://www.googleapis.com/auth/userinfo.profile",
     "See your personal info, including any personal info you've made publicly available.",
-  ),
+  );
+
+  val description: String
+    get() {
+      if (is1P) throw IllegalStateException("Cannot request description for 1P scope")
+      return info
+    }
 }
 
-fun Collection<OAuthScope>.toText() =
-  if (size == 1) {
+fun Collection<OAuthScope>.toText(): String {
+  val filteredSize = filter { !it.is1P }.size
+  return if (filteredSize == 1) {
     "1 scope"
   } else {
-    "$size scopes"
+    "$filteredSize scopes"
   }
+}

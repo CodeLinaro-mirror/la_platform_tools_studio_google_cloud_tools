@@ -84,7 +84,7 @@ interface GoogleLoginService {
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchActiveUserIfApplicable: Boolean = true,
+    switchActiveUserIfApplicable: Boolean = features.any { it.activeUserSwitchRequired },
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
   ): PreferredUser
@@ -94,7 +94,7 @@ interface GoogleLoginService {
     features: Set<LoginFeature> = emptySet(),
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchActiveUserIfApplicable: Boolean = true,
+    switchActiveUserIfApplicable: Boolean = features.any { it.activeUserSwitchRequired },
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
     parentComponent: JComponent? = null,
   ): PreferredUser

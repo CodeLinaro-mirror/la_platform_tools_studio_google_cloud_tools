@@ -16,6 +16,7 @@
 package com.google.gct.login2
 
 import androidx.compose.ui.text.AnnotatedString
+import com.android.tools.idea.flags.StudioFlags
 import com.google.api.client.auth.oauth2.Credential
 import com.google.gct.login2.common.LoginCallbackHandler
 import com.google.gct.wizard.WizardPage
@@ -66,6 +67,9 @@ interface LoginFeature {
   val isAvailable: Boolean
     get() = true
 
+  val activeUserSwitchRequired: Boolean
+    get() = true
+
   val isInternal: Boolean
     get() = false
 
@@ -86,7 +90,7 @@ interface LoginFeature {
 
   fun logInBlocking(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchUserIfApplicable: Boolean = true,
+    switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -101,7 +105,7 @@ interface LoginFeature {
 
   suspend fun logIn(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
-    switchUserIfApplicable: Boolean = true,
+    switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
     loginCompletedCallback: LoginLogoutCompletedCallback? = null,
   ) =
@@ -144,7 +148,12 @@ class UserInfoEnforcedFeature : LoginFeature {
     get() = null
 
   override val oAuthScopes: Collection<OAuthScope>
-    get() = setOf(OAuthScope.Email, OAuthScope.Profile)
+    get() =
+      mutableSetOf(OAuthScope.Email, OAuthScope.Profile).apply {
+        if (StudioFlags.USE_1P_LOGIN_UI.get()) {
+          add(OAuthScope.Notifications)
+        }
+      }
 
   override val onboardingWizardEntry: LoginFeature.OnboardingWizardEntry
     get() = throw IllegalStateException("Shouldn't reach this since it's an internal feature.")
@@ -163,7 +172,7 @@ fun LoginFeature.createHelpTooltip(): HelpTooltip =
     .setDescription(
       """
       $title ${if (isLoggedIn()) { "has requested" } else { "will request" }} the provided authorization scopes from your Google Account.
-      ${oAuthScopes.joinToString("</li><li>", "<ul><li>", "</li></ul>") { it.description }}
+      ${oAuthScopes.filter { !it.is1P }.joinToString("</li><li>", "<ul><li>", "</li></ul>") { it.description }}
     """
         .trimIndent()
     )

@@ -37,6 +37,13 @@ class LoginFeatureRule : NamedExternalResource() {
       setOf(OAuthScope.PlayDeveloperReporting),
       availability = false,
     )
+  val FEATURE4 =
+    FakeLoginFeature(
+      "test_feature_4",
+      setOf(OAuthScope.Firebase),
+      availability = true,
+      activeUserSwitchRequired = false,
+    )
   val ENFORCED = UserInfoEnforcedFeature()
 
   private lateinit var disposable: Disposable
@@ -61,6 +68,7 @@ open class FakeLoginFeature(
   featureName: String,
   scopes: Set<OAuthScope>,
   availability: Boolean = true,
+  activeUserSwitchRequired: Boolean = true,
 ) : LoginFeature {
   override val key: String = featureName
   override var title: String = "Title for $featureName"
@@ -71,4 +79,5 @@ open class FakeLoginFeature(
   override var oAuthScopes: Collection<OAuthScope> = scopes
   override var onboardingWizardEntry: LoginFeature.OnboardingWizardEntry? = null
   override var isAvailable: Boolean = availability
+  override var activeUserSwitchRequired = activeUserSwitchRequired
 }

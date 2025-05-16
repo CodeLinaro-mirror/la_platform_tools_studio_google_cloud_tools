@@ -55,6 +55,7 @@
 
   <extensions defaultExtensionNs="com.google.gct.login">
     <googleLoginFeature implementation="com.google.gct.login2.UserInfoEnforcedFeature"/>
+    <googleLoginFeature implementation="com.google.gct.login2.NotificationsEnforcedFeature"/>
   </extensions>
 
   <extensions defaultExtensionNs="com.android.tools.idea.login">

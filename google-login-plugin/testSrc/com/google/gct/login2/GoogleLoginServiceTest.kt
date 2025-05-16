@@ -935,6 +935,70 @@ class GoogleLoginServiceTest {
   }
 
   @Test
+  fun `no active user switch if it's not required`() {
+    val spyUiFacade: UiFacade = spy(FakeUiFacade())
+    val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
+
+    httpTransport.email = "user1@gmail.com"
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.ENFORCED),
+        preferredUser = PreferredUser.User("user1@gmail.com"),
+      )
+    }
+    val (email1, user1) = loginService.allUsersFlow.value.entries.single()
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(email1).isEqualTo("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user1)
+
+    clearInvocations(spyUiFacade)
+
+    httpTransport.email = "user2@gmail.com"
+    runBlocking {
+      loginFeatureRule.FEATURE4.logIn(preferredUser = PreferredUser.User("user2@gmail.com"))
+    }
+
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(loginService.allUsersFlow.value.keys)
+      .containsExactly("user1@gmail.com", "user2@gmail.com")
+    assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user1@gmail.com")
+  }
+
+  @Test
+  fun `has active user switch if one of the feature requires active user switch`() {
+    val spyUiFacade: UiFacade = spy(FakeUiFacade())
+    val loginService = initGoogleLoginService(uiFacade = spyUiFacade)
+
+    httpTransport.email = "user1@gmail.com"
+    runBlocking {
+      loginService.logIn(
+        features = setOf(loginFeatureRule.ENFORCED),
+        preferredUser = PreferredUser.User("user1@gmail.com"),
+      )
+    }
+    val (email1, user1) = loginService.allUsersFlow.value.entries.single()
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(email1).isEqualTo("user1@gmail.com")
+    assertThat(loginService.activeUserFlow.value).isEqualTo(user1)
+
+    clearInvocations(spyUiFacade)
+
+    httpTransport.email = "user2@gmail.com"
+    runBlocking {
+      loginService.logIn(
+        features =
+          setOf(loginFeatureRule.ENFORCED, loginFeatureRule.FEATURE1, loginFeatureRule.FEATURE4),
+        preferredUser = PreferredUser.User("user2@gmail.com"),
+      )
+    }
+
+    verify(spyUiFacade, never()).askYesOrNo(any(), any())
+    assertThat(loginService.allUsersFlow.value.keys)
+      .containsExactly("user1@gmail.com", "user2@gmail.com")
+    assertThat(loginService.activeUserFlow.value?.email).isEqualTo("user2@gmail.com")
+  }
+
+  @Test
   fun `flows work after initialize`() {
     val lock = Semaphore(0)
     settings = spy(GoogleLoginApplicationSettings())

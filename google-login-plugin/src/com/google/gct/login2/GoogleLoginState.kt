@@ -256,8 +256,13 @@ internal constructor(
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
     ): GoogleLoginState? {
-      val featuresRequired =
-        features + setOfNotNull(LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY))
+      val enforcedFeatures =
+        setOfNotNull(
+          LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY),
+          LoginFeature.getExtensionByKey(NotificationsEnforcedFeature.KEY),
+        )
+      val featuresRequired = features + enforcedFeatures
+
       val scopesRequired = featuresRequired.flatMap { it.oAuthScopes }.map { it.scope }
       var loginState: GoogleLoginState? = null
 
@@ -280,7 +285,12 @@ internal constructor(
             .also { loginState = it }
             .getCredential()
         }
-      return if (success) loginState else null
+      return if (success) {
+        enforcedFeatures.forEach { it.onLoginCompleted?.onCompleted() }
+        loginState
+      } else {
+        null
+      }
     }
 
     fun createFromPersistence(
