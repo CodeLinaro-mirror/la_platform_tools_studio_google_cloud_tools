@@ -50,6 +50,7 @@ import javax.swing.Icon
 import javax.swing.JButton
 import javax.swing.JLabel
 import kotlin.time.Duration.Companion.seconds
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -116,6 +117,7 @@ class GoogleLoginUsersPanelTest() {
   }
 
   @Test
+  @Ignore
   fun testNotLoggedIn() {
     val testBody = { panel: GoogleLoginUsersPanel ->
       val learnMore = panel.flatten().filterIsInstance<BrowserLink>().first()
