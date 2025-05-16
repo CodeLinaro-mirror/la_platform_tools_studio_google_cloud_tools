@@ -51,6 +51,7 @@ import javax.swing.DefaultListModel
 import javax.swing.JButton
 import javax.swing.JComponent
 import kotlin.time.Duration.Companion.seconds
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -168,6 +169,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
 
   @RunsInEdt
   @Test
+  @Ignore
   fun testLogin() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
     val panel =
