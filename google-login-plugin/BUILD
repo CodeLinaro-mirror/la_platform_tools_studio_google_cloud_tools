@@ -32,6 +32,7 @@ iml_module(
     exports = [
         "//prebuilts/tools/common/m2:javax-servlet",
         "//prebuilts/tools/common/m2:oauth2",
+        "//tools/adt/idea/.idea/libraries:google-api-client",
     ],
     # do not sort: must match IML order
     deps = [
