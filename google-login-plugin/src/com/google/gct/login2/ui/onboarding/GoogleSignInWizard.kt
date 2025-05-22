@@ -15,7 +15,6 @@
  */
 package com.google.gct.login2.ui.onboarding
 
-import com.android.annotations.TestOnly
 import com.android.tools.idea.observable.BindingsManager
 import com.android.tools.idea.observable.ui.IconProperty
 import com.android.tools.idea.observable.ui.TextProperty
@@ -40,6 +39,7 @@ import javax.swing.JPanel
 import javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
 import javax.swing.UIManager
 import javax.swing.border.CompoundBorder
+import org.jetbrains.annotations.TestOnly
 
 /**
  * Prioritized allowed features
@@ -138,12 +138,12 @@ class GoogleSignInWizard {
   }
 
   private fun String.splitByKey(): Pair<String, String> {
-    for (key in Key.values()) {
+    for (key in Key.entries) {
       if (startsWith(key.string)) {
         return key.string to removePrefix(key.string).trim()
       }
     }
 
-    error("$this doesn't start with a valid key defined in ${Key.values()}")
+    error("$this doesn't start with a valid key defined in ${Key.entries.toTypedArray()}")
   }
 }

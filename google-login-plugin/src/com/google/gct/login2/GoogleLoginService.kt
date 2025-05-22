@@ -17,12 +17,10 @@ package com.google.gct.login2
 
 import com.android.annotations.concurrency.Slow
 import com.android.tools.analytics.UsageTracker
-import com.android.tools.idea.concurrency.AndroidCoroutineScope
-import com.android.tools.idea.concurrency.AndroidDispatchers
+import com.android.tools.idea.concurrency.createCoroutineScope
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.javanet.NetHttpTransport
-import com.google.gct.login.GoogleLoginPrefs
 import com.google.gct.login2.common.OAuthDataStore
 import com.google.gct.login2.common.UiFacade
 import com.google.gct.login2.settings.GoogleLoginApplicationSettings
@@ -152,13 +150,12 @@ internal class GoogleLoginServiceImpl(
   private val oAuthServer: OAuthServer = GoogleOAuthServer(transport),
   private val loginApplicationSettings: GoogleLoginApplicationSettings =
     service<GoogleLoginApplicationSettings>(),
-  private val oldLoginApplicationSettings: GoogleLoginPrefs = GoogleLoginPrefs.INSTANCE,
 ) : GoogleLoginService, Disposable {
 
   private val logger: Logger = thisLogger()
   @VisibleForTesting
   internal val userManager = CredentialedUsersManager(loginApplicationSettings, accountClient)
-  private val scope = AndroidCoroutineScope(this)
+  private val scope = this.createCoroutineScope()
   override var isInitialized = false
     private set
 
@@ -175,7 +172,7 @@ internal class GoogleLoginServiceImpl(
       setActiveUser(testModeUser)
       isInitialized = true
     } else {
-      scope.launch(AndroidDispatchers.workerThread) {
+      scope.launch(Dispatchers.Default) {
         try {
           initializeUsers()
           val enforcedFeature = LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY)
@@ -451,20 +448,9 @@ internal class GoogleLoginServiceImpl(
 
   @Slow
   private fun initializeUsers() {
-    val activeUserString =
-      loginApplicationSettings.loadActiveUser()
-        ?: oldLoginApplicationSettings.getActiveUser()
-        ?: return
+    val activeUserString = loginApplicationSettings.loadActiveUser() ?: return
     val user2OAuthDataStoreMap: Map<String, Map<LoginFeature, OAuthDataStore>> =
-      loginApplicationSettings.loadOAuthData().takeUnless { it.isEmpty() }
-        ?: restoreOAuthDataFromV1(oldLoginApplicationSettings).also {
-          it.entries.map { (userEmail, oAuthDataStoreMap) ->
-            loginApplicationSettings.saveAllOAuthDataByUser(
-              userEmail,
-              oAuthDataStoreMap.values.toList(),
-            )
-          }
-        }
+      loginApplicationSettings.loadOAuthData()
 
     user2OAuthDataStoreMap.forEach { (user, feature2OAuthData) ->
       feature2OAuthData
@@ -547,7 +533,7 @@ internal class GoogleLoginServiceImpl(
   }
 }
 
-sealed class PreferredUser private constructor() {
+sealed class PreferredUser() {
   abstract val email: String?
 
   object None : PreferredUser() {
