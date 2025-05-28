@@ -235,7 +235,7 @@ class GoogleLoginServiceTest {
   fun `can have custom task performed on login completed, log in synchronously`() {
     val loginService = initGoogleLoginService()
     val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback {
+    val task = LoginCompletedCallback { user, loginType ->
       assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
       countdownLatch.countDown()
     }
@@ -250,7 +250,7 @@ class GoogleLoginServiceTest {
   fun `can have custom task performed on login completed, log in asynchronously`() {
     val loginService = initGoogleLoginService()
     val countdownLatch = CountDownLatch(1)
-    val task = LoginLogoutCompletedCallback {
+    val task = LoginCompletedCallback { user, loginType ->
       assertThat(loginService.activeUserFlow.value?.email).isEqualTo(TEST_EMAIL)
       countdownLatch.countDown()
     }

@@ -40,8 +40,8 @@ class NotificationsEnforcedFeature : LoginFeature {
 
   override val isInternal = true
 
-  override val onLoginCompleted: LoginLogoutCompletedCallback?
-    get() = LoginLogoutCompletedCallback {
+  override val onLoginCompleted: LoginCompletedCallback?
+    get() = LoginCompletedCallback { user, loginType ->
       if (StudioFlags.SHOW_MARKETING_DIALOG.get()) {
         invokeLater(ModalityState.nonModal()) {
           MarketingSignUpDialog(HttpChimeApi { credential() }).show()

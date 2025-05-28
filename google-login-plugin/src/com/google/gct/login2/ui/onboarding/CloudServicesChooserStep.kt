@@ -48,9 +48,9 @@ class CloudServicesChooserStep(model: GoogleSignInModel) :
         features = model.requiredIntegrations,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
-        loginCompletedCallback = {
+        loginCompletedCallback = { user, loginType ->
           for (feature in model.requiredIntegrations) {
-            feature.onLoginCompleted?.onCompleted()
+            feature.onLoginCompleted?.onCompleted(user, loginType)
           }
         },
         parentComponent = dialogPanel,

@@ -83,7 +83,7 @@ interface GoogleLoginService {
     loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchActiveUserIfApplicable: Boolean = features.any { it.activeUserSwitchRequired },
-    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    loginCompletedCallback: LoginCompletedCallback? = null,
     parentComponent: JComponent? = null,
   ): PreferredUser
 
@@ -93,7 +93,7 @@ interface GoogleLoginService {
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchActiveUserIfApplicable: Boolean = features.any { it.activeUserSwitchRequired },
-    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    loginCompletedCallback: LoginCompletedCallback? = null,
     parentComponent: JComponent? = null,
   ): PreferredUser
 
@@ -101,16 +101,13 @@ interface GoogleLoginService {
   suspend fun logOutSingleUser(user: CredentialedUser)
 
   /** The non-coroutine async version of [logOutSingleUser]. */
-  fun logOutSingleUserAsync(
-    user: CredentialedUser,
-    logoutCompletedCallback: LoginLogoutCompletedCallback? = null,
-  )
+  fun logOutSingleUserAsync(user: CredentialedUser)
 
   /** Logs out all the signed-in users. */
   suspend fun logOutAllUsers()
 
   /** The non-coroutine async version of [logOutAllUsers]. */
-  fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback? = null)
+  fun logOutAllUsersAsync()
 
   /** Checks if the active user is logged in to the given [feature]. */
   fun isLoggedIn(feature: LoginFeature): Boolean
@@ -234,7 +231,7 @@ internal class GoogleLoginServiceImpl(
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
     switchActiveUserIfApplicable: Boolean,
-    loginCompletedCallback: LoginLogoutCompletedCallback?,
+    loginCompletedCallback: LoginCompletedCallback?,
     parentComponent: JComponent?,
   ): PreferredUser {
     return runWithModalProgressBlocking(
@@ -252,21 +249,16 @@ internal class GoogleLoginServiceImpl(
     }
   }
 
-  override fun logOutSingleUserAsync(
-    user: CredentialedUser,
-    logoutCompletedCallback: LoginLogoutCompletedCallback?,
-  ) {
+  override fun logOutSingleUserAsync(user: CredentialedUser) {
     if (!shouldLogOut()) return
 
-    scope
-      .launch { logOutSingleUser(user) }
-      .invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
+    scope.launch { logOutSingleUser(user) }
   }
 
-  override fun logOutAllUsersAsync(logoutCompletedCallback: LoginLogoutCompletedCallback?) {
+  override fun logOutAllUsersAsync() {
     if (!(confirmLogOut() && shouldLogOut())) return
 
-    scope.launch { logOutAllUsers() }.invokeOnCompletion { logoutCompletedCallback?.onCompleted() }
+    scope.launch { logOutAllUsers() }
   }
 
   private fun confirmLogOut() =
@@ -315,7 +307,7 @@ internal class GoogleLoginServiceImpl(
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
     switchActiveUserIfApplicable: Boolean,
-    loginCompletedCallback: LoginLogoutCompletedCallback?,
+    loginCompletedCallback: LoginCompletedCallback?,
   ): PreferredUser {
     val newState =
       try {
@@ -329,6 +321,7 @@ internal class GoogleLoginServiceImpl(
               uiFacade,
               oAuthServer,
               loginApplicationSettings,
+              loginType,
             )
           }
           .await()
@@ -359,10 +352,10 @@ internal class GoogleLoginServiceImpl(
           maybeSetActiveUser(preferredUser, newState)
         }
 
-        loginCompletedCallback?.onCompleted()
-
-        logger.info("Login succeeded.")
-        PreferredUser.User(newState.email)
+        PreferredUser.User(newState.email).also {
+          loginCompletedCallback?.onCompleted(user = it, loginType)
+          logger.info("Login succeeded.")
+        }
       } else {
         trackEvent(
           GoogleLoginPluginEvent.EventKind.LOGIN_WITH_FAILURE,
@@ -381,7 +374,7 @@ internal class GoogleLoginServiceImpl(
     loginType: GoogleLoginPluginEvent.LoginType,
     preferredUser: PreferredUser,
     switchActiveUserIfApplicable: Boolean,
-    loginCompletedCallback: LoginLogoutCompletedCallback?,
+    loginCompletedCallback: LoginCompletedCallback?,
     parentComponent: JComponent?,
   ): PreferredUser {
     return withModalProgress(

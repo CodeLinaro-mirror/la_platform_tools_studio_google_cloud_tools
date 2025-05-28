@@ -15,8 +15,10 @@
  */
 package com.google.gct.login2
 
-/** Callback for when a login or a logout is completed. */
-fun interface LoginLogoutCompletedCallback {
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
+
+/** Callback for when a login is completed. */
+fun interface LoginCompletedCallback {
   /** Called when log in is complete. */
-  fun onCompleted()
+  fun onCompleted(user: PreferredUser, loginType: GoogleLoginPluginEvent.LoginType)
 }

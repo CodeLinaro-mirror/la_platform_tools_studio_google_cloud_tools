@@ -60,7 +60,7 @@ interface LoginFeature {
   val settingsAction: AnAction?
   val oAuthScopes: Collection<OAuthScope>
   val onboardingWizardEntry: OnboardingWizardEntry?
-  val onLoginCompleted: LoginLogoutCompletedCallback?
+  val onLoginCompleted: LoginCompletedCallback?
     get() = null
 
   val isAvailable: Boolean
@@ -91,7 +91,7 @@ interface LoginFeature {
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
-    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    loginCompletedCallback: LoginCompletedCallback? = null,
   ) =
     GoogleLoginService.instance.logInBlocking(
       features = setOf(this),
@@ -106,7 +106,7 @@ interface LoginFeature {
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
     switchUserIfApplicable: Boolean = activeUserSwitchRequired,
     parentComponent: JComponent? = null,
-    loginCompletedCallback: LoginLogoutCompletedCallback? = null,
+    loginCompletedCallback: LoginCompletedCallback? = null,
   ) =
     GoogleLoginService.instance.logIn(
       features = setOf(this),
