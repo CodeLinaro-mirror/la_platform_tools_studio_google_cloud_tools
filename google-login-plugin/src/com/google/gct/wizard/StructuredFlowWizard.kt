@@ -52,6 +52,7 @@ import org.jetbrains.jewel.foundation.enableNewSwingCompositing
 class StructuredFlowWizard(
   val project: Project?,
   title: String,
+  val wizardState: WizardState,
   val wizardPages: List<WizardPage>,
   private val minimumSize: Dimension = DEFAULT_MIN_SIZE,
   private val preferredSize: Dimension = DEFAULT_PREFERRED_SIZE,
@@ -73,7 +74,7 @@ class StructuredFlowWizard(
     init()
 
     controller =
-      object : WizardDialogController(wizardPages, WizardState(), scope) {
+      object : WizardDialogController(wizardPages, wizardState, scope) {
         override val component: JComponent
           get() = rootPane
 

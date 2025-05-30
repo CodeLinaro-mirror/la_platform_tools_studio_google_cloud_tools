@@ -201,12 +201,12 @@ abstract class WizardDialogController(
 
             visitedPages.add(nextPage)
             navigationHandler.updateProceedButtonState()
+            navigationState = NavigationState.Ready
           } else {
+            navigationState = NavigationState.Ready
             applyChangesOnFinish()
             close()
           }
-
-          navigationState = NavigationState.Ready
         } catch (e: CancellationException) {
           throw e
         } catch (e: RetryableException) {

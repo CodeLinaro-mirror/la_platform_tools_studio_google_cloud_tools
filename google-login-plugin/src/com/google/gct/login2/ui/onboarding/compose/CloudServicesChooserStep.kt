@@ -120,7 +120,11 @@ internal class SignInStepPage : WizardPage() {
 
 @Composable
 internal fun WizardState.CloudServicesChooserStep() {
-  val requiredIntegrations = getOrCreateState { SignInState() }.requiredIntegrations
+  val signInState =
+    getOrCreateState { SignInState() }
+      .apply { loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN }
+
+  val requiredIntegrations = signInState.requiredIntegrations
 
   InnerWizardContentPage(header = { CombinedSignedInPageTitle() }) {
     Column(Modifier.padding(vertical = 16.dp, horizontal = 32.dp)) {
