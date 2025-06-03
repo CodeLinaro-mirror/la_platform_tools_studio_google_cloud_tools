@@ -37,10 +37,8 @@ import com.android.tools.adtui.compose.LingeringTooltip
 import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.NotificationsEnforcedFeature
 import com.google.gct.login2.OAuthScope
 import com.google.gct.login2.PreferredUser
-import com.google.gct.login2.UserInfoEnforcedFeature
 import com.google.gct.login2.toText
 import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.login2.ui.onboarding.compose.GoogleSignInWizard.SignInState
@@ -159,11 +157,8 @@ internal fun scopeText(features: Set<OAuthScope>) = "${features.toText() } will 
 @Composable
 internal fun WizardState.CloudServicesNavigationLeftPanel() {
   val requiredIntegrations =
-    (getOrCreateState { SignInState() }.requiredIntegrations +
-        listOfNotNull(
-          LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY),
-          LoginFeature.getExtensionByKey(NotificationsEnforcedFeature.KEY),
-        ))
+    getOrCreateState { SignInState() }
+      .requiredIntegrations
       .flatMap { it.oAuthScopes }
       .filter { !it.is1P }
       .toSet()
