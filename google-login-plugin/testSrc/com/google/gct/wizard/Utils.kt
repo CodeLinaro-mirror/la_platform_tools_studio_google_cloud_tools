@@ -17,14 +17,21 @@ package com.google.gct.wizard
 
 import androidx.compose.runtime.Composable
 import javax.swing.JComponent
+import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.jewel.ui.component.Text
 import org.mockito.Mockito.mock
 
-fun createPage(name: String, controlProvider: (WizardState) -> WizardPageControl): WizardPage {
+fun createPage(
+  name: String,
+  navigationStateDependencyProvider: () -> Any? = {},
+  controlProvider: (WizardState) -> WizardPageControl,
+): WizardPage {
   return object : WizardPage() {
     override val description: String = name
     override val composableContent: @Composable WizardState.() -> Unit = { Text(description) }
     override val controlProvider: (WizardState) -> WizardPageControl = controlProvider
+    override val WizardState.navigationStateDependency: Any?
+      get() = navigationStateDependencyProvider()
   }
 }
 
@@ -34,7 +41,7 @@ fun createPage(name: String, shouldShow: Boolean): WizardPage {
     override val composableContent: @Composable WizardState.() -> Unit = { Text(description) }
     override val controlProvider: (WizardState) -> WizardPageControl = { stateProvider ->
       object : WizardPageControl() {
-        override fun shouldShow(): Boolean {
+        override suspend fun shouldShow(): Boolean {
           return shouldShow
         }
       }
@@ -42,8 +49,8 @@ fun createPage(name: String, shouldShow: Boolean): WizardPage {
   }
 }
 
-class FakeController(pages: List<WizardPage>, state: WizardState = WizardState()) :
-  WizardDialogController(pages, state) {
+class FakeController(pages: List<WizardPage>, state: WizardState, scope: CoroutineScope) :
+  WizardDialogController(pages, state, scope) {
   override val component: JComponent
     get() = mock(JComponent::class.java)
 

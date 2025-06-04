@@ -24,6 +24,10 @@ import com.intellij.util.ui.JBUI
 import java.awt.Dimension
 import javax.swing.Action
 import javax.swing.JComponent
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.jetbrains.jewel.foundation.ExperimentalJewelApi
 import org.jetbrains.jewel.foundation.enableNewSwingCompositing
 
@@ -49,8 +53,16 @@ class StructuredFlowWizard(
   private val preferredSize: Dimension = DEFAULT_PREFERRED_SIZE,
 ) : DialogWrapper(project) {
 
+  // A CoroutineScope tied to the lifecycle of this controller.
+  // Using SupervisorJob so failure of one child doesn't cancel others.
+  // Dispatchers.Main.immediate ensures state changes are reflected without delay.
+  private val scope =
+    CoroutineScope(
+      SupervisorJob() + Dispatchers.Main.immediate + CoroutineName(javaClass.simpleName)
+    )
+
   private val controller =
-    object : WizardDialogController(wizardPages) {
+    object : WizardDialogController(wizardPages, WizardState(), scope) {
       override val component: JComponent
         get() = rootPane
 

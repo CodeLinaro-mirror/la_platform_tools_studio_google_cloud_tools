@@ -44,6 +44,8 @@ import com.intellij.testFramework.RunsInEdt
 import icons.StudioIcons
 import icons.StudioIllustrationsCompose
 import javax.swing.Icon
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.jewel.ui.icon.IconKey
 import org.junit.After
 import org.junit.Before
@@ -68,6 +70,7 @@ class GoogleSignInWizardTest {
       .around(loginUsersRule)!!
 
   private lateinit var tracker: TestUsageTracker
+  private val scope = CoroutineScope(Dispatchers.Unconfined)
 
   @Before
   fun setUp() {
@@ -87,7 +90,7 @@ class GoogleSignInWizardTest {
 
     val signInPage = SignInStepPage()
     val state = WizardState()
-    val controller = FakeController(listOf(signInPage), state)
+    val controller = FakeController(listOf(signInPage), state, scope)
 
     // verify the current page: signInPage
     assertThat(controller.currentPage).isEqualTo(signInPage)
@@ -110,7 +113,7 @@ class GoogleSignInWizardTest {
 
     val signInPage = SignInStepPage()
     val state = WizardState()
-    val controller = FakeController(listOf(signInPage), state)
+    val controller = FakeController(listOf(signInPage), state, scope)
 
     composeTestRule.setContent { controller.CurrentComposablePage() }
 
@@ -173,7 +176,7 @@ class GoogleSignInWizardTest {
 
     val signInPage = SignInStepPage()
     val state = WizardState()
-    val controller = FakeController(listOf(signInPage), state)
+    val controller = FakeController(listOf(signInPage), state, scope)
     composeTestRule.setContent { controller.CurrentComposablePage() }
 
     composeTestRule.onNodeWithText("Finish").performClick()

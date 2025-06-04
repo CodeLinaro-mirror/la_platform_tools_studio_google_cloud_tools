@@ -18,13 +18,18 @@ package com.google.gct.wizard
 import androidx.compose.ui.awt.ComposeWindow
 import com.android.tools.adtui.compose.standaloneSingleWindowApplication
 import javax.swing.JComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import org.jetbrains.jewel.intui.standalone.theme.IntUiTheme
 import org.mockito.kotlin.mock
+
+private val wizardState = WizardState()
 
 private val page1 =
   createPage("Page 1") { stateContext ->
     object : WizardPageControl() {
-      override fun shouldShow(): Boolean = true
+      override suspend fun shouldShow(): Boolean = true
 
       override fun canCancel() = true
 
@@ -37,7 +42,10 @@ private val page1 =
 private val page2 =
   createPage("Page 2") { stateContext ->
     object : WizardPageControl() {
-      override fun shouldShow(): Boolean = true
+      override suspend fun shouldShow(): Boolean {
+        delay(5000)
+        return true
+      }
 
       override fun canCancel() = true
 
@@ -50,7 +58,10 @@ private val page2 =
 private val page3 =
   createPage("Page 3") { stateContext ->
     object : WizardPageControl() {
-      override fun shouldShow(): Boolean = true
+      override suspend fun shouldShow(): Boolean {
+        delay(5000)
+        return true
+      }
 
       override fun canCancel() = true
 
@@ -63,8 +74,9 @@ private val page3 =
 /** Test the page navigation flow: page1 → page2 → page3. */
 fun main() {
   var parentProvider: (() -> ComposeWindow)? = null
+  val scope = CoroutineScope(Dispatchers.Unconfined)
   val controller =
-    object : WizardDialogController(listOf(page1, page2, page3)) {
+    object : WizardDialogController(listOf(page1, page2, page3), wizardState, scope) {
       override val component: JComponent
         get() = mock<JComponent>()
 

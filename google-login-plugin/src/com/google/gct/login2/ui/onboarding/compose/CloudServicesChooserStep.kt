@@ -106,6 +106,12 @@ internal class SignInStepPage : WizardPage() {
 
     return signInState.signedInUser != PreferredUser.None
   }
+
+  override val WizardState.navigationStateDependency: Any?
+    get() {
+      val signInState = getOrCreateState { SignInState() }
+      return signInState.requiredIntegrations.toList()
+    }
 }
 
 @Composable
