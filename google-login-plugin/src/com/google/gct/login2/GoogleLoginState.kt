@@ -255,6 +255,7 @@ internal constructor(
       uiFacade: UiFacade,
       oAuthServer: OAuthServer,
       settings: GoogleLoginApplicationSettings,
+      loginType: GoogleLoginPluginEvent.LoginType,
     ): GoogleLoginState? {
       val enforcedFeatures =
         setOfNotNull(
@@ -286,7 +287,12 @@ internal constructor(
             .getCredential()
         }
       return if (success) {
-        enforcedFeatures.forEach { it.onLoginCompleted?.onCompleted() }
+        enforcedFeatures.forEach {
+          it.onLoginCompleted?.onCompleted(
+            PreferredUser.User(checkNotNull(loginState).email),
+            loginType,
+          )
+        }
         loginState
       } else {
         null

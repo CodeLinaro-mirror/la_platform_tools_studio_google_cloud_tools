@@ -96,9 +96,9 @@ internal class SignInStepPage : WizardPage() {
         features = features,
         loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN,
         preferredUser = PreferredUser.None,
-        loginCompletedCallback = {
+        loginCompletedCallback = { user, loginType ->
           for (feature in features) {
-            feature.onLoginCompleted?.onCompleted()
+            feature.onLoginCompleted?.onCompleted(user, loginType)
           }
         },
         parentComponent = parentComponent,
