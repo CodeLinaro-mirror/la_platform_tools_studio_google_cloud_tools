@@ -112,6 +112,9 @@ interface GoogleLoginService {
   /** Checks if the active user is logged in to the given [feature]. */
   fun isLoggedIn(feature: LoginFeature): Boolean
 
+  /** Checks if the given user is logged in to the given [feature]. */
+  fun isLoggedIn(email: String, feature: LoginFeature): Boolean
+
   /** Checks if there is a currently logged-in user, regardless of enabled features. */
   fun isLoggedIn(): Boolean
 
@@ -198,6 +201,10 @@ internal class GoogleLoginServiceImpl(
     return activeUserFlow.value?.isLoggedIn(feature) == true ||
       System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(activeUserFlow.value?.email) == true
   }
+
+  override fun isLoggedIn(email: String, feature: LoginFeature): Boolean =
+    allUsersFlow.value[email]?.isLoggedIn(feature) == true ||
+      System.getenv(TEST_GOOGLE_LOGIN_USER_KEY)?.equals(email) == true
 
   override fun isLoggedIn(): Boolean {
     return activeUserFlow.value != null ||
