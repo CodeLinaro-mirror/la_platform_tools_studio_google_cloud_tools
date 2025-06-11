@@ -296,4 +296,55 @@ class WizardFlowTest {
       composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
     }
+
+  @Test
+  fun `goNext when shouldShow throws exception enters ErrorState`() =
+    runTest(dispatcher) {
+      // Prepare
+      val wizardState = WizardState()
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      // Configure page2's control provider to throw an exception
+      val page2 =
+        createPage("Page2") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              throw RetryableException("Failed to load page configuration")
+            }
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+      waitUntil { controller.currentPage == page1 }
+
+      // Act
+      controller.goNext()
+
+      waitUntil { controller.navigationState != NavigationState.Ready }
+
+      // Assert
+      // 1. Check the controller's internal state
+      assertThat(controller.navigationState).isInstanceOf(NavigationState.Error::class.java)
+      val errorState = controller.navigationState as NavigationState.Error
+      assertThat(errorState.message).isEqualTo("Failed to load page configuration")
+
+      // 2. Check the UI for the error message and Retry button
+      composeTestRule
+        .onNodeWithText("Failed to load page configuration", substring = true)
+        .assertExists()
+      composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
+
+      // 3. Check the main navigation buttons at the bottom
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
+    }
 }

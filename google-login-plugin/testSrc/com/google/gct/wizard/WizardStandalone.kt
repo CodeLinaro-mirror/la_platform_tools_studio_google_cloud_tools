@@ -20,6 +20,7 @@ import com.android.tools.adtui.compose.standaloneSingleWindowApplication
 import javax.swing.JComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import org.jetbrains.jewel.intui.standalone.theme.IntUiTheme
 import org.mockito.kotlin.mock
@@ -55,11 +56,19 @@ private val page2 =
     }
   }
 
+private var retryCnt = 3
+
 private val page3 =
   createPage("Page 3") { stateContext ->
     object : WizardPageControl() {
       override suspend fun shouldShow(): Boolean {
-        delay(5000)
+        delay(2000)
+
+        if (retryCnt > 0) {
+          retryCnt--
+          throw RetryableException("Unknown error, will pass after 2 retries :)")
+        }
+
         return true
       }
 
@@ -71,28 +80,47 @@ private val page3 =
     }
   }
 
-/** Test the page navigation flow: page1 → page2 → page3. */
+private val page4 =
+  createPage("Page 4") { stateContext ->
+    object : WizardPageControl() {
+      override suspend fun shouldShow(): Boolean {
+        return true
+      }
+
+      override fun canCancel() = true
+
+      override fun canGoBack() = true
+
+      override fun canProceed() = true
+    }
+  }
+
+/** Test the page navigation flow: page1 → page2 → page3 -> page4. */
 fun main() {
   var parentProvider: (() -> ComposeWindow)? = null
   val scope = CoroutineScope(Dispatchers.Unconfined)
-  val controller =
-    object : WizardDialogController(listOf(page1, page2, page3), wizardState, scope) {
-      override val component: JComponent
-        get() = mock<JComponent>()
+  try {
+    val controller =
+      object : WizardDialogController(listOf(page1, page2, page3, page4), wizardState, scope) {
+        override val component: JComponent
+          get() = mock<JComponent>()
 
-      override fun close() = dispose()
+        override fun close() = dispose()
 
-      override fun cancel() = dispose()
+        override fun cancel() = dispose()
 
-      private fun dispose() {
-        parentProvider?.invoke()?.dispose()
+        private fun dispose() {
+          parentProvider?.invoke()?.dispose()
+        }
+      }
+
+    standaloneSingleWindowApplication(title = "Test Basic Navigations") {
+      IntUiTheme {
+        parentProvider = { window }
+        controller.CurrentComposablePage()
       }
     }
-
-  standaloneSingleWindowApplication(title = "Test Basic Navigations") {
-    IntUiTheme {
-      parentProvider = { window }
-      controller.CurrentComposablePage()
-    }
+  } finally {
+    scope.cancel()
   }
 }

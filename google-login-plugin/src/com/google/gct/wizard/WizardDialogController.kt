@@ -30,7 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.intellij.openapi.diagnostic.Logger
 import javax.swing.JComponent
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -38,6 +40,9 @@ import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
 import org.jetbrains.jewel.ui.theme.defaultButtonStyle
+
+private val log
+  get() = Logger.getInstance(WizardDialogController::class.java)
 
 /**
  * Base class for managing the flow and state of a wizard dialog.
@@ -112,7 +117,7 @@ abstract class WizardDialogController(
             navigationHandler.updateProceedButtonState()
           }
 
-          when (navigationState) {
+          when (val navigationState = this@WizardDialogController.navigationState) {
             is NavigationState.InProgress -> {
               // Draw loading...
               InProgress()
@@ -122,6 +127,13 @@ abstract class WizardDialogController(
                 // Draw main page content
                 state.composableContent()
               }
+            }
+            is NavigationState.Error -> {
+              // Draw error message
+              Error(
+                errorMessage = navigationState.message ?: "Unknown error",
+                onRetry = { goNext() },
+              )
             }
           }
         }
@@ -155,6 +167,7 @@ abstract class WizardDialogController(
   /** Navigates back to the previous step in the wizard or abort navigation in progress. */
   fun goPrevious() {
     when (navigationState) {
+      is NavigationState.Error,
       is NavigationState.InProgress -> {
         navigationJob?.cancel()
         navigationJob = null
@@ -182,8 +195,16 @@ abstract class WizardDialogController(
             applyChangesOnFinish()
             close()
           }
-        } finally {
+
           navigationState = NavigationState.Ready
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: RetryableException) {
+          navigationState = NavigationState.Error(e.message, e.cause)
+        } catch (throwable: Throwable) {
+          navigationState = NavigationState.Error("Unknown error", throwable)
+          log.warn("Finding next page", throwable)
+        } finally {
           navigationJob = null
         }
       }
@@ -275,6 +296,7 @@ abstract class WizardDialogController(
       this.onBack = if (!hasPreviousPage()) WizardNavigationAction.Back.disabled else onBack
       this.onProceed =
         when (navigationState) {
+          is NavigationState.Error,
           is NavigationState.InProgress -> WizardNavigationAction.Proceed.disabled
           is NavigationState.Ready -> onProceed
         }
@@ -290,8 +312,14 @@ abstract class WizardDialogController(
           return@launch
         }
 
-        val next = findNextVisiblePage(indexOf(page) + 1)
-        hasNextPage = next != null
+        try {
+          val next = findNextVisiblePage(indexOf(page) + 1)
+          hasNextPage = next != null
+        } catch (e: CancellationException) {
+          throw e
+        } catch (throwable: Throwable) {
+          log.warn("Finding next page", throwable)
+        }
       }
     }
 
@@ -306,3 +334,14 @@ abstract class WizardDialogController(
     }
   }
 }
+
+/**
+ * An exception representing a transient failure where the failed operation can be retried.
+ *
+ * This is typically used for issues like a temporary network hiccup or a service that is
+ * momentarily busy.
+ *
+ * @param message The user-facing error message.
+ * @param cause The optional, underlying throwable that caused this retryable failure.
+ */
+class RetryableException(message: String, cause: Throwable? = null) : Exception(message, cause)
