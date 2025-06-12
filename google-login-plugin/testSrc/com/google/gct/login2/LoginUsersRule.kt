@@ -84,7 +84,7 @@ class LoginUsersRule : NamedExternalResource() {
   fun getUser(email: String): CredentialedUser? = loginService.allUsersFlow.value[email]
 
   fun isLoggedIn(email: String, feature: LoginFeature): Boolean =
-    loginService.allUsersFlow.value.filterKeys { it == email }.any { it.value.isLoggedIn(feature) }
+    loginService.isLoggedIn(email, feature)
 
   override fun after(description: Description) {
     Disposer.dispose(disposable)

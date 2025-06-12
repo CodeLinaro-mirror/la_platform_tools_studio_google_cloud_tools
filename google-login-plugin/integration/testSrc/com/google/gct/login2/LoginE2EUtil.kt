@@ -18,7 +18,7 @@ package com.google.gct.login2
 import com.android.tools.asdriver.tests.AndroidStudio
 import com.android.tools.asdriver.tests.AndroidStudioInstallation
 import com.android.tools.asdriver.tests.ComponentMatchersBuilder
-import com.android.tools.asdriver.tests.LogFile
+import com.android.tools.testlib.LogFile
 import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.common.truth.Truth.assertThat

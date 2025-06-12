@@ -85,7 +85,11 @@ interface LoginFeature {
 
   fun oAuthToken(): String? = GoogleLoginService.instance.fetchOAuth2Token(this)
 
+  /** Checks if the active user is logged in to this feature. */
   fun isLoggedIn() = GoogleLoginService.instance.isLoggedIn(this)
+
+  /** Checks if the given user is logged in to this feature. */
+  fun isLoggedIn(email: String) = GoogleLoginService.instance.isLoggedIn(email, this)
 
   fun logInBlocking(
     preferredUser: PreferredUser = PreferredUser.ActiveUser,
