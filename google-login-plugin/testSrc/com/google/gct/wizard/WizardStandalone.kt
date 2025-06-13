@@ -81,7 +81,7 @@ private val page3 =
   }
 
 private val page4 =
-  createPage("Page 4") { stateContext ->
+  createPage("Page 4", isCommitPoint = true) { stateContext ->
     object : WizardPageControl() {
       override suspend fun shouldShow(): Boolean {
         return true
@@ -95,13 +95,30 @@ private val page4 =
     }
   }
 
-/** Test the page navigation flow: page1 → page2 → page3 -> page4. */
+private val page5 =
+  createPage("Page 5") { stateContext ->
+    object : WizardPageControl() {
+      override suspend fun shouldShow(): Boolean {
+        return true
+      }
+
+      override fun canCancel() = true
+
+      override fun canGoBack() = true
+
+      override fun canProceed() = true
+    }
+  }
+
+/** Test the page navigation flow: page1 → page2 → page3 -> page4 -> page5. */
 fun main() {
   var parentProvider: (() -> ComposeWindow)? = null
   val scope = CoroutineScope(Dispatchers.Unconfined)
+
   try {
     val controller =
-      object : WizardDialogController(listOf(page1, page2, page3, page4), wizardState, scope) {
+      object :
+        WizardDialogController(listOf(page1, page2, page3, page4, page5), wizardState, scope) {
         override val component: JComponent
           get() = mock<JComponent>()
 

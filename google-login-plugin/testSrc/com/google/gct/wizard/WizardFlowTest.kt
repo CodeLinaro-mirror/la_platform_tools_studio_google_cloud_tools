@@ -347,4 +347,56 @@ class WizardFlowTest {
       composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
       composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
     }
+
+  @Test
+  fun `goNext from commit point page clears navigation history`() =
+    runTest(dispatcher) {
+      // Prepare
+      val wizardState = WizardState()
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val page2 =
+        createPage("Page2", isCommitPoint = true) { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val page3 =
+        createPage("Page3") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2, page3), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Act (step 1): Navigate from page1 to page2
+      waitUntil { controller.currentPage == page1 }
+      controller.goNext()
+      waitUntil { controller.currentPage == page2 }
+
+      // On the commit point page, we should be able to go back.
+      assertThat(controller.hasPreviousPage()).isTrue()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
+
+      // Act (step 2): Navigate from page2 to page3. This is the action that should clear the
+      // history.
+      controller.goNext()
+      waitUntil { controller.currentPage == page3 }
+
+      // Assert
+      assertThat(controller.hasPreviousPage()).isFalse()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
 }

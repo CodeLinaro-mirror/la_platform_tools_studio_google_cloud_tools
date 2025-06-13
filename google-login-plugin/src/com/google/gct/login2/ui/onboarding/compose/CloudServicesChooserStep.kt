@@ -112,6 +112,12 @@ internal class SignInStepPage : WizardPage() {
       val signInState = getOrCreateState { SignInState() }
       return signInState.requiredIntegrations.toList()
     }
+
+  /**
+   * This page acts as a commit point because it logs the user into their selected features after a
+   * successful consent flow. This action is final.
+   */
+  override val isCommitPoint = true
 }
 
 @Composable

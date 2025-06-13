@@ -181,6 +181,8 @@ abstract class WizardDialogController(
   }
 
   private fun advanceToNextVisiblePage(startIndex: Int) {
+    val fromPage = currentPage
+
     // Capture the job so it can be cancelled.
     navigationJob =
       scope.launch {
@@ -189,6 +191,14 @@ abstract class WizardDialogController(
           val nextPage = findNextVisiblePage(startIndex)
 
           if (nextPage != null) {
+            //  Handle the commit point logic. If the page we are leaving is marked
+            //  as a point of no return, we wipe the entire navigation history.
+            //  This effectively "commits" the user's progress and prevents them
+            //  from navigating back to any preceding pages.
+            if (fromPage?.isCommitPoint == true) {
+              visitedPages.clear()
+            }
+
             visitedPages.add(nextPage)
             navigationHandler.updateProceedButtonState()
           } else {

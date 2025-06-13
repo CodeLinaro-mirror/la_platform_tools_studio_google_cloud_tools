@@ -24,6 +24,7 @@ import org.mockito.Mockito.mock
 fun createPage(
   name: String,
   navigationStateDependencyProvider: () -> Any? = {},
+  isCommitPoint: Boolean = false,
   controlProvider: (WizardState) -> WizardPageControl,
 ): WizardPage {
   return object : WizardPage() {
@@ -32,6 +33,8 @@ fun createPage(
     override val controlProvider: (WizardState) -> WizardPageControl = controlProvider
     override val WizardState.navigationStateDependency: Any?
       get() = navigationStateDependencyProvider()
+
+    override val isCommitPoint: Boolean = isCommitPoint
   }
 }
 

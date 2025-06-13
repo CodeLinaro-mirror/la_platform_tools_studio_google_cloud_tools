@@ -68,6 +68,14 @@ abstract class WizardPage {
    */
   open val WizardState.navigationStateDependency: Any?
     get() = Unit
+
+  /**
+   * If `true`, proceeding past this page will clear the navigation history, preventing the user
+   * from returning to any previous steps. This marks the page as a "point of no return" in the
+   * wizard flow.
+   */
+  open val isCommitPoint: Boolean
+    get() = false // Default to false, as most pages are not commit points
 }
 
 /**
