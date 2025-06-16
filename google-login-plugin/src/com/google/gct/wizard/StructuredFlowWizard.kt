@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.jetbrains.jewel.foundation.ExperimentalJewelApi
 import org.jetbrains.jewel.foundation.enableNewSwingCompositing
 
@@ -53,7 +54,7 @@ class StructuredFlowWizard(
   private val preferredSize: Dimension = DEFAULT_PREFERRED_SIZE,
 ) : DialogWrapper(project) {
 
-  // A CoroutineScope tied to the lifecycle of this controller.
+  // A CoroutineScope tied to the lifecycle of this wizard dialog.
   // Using SupervisorJob so failure of one child doesn't cancel others.
   // Dispatchers.Main.immediate ensures state changes are reflected without delay.
   private val scope =
@@ -100,6 +101,11 @@ class StructuredFlowWizard(
     component.minimumSize = minimumSize
 
     return component
+  }
+
+  override fun dispose() {
+    super.dispose()
+    scope.cancel("The wizard dialog is being disposed.")
   }
 }
 
