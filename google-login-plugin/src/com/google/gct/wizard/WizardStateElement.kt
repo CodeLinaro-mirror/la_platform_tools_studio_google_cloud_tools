@@ -18,21 +18,36 @@ package com.google.gct.wizard
 import androidx.compose.runtime.mutableStateMapOf
 
 /**
- * Represents a state element within a wizard flow, typically associated with a set of one or more
- * pages that collectively configure or interact with a single service.
+ * Represents a single, self-contained task to be executed when a wizard is finished.
  *
- * This interface encapsulates the actions to be performed upon successful completion of the wizard.
+ * This data class encapsulates a unit of work that needs to be performed as part of the wizard's
+ * finalization process. It pairs a user-facing description of the task with its corresponding
+ * executable logic, allowing for clear progress reporting while running multiple asynchronous
+ * steps.
+ *
+ * @property description A human-readable text describing the task, suitable for display in the UI.
+ * @property action The suspending lambda that performs the actual work for this task. It is
+ *   executed with a `WizardState` receiver, giving it direct access to the collected wizard data.
+ *   It is the implementer's responsibility to ensure that the work is performed on the appropriate
+ *   [kotlinx.coroutines.CoroutineDispatcher], e.g., by using `withContext(Dispatchers.IO)` for
+ *   blocking I/O operations.
+ */
+data class HandleFinishedTask(val description: String, val action: suspend WizardState.() -> Unit)
+
+/**
+ * Represents a logical component within a wizard, which may span one or more steps or pages.
+ *
+ * Each element is typically responsible for configuring a single service or feature. When the user
+ * commits the wizard (e.g., by clicking "Finish"), a final action can be executed for each element.
+ *
+ * @property handleFinishedTask The primary action to execute for this component during the wizard's
+ *   final commit phase. This is where logic like configuring a service or applying settings should
+ *   be implemented, using data gathered from its associated pages. Returns `null` if this element
+ *   has no action to perform.
  */
 interface WizardStateElement {
-
-  /**
-   * Executes the actions defined for the completion of the wizard.
-   *
-   * This method is called when the user has successfully finished all steps of the wizard.
-   * Implementations should contain the logic necessary to finalize the wizard's operation, such as
-   * saving data, triggering service calls, or updating application state.
-   */
-  fun WizardState.handleFinished()
+  val handleFinishedTask: HandleFinishedTask?
+    get() = null
 }
 
 /**
@@ -46,7 +61,7 @@ interface WizardStateElement {
 class WizardState {
   private val state = mutableStateMapOf<Class<out WizardStateElement>, WizardStateElement>()
 
-  fun getCurrentStates(): List<WizardStateElement> = state.toMap().values.toList()
+  fun getAllCurrentStateElements(): List<WizardStateElement> = state.toMap().values.toList()
 
   @Suppress("UNCHECKED_CAST")
   fun <T : WizardStateElement> getOrCreateState(key: Class<T>, defaultState: () -> T): T {

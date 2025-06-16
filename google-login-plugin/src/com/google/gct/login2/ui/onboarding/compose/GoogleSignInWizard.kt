@@ -46,8 +46,6 @@ class GoogleSignInWizard {
 
     var signedInUser: PreferredUser = PreferredUser.None
     var loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE
-
-    override fun WizardState.handleFinished() = Unit
   }
 
   fun createDialog(): StructuredFlowWizard {

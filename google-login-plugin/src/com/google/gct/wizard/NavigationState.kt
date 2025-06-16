@@ -40,7 +40,7 @@ sealed class NavigationState {
   object Ready : NavigationState()
 
   /** Navigation is in progress (e.g., finding the next page). */
-  object InProgress : NavigationState()
+  data class InProgress(val message: String = "Loading...") : NavigationState()
 
   /** An error occurred during navigation. */
   data class Error(val message: String? = null, val cause: Throwable? = null) : NavigationState()

@@ -35,7 +35,9 @@ import javax.swing.JComponent
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
@@ -120,7 +122,7 @@ abstract class WizardDialogController(
           when (val navigationState = this@WizardDialogController.navigationState) {
             is NavigationState.InProgress -> {
               // Draw loading...
-              InProgress()
+              InProgress(navigationState.message)
             }
             is NavigationState.Ready -> {
               with(targetPage) {
@@ -186,30 +188,21 @@ abstract class WizardDialogController(
     // Capture the job so it can be cancelled.
     navigationJob =
       scope.launch {
-        navigationState = NavigationState.InProgress
+        navigationState = NavigationState.InProgress()
         try {
           val nextPage = findNextVisiblePage(startIndex)
 
           if (nextPage != null) {
-            //  Handle the commit point logic. If the page we are leaving is marked
-            //  as a point of no return, we wipe the entire navigation history.
-            //  This effectively "commits" the user's progress and prevents them
-            //  from navigating back to any preceding pages.
-            if (fromPage?.isCommitPoint == true) {
-              visitedPages.clear()
-            }
-
-            visitedPages.add(nextPage)
-            navigationHandler.updateProceedButtonState()
-            navigationState = NavigationState.Ready
+            handlePageNavigation(fromPage, nextPage)
           } else {
-            navigationState = NavigationState.Ready
-            applyChangesOnFinish()
+            handleFinalTasks()
             close()
           }
         } catch (e: CancellationException) {
           throw e
         } catch (e: RetryableException) {
+          navigationState = NavigationState.Error(e.message, e.cause)
+        } catch (e: FinishWizardException) {
           navigationState = NavigationState.Error(e.message, e.cause)
         } catch (throwable: Throwable) {
           navigationState = NavigationState.Error("Unknown error", throwable)
@@ -218,6 +211,70 @@ abstract class WizardDialogController(
           navigationJob = null
         }
       }
+  }
+
+  private fun handlePageNavigation(fromPage: WizardPage?, nextPage: WizardPage) {
+    //  Handle the commit point logic. If the page we are leaving is marked
+    //  as a point of no return, we wipe the entire navigation history.
+    //  This effectively "commits" the user's progress and prevents them
+    //  from navigating back to any preceding pages.
+    if (fromPage?.isCommitPoint == true) {
+      visitedPages.clear()
+    }
+
+    visitedPages.add(nextPage)
+    navigationHandler.updateProceedButtonState()
+    navigationState = NavigationState.Ready
+  }
+
+  /**
+   * Handles final tasks concurrently, with on-the-fly progress update.
+   *
+   * @throws FinishWizardException containing a map of all failures if one or more tasks do not
+   *   complete successfully.
+   */
+  private suspend fun handleFinalTasks() {
+    val tasks = state.getAllCurrentStateElements().mapNotNull { it.handleFinishedTask }
+
+    if (tasks.isEmpty()) {
+      navigationState = NavigationState.Ready
+      return
+    }
+
+    val remainingTasks = tasks.toMutableList()
+    val failures = mutableMapOf<HandleFinishedTask, Throwable>()
+
+    supervisorScope {
+      val resultsChannel = Channel<Pair<HandleFinishedTask, Result<Unit>>>()
+
+      // Launch all tasks concurrently.
+      // Each task will send its result to the channel upon completion.
+      tasks.forEach { task ->
+        launch {
+          val result = runCatching { with(task) { state.action() } }
+          resultsChannel.send(task to result)
+        }
+      }
+
+      // Process results as they arrive from the channel.
+      // This loop runs once for each task.
+      repeat(tasks.size) {
+        // Show on-the-fly progress update.
+        val message = "Configuring ${remainingTasks.joinToString(", ") { it.description }}..."
+        navigationState = NavigationState.InProgress(message)
+
+        val (task, result) = resultsChannel.receive()
+
+        // Record failure if the result was an exception.
+        result.exceptionOrNull()?.let { exception -> failures[task] = exception }
+
+        remainingTasks.remove(task)
+      }
+    }
+
+    if (failures.isNotEmpty()) {
+      throw FinishWizardException(failures.mapKeys { (task, _) -> task.description })
+    }
   }
 
   private suspend fun findNextVisiblePage(startIndex: Int): WizardPage? {
@@ -252,10 +309,6 @@ abstract class WizardDialogController(
    */
   fun hasNextPage(): Boolean {
     return navigationHandler.hasNextPage
-  }
-
-  private fun applyChangesOnFinish() {
-    state.getCurrentStates().forEach { with(it) { state.handleFinished() } }
   }
 
   private fun indexOf(page: WizardPage): Int {
@@ -355,3 +408,18 @@ abstract class WizardDialogController(
  * @param cause The optional, underlying throwable that caused this retryable failure.
  */
 class RetryableException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Exception thrown when one or more wizard configuration changes fail during the final application
+ * step.
+ *
+ * This exception encapsulates a map of failures, where each key represents the description of the
+ * configuration element that failed, and the value is the [Throwable] that caused the failure.
+ */
+class FinishWizardException(failures: Map<String, Throwable>) :
+  Exception(
+    "One or more applying changes didn't go through.\n" +
+      failures
+        .map { (description, failure) -> description + ": " + failure.message }
+        .joinToString("\n")
+  )
