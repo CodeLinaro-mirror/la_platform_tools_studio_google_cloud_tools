@@ -169,7 +169,7 @@ class GoogleLoginApplicationSettingsConfigurableUiTest() {
 
   @RunsInEdt
   @Test
-  @Ignore
+  @Ignore("b/418280793")
   fun testLogin() {
     HeadlessDataManager.fallbackToProductionDataManager(disposableRule.disposable)
     val panel =
