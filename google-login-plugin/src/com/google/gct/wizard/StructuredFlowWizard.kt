@@ -18,6 +18,9 @@ package com.google.gct.wizard
 import androidx.compose.runtime.CompositionLocalProvider
 import com.android.tools.adtui.compose.LocalProject
 import com.android.tools.adtui.compose.StudioComposePanel
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.util.ui.JBUI
@@ -55,30 +58,33 @@ class StructuredFlowWizard(
 ) : DialogWrapper(project) {
 
   // A CoroutineScope tied to the lifecycle of this wizard dialog.
-  // Using SupervisorJob so failure of one child doesn't cancel others.
-  // Dispatchers.Main.immediate ensures state changes are reflected without delay.
   private val scope =
     CoroutineScope(
-      SupervisorJob() + Dispatchers.Main.immediate + CoroutineName(javaClass.simpleName)
+      SupervisorJob() +
+        Dispatchers.EDT +
+        ModalityState.any().asContextElement() +
+        CoroutineName(javaClass.simpleName)
     )
 
-  private val controller =
-    object : WizardDialogController(wizardPages, WizardState(), scope) {
-      override val component: JComponent
-        get() = rootPane
-
-      override fun close() {
-        close(OK_EXIT_CODE)
-      }
-
-      override fun cancel() {
-        close(CANCEL_EXIT_CODE)
-      }
-    }
+  private val controller: WizardDialogController
 
   init {
     this.title = title
     init()
+
+    controller =
+      object : WizardDialogController(wizardPages, WizardState(), scope) {
+        override val component: JComponent
+          get() = rootPane
+
+        override fun close() {
+          close(OK_EXIT_CODE)
+        }
+
+        override fun cancel() {
+          close(CANCEL_EXIT_CODE)
+        }
+      }
   }
 
   override fun createActions(): Array<Action> {
