@@ -117,7 +117,7 @@ class GoogleLoginUsersPanelTest() {
   }
 
   @Test
-  @Ignore
+  @Ignore("b/418280793")
   fun testNotLoggedIn() {
     val testBody = { panel: GoogleLoginUsersPanel ->
       val learnMore = panel.flatten().filterIsInstance<BrowserLink>().first()

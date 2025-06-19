@@ -57,6 +57,25 @@ abstract class WizardPage {
    * back, proceed) based on the state context.
    */
   abstract val controlProvider: (WizardState) -> WizardPageControl
+
+  /**
+   * Provides a key (or set of keys) representing the state that future page navigation depends on.
+   * The `LaunchedEffect` in the controller will monitor this key. When the key changes, the
+   * controller will re-evaluate the 'Next'/'Finish' button state.
+   *
+   * @return A single value, Pair, Triple, or any object whose equality change signals a need to
+   *   update navigation. Default is `Unit`, meaning no updates are triggered from this page.
+   */
+  open val WizardState.navigationStateDependency: Any?
+    get() = Unit
+
+  /**
+   * If `true`, proceeding past this page will clear the navigation history, preventing the user
+   * from returning to any previous steps. This marks the page as a "point of no return" in the
+   * wizard flow.
+   */
+  open val isCommitPoint: Boolean
+    get() = false // Default to false, as most pages are not commit points
 }
 
 /**
@@ -67,7 +86,7 @@ abstract class WizardPage {
  * the current state of the wizard.
  */
 abstract class WizardPageControl() {
-  open fun shouldShow(): Boolean = true
+  open suspend fun shouldShow(): Boolean = true
 
   open fun canCancel() = true
 

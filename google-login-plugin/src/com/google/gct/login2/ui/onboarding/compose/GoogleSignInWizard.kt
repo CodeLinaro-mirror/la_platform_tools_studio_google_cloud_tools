@@ -24,6 +24,7 @@ import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.wizard.StructuredFlowWizard
 import com.google.gct.wizard.WizardState
 import com.google.gct.wizard.WizardStateElement
+import com.google.wireless.android.sdk.stats.GoogleLoginPluginEvent
 import com.intellij.util.ui.JBUI
 
 internal fun showGoogleSignInWizard() {
@@ -44,6 +45,7 @@ class GoogleSignInWizard {
       }
 
     var signedInUser: PreferredUser = PreferredUser.None
+    var loginType: GoogleLoginPluginEvent.LoginType = GoogleLoginPluginEvent.LoginType.UNKNOWN_TYPE
 
     override fun WizardState.handleFinished() = Unit
   }
@@ -58,6 +60,7 @@ class GoogleSignInWizard {
     return StructuredFlowWizard(
       project = null,
       title = GoogleLoginBundle.message("google.sign.in.wizard.title"),
+      wizardState = WizardState(),
       wizardPages = allPages,
       minimumSize = SIGN_IN_DIALOG_MIN_SIZE,
     )

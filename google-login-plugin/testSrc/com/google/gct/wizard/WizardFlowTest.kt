@@ -18,211 +18,385 @@ package com.google.gct.wizard
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
-import com.android.tools.adtui.compose.utils.StudioComposeTestRule
+import androidx.compose.ui.test.onNodeWithText
 import com.android.tools.adtui.compose.utils.StudioComposeTestRule.Companion.createStudioComposeTestRule
 import com.google.common.truth.Truth.assertThat
-import com.intellij.testFramework.EdtRule
-import com.intellij.testFramework.RunsInEdt
+import com.intellij.testFramework.ApplicationRule
+import com.intellij.testFramework.common.waitUntil
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-@RunsInEdt
 class WizardFlowTest {
-  @get:Rule val edtRule = EdtRule()
   @get:Rule val composeTestRule = createStudioComposeTestRule()
+  @get:Rule val applicationRule = ApplicationRule()
+
+  private val dispatcher = UnconfinedTestDispatcher()
 
   /** Check navigation flow and see if correct actions are shown. */
   @Test
-  fun `basic flow, no state change on the fly`() {
-    val page1 =
-      createPage("Page 1") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = true
+  fun `basic flow, no state change on the fly`() =
+    runTest(dispatcher) {
+      val wizardState = WizardState()
+      val page1 =
+        createPage("Page 1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
 
-          override fun canCancel() = true
+            override fun canCancel() = true
 
-          override fun canGoBack() = true
+            override fun canGoBack() = true
 
-          override fun canProceed() = true
+            override fun canProceed() = true
+          }
         }
-      }
 
-    val page2 =
-      createPage("Page 2") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = true
+      val page2 =
+        createPage("Page 2") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
 
-          override fun canCancel() = true
+            override fun canCancel() = true
 
-          override fun canGoBack() = true
+            override fun canGoBack() = true
 
-          override fun canProceed() = true
+            override fun canProceed() = true
+          }
         }
-      }
 
-    val page3 =
-      createPage("Page 3") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = true
+      val page3 =
+        createPage("Page 3") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
 
-          override fun canCancel() = false
+            override fun canCancel() = false
 
-          override fun canGoBack() = false
+            override fun canGoBack() = false
 
-          override fun canProceed() = true
+            override fun canProceed() = true
+          }
         }
-      }
-    val controller = FakeController(listOf(page1, page2, page3))
+      val controller = FakeController(listOf(page1, page2, page3), wizardState, this)
 
-    // 1. check current page: page1
-    assertThat(controller.currentPage).isEqualTo(page1)
-    assertThat(controller.hasPreviousPage()).isFalse()
-    assertThat(controller.hasNextPage()).isTrue()
-    composeTestRule.setContent { controller.CurrentComposablePage() }
+      // 1. check current page: page1
+      waitUntil { controller.currentPage != null }
+      assertThat(controller.currentPage).isEqualTo(page1)
+      assertThat(controller.hasPreviousPage()).isFalse()
+      assertThat(controller.hasNextPage()).isTrue()
+      composeTestRule.setContent { controller.CurrentComposablePage() }
 
-    composeTestRule.checkActionButtons("Cancel", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Finish", enabled = null, exists = false)
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Next").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
 
-    // 2. check current page: page2
-    controller.goNext()
-    assertThat(controller.currentPage).isEqualTo(page2)
-    composeTestRule.setContent { controller.CurrentComposablePage() }
+      // 2. check current page: page2
+      controller.goNext()
 
-    composeTestRule.checkActionButtons("Cancel", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Finish", enabled = null, exists = false)
+      waitUntil { controller.currentPage != page1 }
+      assertThat(controller.currentPage).isEqualTo(page2)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
 
-    // 3. check current page: page3
-    controller.goNext()
-    assertThat(controller.currentPage).isEqualTo(page3)
-    composeTestRule.setContent { controller.CurrentComposablePage() }
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Next").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
 
-    composeTestRule.checkActionButtons("Cancel", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = null, exists = false)
-    composeTestRule.checkActionButtons("Finish", enabled = true, exists = true)
-  }
+      // 3. check current page: page3
+      controller.goNext()
+
+      waitUntil { controller.currentPage != page2 }
+      assertThat(controller.currentPage).isEqualTo(page3)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
 
   /** Check navigation flow and see if correct actions are shown based on the state change. */
   @Test
-  fun `basic flow, state change on the fly, action button availability gets changed`() {
-    class PageState : WizardStateElement {
-      override fun WizardState.handleFinished() = Unit
+  fun `basic flow, state change on the fly, action button availability gets changed`() =
+    runTest(dispatcher) {
+      class PageState : WizardStateElement {
+        override fun WizardState.handleFinished() = Unit
 
-      var canCancel by mutableStateOf<Boolean>(false)
-      var canProceed by mutableStateOf<Boolean>(false)
-    }
-
-    val page =
-      createPage("State Dependent Page") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = true
-
-          override fun canCancel() = pageState.canCancel
-
-          override fun canProceed() = pageState.canProceed
-
-          val pageState: PageState
-            get() = stateContext.getOrCreateState { PageState() }
-        }
+        var canCancel by mutableStateOf<Boolean>(false)
+        var canProceed by mutableStateOf<Boolean>(false)
       }
 
-    val stateProvider = WizardState()
-    val controller = FakeController(listOf(page), stateProvider)
+      val wizardState = WizardState()
 
-    // 1. check current page: State Dependent Page
-    assertThat(controller.currentPage).isEqualTo(page)
-    assertThat(controller.hasPreviousPage()).isFalse()
-    assertThat(controller.hasNextPage()).isFalse()
-    composeTestRule.setContent { controller.CurrentComposablePage() }
+      val page =
+        createPage("State Dependent Page") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
 
-    composeTestRule.checkActionButtons("Cancel", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = null, exists = false)
-    composeTestRule.checkActionButtons("Finish", enabled = false, exists = true)
+            override fun canCancel() = pageState.canCancel
 
-    // 2. change state and check again
-    stateProvider.getOrCreateState { PageState() }.canCancel = true
-    stateProvider.getOrCreateState { PageState() }.canProceed = true
+            override fun canProceed() = pageState.canProceed
 
-    composeTestRule.checkActionButtons("Cancel", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = null, exists = false)
-    composeTestRule.checkActionButtons("Finish", enabled = true, exists = true)
-  }
+            val pageState: PageState
+              get() = stateContext.getOrCreateState { PageState() }
+          }
+        }
+
+      val controller = FakeController(listOf(page), wizardState, this)
+
+      // 1. check current page: State Dependent Page
+      waitUntil { controller.currentPage != null }
+      assertThat(controller.currentPage).isEqualTo(page)
+      assertThat(controller.hasPreviousPage()).isFalse()
+      assertThat(controller.hasNextPage()).isFalse()
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsNotEnabled()
+
+      // 2. change state and check again
+      wizardState.getOrCreateState { PageState() }.canCancel = true
+      wizardState.getOrCreateState { PageState() }.canProceed = true
+
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
 
   /** Check navigation flow and see if correct actions are shown based on the state change. */
+  @OptIn(ExperimentalTestApi::class)
   @Test
-  fun `basic flow, show next or finish action button based on the page visibility`() {
-    class Page1State : WizardStateElement {
-      override fun WizardState.handleFinished() = Unit
+  fun `basic flow, show next or finish action button based on the page visibility`() =
+    runTest(dispatcher) {
+      class Page1State : WizardStateElement {
+        override fun WizardState.handleFinished() = Unit
 
-      var canShown by mutableStateOf<Boolean>(true)
-    }
-
-    class Page2State : WizardStateElement {
-      override fun WizardState.handleFinished() = Unit
-
-      var canShown by mutableStateOf<Boolean>(true)
-    }
-
-    val page1 =
-      createPage("Page1") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = pageState.canShown
-
-          val pageState: Page1State
-            get() = stateContext.getOrCreateState { Page1State() }
-        }
+        var canShow by mutableStateOf<Boolean>(true)
       }
 
-    val page2 =
-      createPage("Page2") { stateContext ->
-        object : WizardPageControl() {
-          override fun shouldShow(): Boolean = pageState.canShown
+      class Page2State : WizardStateElement {
+        override fun WizardState.handleFinished() = Unit
 
-          val pageState: Page2State
-            get() = stateContext.getOrCreateState { Page2State() }
-        }
+        var canShow by mutableStateOf<Boolean>(true)
       }
 
-    val stateProvider = WizardState()
-    val controller = FakeController(listOf(page1, page2), stateProvider)
+      val wizardState = WizardState()
 
-    // 1. check current page: page1
-    assertThat(controller.currentPage).isEqualTo(page1)
-    assertThat(controller.hasPreviousPage()).isFalse()
-    assertThat(controller.hasNextPage()).isTrue()
-    composeTestRule.setContent { controller.CurrentComposablePage() }
+      val page1 =
+        createPage(
+          "Page1",
+          navigationStateDependencyProvider = {
+            wizardState.getOrCreateState { Page2State() }.canShow
+          },
+        ) { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = pageState.canShow
 
-    composeTestRule.checkActionButtons("Cancel", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Finish", enabled = null, exists = false)
+            val pageState: Page1State
+              get() = stateContext.getOrCreateState { Page1State() }
+          }
+        }
 
-    // 2. change state and check again
-    stateProvider.getOrCreateState { Page2State() }.canShown = false
+      val page2 =
+        createPage("Page2") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = pageState.canShow
 
-    composeTestRule.checkActionButtons("Cancel", enabled = true, exists = true)
-    composeTestRule.checkActionButtons("Previous", enabled = false, exists = true)
-    composeTestRule.checkActionButtons("Next", enabled = null, exists = false)
-    composeTestRule.checkActionButtons("Finish", enabled = true, exists = true)
-  }
+            val pageState: Page2State
+              get() = stateContext.getOrCreateState { Page2State() }
+          }
+        }
 
-  private fun StudioComposeTestRule.checkActionButtons(
-    text: String,
-    enabled: Boolean?, // set null if not applicable.
-    exists: Boolean,
-  ) {
-    if (enabled == true) onNode(hasText(text)).assertIsEnabled()
-    else if (enabled == false) onNode(hasText(text)).assertIsNotEnabled()
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
 
-    if (exists) onNode(hasText(text)).assertExists() else onNode(hasText(text)).assertDoesNotExist()
-  }
+      // 1. check current page: page1
+      waitUntil { controller.currentPage != null }
+      assertThat(controller.currentPage).isEqualTo(page1)
+      assertThat(controller.hasPreviousPage()).isFalse()
+      assertThat(controller.hasNextPage()).isTrue()
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Next").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
+
+      // 2. change state and check again
+      wizardState.getOrCreateState { Page2State() }.canShow = false
+
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+
+      composeTestRule.waitUntilDoesNotExist(hasText("Next"))
+
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `transition to loading state and then ready state on next click`() =
+    runTest(dispatcher) {
+      // Prepare
+      val wizardState = WizardState()
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      // Create page2 with some delay in its visibility check.
+      val page2 =
+        createPage("Page2") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              delay(2.seconds) // Injected delay
+              return true
+            }
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+      waitUntil { controller.currentPage == page1 }
+
+      // Act
+      controller.goNext()
+
+      // Assert: Mid-Transition State
+      assertThat(controller.navigationState).isEqualTo(NavigationState.InProgress)
+
+      // The UI should reflect the transition by showing a loading indicator.
+      composeTestRule.onNodeWithText("Loading...").assertExists()
+
+      // During the transition, the navigation buttons should be disabled to prevent
+      // conflicting actions, as per the logic we added to `updateNavigation`.
+      composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertIsNotEnabled()
+
+      // Advance time
+      advanceTimeBy(2.1.seconds)
+
+      // Assert
+      assertThat(controller.navigationState).isEqualTo(NavigationState.Ready)
+      assertThat(controller.currentPage).isEqualTo(page2)
+      composeTestRule.onNodeWithText("Loading...").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `goNext when shouldShow throws exception enters ErrorState`() =
+    runTest(dispatcher) {
+      // Prepare
+      val wizardState = WizardState()
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      // Configure page2's control provider to throw an exception
+      val page2 =
+        createPage("Page2") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              throw RetryableException("Failed to load page configuration")
+            }
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+      waitUntil { controller.currentPage == page1 }
+
+      // Act
+      controller.goNext()
+
+      waitUntil { controller.navigationState != NavigationState.Ready }
+
+      // Assert
+      // 1. Check the controller's internal state
+      assertThat(controller.navigationState).isInstanceOf(NavigationState.Error::class.java)
+      val errorState = controller.navigationState as NavigationState.Error
+      assertThat(errorState.message).isEqualTo("Failed to load page configuration")
+
+      // 2. Check the UI for the error message and Retry button
+      composeTestRule
+        .onNodeWithText("Failed to load page configuration", substring = true)
+        .assertExists()
+      composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
+
+      // 3. Check the main navigation buttons at the bottom
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
+    }
+
+  @Test
+  fun `goNext from commit point page clears navigation history`() =
+    runTest(dispatcher) {
+      // Prepare
+      val wizardState = WizardState()
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val page2 =
+        createPage("Page2", isCommitPoint = true) { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val page3 =
+        createPage("Page3") { stateContext ->
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2, page3), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Act (step 1): Navigate from page1 to page2
+      waitUntil { controller.currentPage == page1 }
+      controller.goNext()
+      waitUntil { controller.currentPage == page2 }
+
+      // On the commit point page, we should be able to go back.
+      assertThat(controller.hasPreviousPage()).isTrue()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
+
+      // Act (step 2): Navigate from page2 to page3. This is the action that should clear the
+      // history.
+      controller.goNext()
+      waitUntil { controller.currentPage == page3 }
+
+      // Assert
+      assertThat(controller.hasPreviousPage()).isFalse()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
+      composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
 }

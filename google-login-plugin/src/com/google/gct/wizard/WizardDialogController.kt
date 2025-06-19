@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +30,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.intellij.openapi.diagnostic.Logger
 import javax.swing.JComponent
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
 import org.jetbrains.jewel.ui.theme.defaultButtonStyle
+
+private val log
+  get() = Logger.getInstance(WizardDialogController::class.java)
 
 /**
  * Base class for managing the flow and state of a wizard dialog.
@@ -66,7 +75,8 @@ import org.jetbrains.jewel.ui.theme.defaultButtonStyle
  */
 abstract class WizardDialogController(
   private val pageRegistry: List<WizardPage>,
-  private val state: WizardState = WizardState(),
+  private val state: WizardState,
+  private val scope: CoroutineScope,
 ) {
   // This is to handle navigation actions (cancel, back, proceed) and their states.
   private val navigationHandler: WizardNavigationHandler = WizardNavigationHandler()
@@ -74,8 +84,14 @@ abstract class WizardDialogController(
   // This tracks the order in which pages have been visited, enabling back navigation.
   private val visitedPages = mutableStateListOf<WizardPage>()
 
-  val currentPage: WizardPage
-    get() = visitedPages.lastOrNull() ?: error("Should not reach this state.")
+  val currentPage: WizardPage?
+    get() = visitedPages.lastOrNull()
+
+  // State to track if we are busy calculating the next page.
+  var navigationState by mutableStateOf<NavigationState>(NavigationState.Ready)
+    private set
+
+  private var navigationJob: Job? = null
 
   init {
     advanceToNextVisiblePage(startIndex = 0)
@@ -84,25 +100,57 @@ abstract class WizardDialogController(
   /** Renders the currently active wizard page. */
   @Composable
   fun CurrentComposablePage() {
-    val page = currentPage
+    val targetPage = currentPage
 
-    with(navigationHandler) { page.updateNavigation() }
+    Column {
+      Box(Modifier.weight(1f)) {
+        if (targetPage == null) {
+          // Draw loading...
+          InProgress()
+        } else {
+          with(navigationHandler) { targetPage.updateNavigation() }
 
-    with(page) {
-      Column {
-        // Draw main page content
-        Box(Modifier.weight(1f)) { state.composableContent() }
-        Divider(Orientation.Horizontal)
+          // This effect will re-launch whenever the dependency keys
+          // (i.e. keys that future navigation depends on for the current page)
+          // change, automatically updating the proceed button's state.
+          LaunchedEffect(with(targetPage) { state.navigationStateDependency }) {
+            navigationHandler.updateProceedButtonState()
+          }
 
-        Row(
-          Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          // Draw bottom left panel
-          state.navigationLeftPanel()
-          // Draw action buttons
-          navigationHandler.NavigationActions()
+          when (val navigationState = this@WizardDialogController.navigationState) {
+            is NavigationState.InProgress -> {
+              // Draw loading...
+              InProgress()
+            }
+            is NavigationState.Ready -> {
+              with(targetPage) {
+                // Draw main page content
+                state.composableContent()
+              }
+            }
+            is NavigationState.Error -> {
+              // Draw error message
+              Error(
+                errorMessage = navigationState.message ?: "Unknown error",
+                onRetry = { goNext() },
+              )
+            }
+          }
         }
+      }
+
+      Divider(Orientation.Horizontal)
+
+      Row(
+        Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        // Draw bottom left panel (only when ready)
+        if (navigationState is NavigationState.Ready && targetPage != null) {
+          with(targetPage) { state.navigationLeftPanel() }
+        }
+
+        navigationHandler.NavigationActions()
       }
     }
   }
@@ -116,23 +164,63 @@ abstract class WizardDialogController(
   /** Cancels the wizard dialog and potentially discards any unsaved changes. */
   abstract fun cancel()
 
-  /** Navigates back to the previous step in the wizard. */
+  /** Navigates back to the previous step in the wizard or abort navigation in progress. */
   fun goPrevious() {
-    visitedPages.removeLast()
-  }
-
-  private fun advanceToNextVisiblePage(startIndex: Int) {
-    val nextPage = findNextVisiblePage(startIndex)
-
-    if (nextPage != null) {
-      visitedPages.add(nextPage)
-    } else {
-      applyChangesOnFinish()
-      close()
+    when (navigationState) {
+      is NavigationState.Error,
+      is NavigationState.InProgress -> {
+        navigationJob?.cancel()
+        navigationJob = null
+        navigationState = NavigationState.Ready
+      }
+      is NavigationState.Ready -> {
+        visitedPages.removeLast()
+        navigationHandler.updateProceedButtonState()
+      }
     }
   }
 
-  private fun findNextVisiblePage(startIndex: Int): WizardPage? {
+  private fun advanceToNextVisiblePage(startIndex: Int) {
+    val fromPage = currentPage
+
+    // Capture the job so it can be cancelled.
+    navigationJob =
+      scope.launch {
+        navigationState = NavigationState.InProgress
+        try {
+          val nextPage = findNextVisiblePage(startIndex)
+
+          if (nextPage != null) {
+            //  Handle the commit point logic. If the page we are leaving is marked
+            //  as a point of no return, we wipe the entire navigation history.
+            //  This effectively "commits" the user's progress and prevents them
+            //  from navigating back to any preceding pages.
+            if (fromPage?.isCommitPoint == true) {
+              visitedPages.clear()
+            }
+
+            visitedPages.add(nextPage)
+            navigationHandler.updateProceedButtonState()
+            navigationState = NavigationState.Ready
+          } else {
+            navigationState = NavigationState.Ready
+            applyChangesOnFinish()
+            close()
+          }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: RetryableException) {
+          navigationState = NavigationState.Error(e.message, e.cause)
+        } catch (throwable: Throwable) {
+          navigationState = NavigationState.Error("Unknown error", throwable)
+          log.warn("Finding next page", throwable)
+        } finally {
+          navigationJob = null
+        }
+      }
+  }
+
+  private suspend fun findNextVisiblePage(startIndex: Int): WizardPage? {
     for (i in startIndex until pageRegistry.size) {
       val page = pageRegistry[i]
       if (page.controlProvider(state).shouldShow()) {
@@ -144,7 +232,8 @@ abstract class WizardDialogController(
 
   /** Navigates to the next step in the wizard or finish. */
   fun goNext() {
-    advanceToNextVisiblePage(indexOf(currentPage) + 1)
+    val page = currentPage ?: return
+    advanceToNextVisiblePage(indexOf(page) + 1)
   }
 
   /**
@@ -162,7 +251,7 @@ abstract class WizardDialogController(
    * @return `true` if there are more steps, `false` otherwise.
    */
   fun hasNextPage(): Boolean {
-    return findNextVisiblePage(indexOf(currentPage) + 1) != null
+    return navigationHandler.hasNextPage
   }
 
   private fun applyChangesOnFinish() {
@@ -188,9 +277,15 @@ abstract class WizardDialogController(
    */
   inner class WizardNavigationHandler {
     private var onCancel by mutableStateOf<WizardNavigationAction>(WizardNavigationAction.Cancel())
-    private var onBack by mutableStateOf<WizardNavigationAction>(WizardNavigationAction.Back())
+    private var onBack by
+      mutableStateOf<WizardNavigationAction>(WizardNavigationAction.Back.disabled)
     private var onProceed by
-      mutableStateOf<WizardNavigationAction>(WizardNavigationAction.Proceed())
+      mutableStateOf<WizardNavigationAction>(WizardNavigationAction.Proceed.disabled)
+
+    // State for the "Proceed" button's text ('Next' vs 'Finish').
+    // Defaults to true, assuming there's a next page until calculated otherwise.
+    var hasNextPage by mutableStateOf(true)
+      private set
 
     fun WizardPage.updateNavigation() {
       val control = controlProvider(state)
@@ -209,7 +304,33 @@ abstract class WizardDialogController(
     ) {
       this.onCancel = onCancel
       this.onBack = if (!hasPreviousPage()) WizardNavigationAction.Back.disabled else onBack
-      this.onProceed = onProceed
+      this.onProceed =
+        when (navigationState) {
+          is NavigationState.Error,
+          is NavigationState.InProgress -> WizardNavigationAction.Proceed.disabled
+          is NavigationState.Ready -> onProceed
+        }
+    }
+
+    /** Asynchronously determines if a next page exists and updates the state. */
+    fun updateProceedButtonState() {
+      scope.launch {
+        val page = currentPage
+
+        if (page == null) {
+          hasNextPage = false
+          return@launch
+        }
+
+        try {
+          val next = findNextVisiblePage(indexOf(page) + 1)
+          hasNextPage = next != null
+        } catch (e: CancellationException) {
+          throw e
+        } catch (throwable: Throwable) {
+          log.warn("Finding next page", throwable)
+        }
+      }
     }
 
     @Composable
@@ -223,3 +344,14 @@ abstract class WizardDialogController(
     }
   }
 }
+
+/**
+ * An exception representing a transient failure where the failed operation can be retried.
+ *
+ * This is typically used for issues like a temporary network hiccup or a service that is
+ * momentarily busy.
+ *
+ * @param message The user-facing error message.
+ * @param cause The optional, underlying throwable that caused this retryable failure.
+ */
+class RetryableException(message: String, cause: Throwable? = null) : Exception(message, cause)

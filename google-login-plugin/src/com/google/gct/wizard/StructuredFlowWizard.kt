@@ -18,12 +18,20 @@ package com.google.gct.wizard
 import androidx.compose.runtime.CompositionLocalProvider
 import com.android.tools.adtui.compose.LocalProject
 import com.android.tools.adtui.compose.StudioComposePanel
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.util.ui.JBUI
 import java.awt.Dimension
 import javax.swing.Action
 import javax.swing.JComponent
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.jetbrains.jewel.foundation.ExperimentalJewelApi
 import org.jetbrains.jewel.foundation.enableNewSwingCompositing
 
@@ -44,28 +52,40 @@ import org.jetbrains.jewel.foundation.enableNewSwingCompositing
 class StructuredFlowWizard(
   val project: Project?,
   title: String,
+  val wizardState: WizardState,
   val wizardPages: List<WizardPage>,
   private val minimumSize: Dimension = DEFAULT_MIN_SIZE,
   private val preferredSize: Dimension = DEFAULT_PREFERRED_SIZE,
 ) : DialogWrapper(project) {
 
-  private val controller =
-    object : WizardDialogController(wizardPages) {
-      override val component: JComponent
-        get() = rootPane
+  // A CoroutineScope tied to the lifecycle of this wizard dialog.
+  private val scope =
+    CoroutineScope(
+      SupervisorJob() +
+        Dispatchers.EDT +
+        ModalityState.any().asContextElement() +
+        CoroutineName(javaClass.simpleName)
+    )
 
-      override fun close() {
-        close(OK_EXIT_CODE)
-      }
-
-      override fun cancel() {
-        close(CANCEL_EXIT_CODE)
-      }
-    }
+  private val controller: WizardDialogController
 
   init {
     this.title = title
     init()
+
+    controller =
+      object : WizardDialogController(wizardPages, wizardState, scope) {
+        override val component: JComponent
+          get() = rootPane
+
+        override fun close() {
+          close(OK_EXIT_CODE)
+        }
+
+        override fun cancel() {
+          close(CANCEL_EXIT_CODE)
+        }
+      }
   }
 
   override fun createActions(): Array<Action> {
@@ -88,6 +108,11 @@ class StructuredFlowWizard(
     component.minimumSize = minimumSize
 
     return component
+  }
+
+  override fun dispose() {
+    super.dispose()
+    scope.cancel("The wizard dialog is being disposed.")
   }
 }
 

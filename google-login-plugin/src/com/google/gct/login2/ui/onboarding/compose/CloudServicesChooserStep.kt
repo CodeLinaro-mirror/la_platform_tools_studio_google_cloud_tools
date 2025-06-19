@@ -37,10 +37,8 @@ import com.android.tools.adtui.compose.LingeringTooltip
 import com.android.tools.idea.flags.StudioFlags
 import com.google.gct.login2.GoogleLoginService
 import com.google.gct.login2.LoginFeature
-import com.google.gct.login2.NotificationsEnforcedFeature
 import com.google.gct.login2.OAuthScope
 import com.google.gct.login2.PreferredUser
-import com.google.gct.login2.UserInfoEnforcedFeature
 import com.google.gct.login2.toText
 import com.google.gct.login2.ui.onboarding.allowedFeaturesList
 import com.google.gct.login2.ui.onboarding.compose.GoogleSignInWizard.SignInState
@@ -106,11 +104,27 @@ internal class SignInStepPage : WizardPage() {
 
     return signInState.signedInUser != PreferredUser.None
   }
+
+  override val WizardState.navigationStateDependency: Any?
+    get() {
+      val signInState = getOrCreateState { SignInState() }
+      return signInState.requiredIntegrations.toList()
+    }
+
+  /**
+   * This page acts as a commit point because it logs the user into their selected features after a
+   * successful consent flow. This action is final.
+   */
+  override val isCommitPoint = true
 }
 
 @Composable
 internal fun WizardState.CloudServicesChooserStep() {
-  val requiredIntegrations = getOrCreateState { SignInState() }.requiredIntegrations
+  val signInState =
+    getOrCreateState { SignInState() }
+      .apply { loginType = GoogleLoginPluginEvent.LoginType.COMBINED_LOGIN }
+
+  val requiredIntegrations = signInState.requiredIntegrations
 
   InnerWizardContentPage(header = { CombinedSignedInPageTitle() }) {
     Column(Modifier.padding(vertical = 16.dp, horizontal = 32.dp)) {
@@ -147,11 +161,8 @@ internal fun scopeText(features: Set<OAuthScope>) = "${features.toText() } will 
 @Composable
 internal fun WizardState.CloudServicesNavigationLeftPanel() {
   val requiredIntegrations =
-    (getOrCreateState { SignInState() }.requiredIntegrations +
-        listOfNotNull(
-          LoginFeature.getExtensionByKey(UserInfoEnforcedFeature.KEY),
-          LoginFeature.getExtensionByKey(NotificationsEnforcedFeature.KEY),
-        ))
+    getOrCreateState { SignInState() }
+      .requiredIntegrations
       .flatMap { it.oAuthScopes }
       .filter { !it.is1P }
       .toSet()
