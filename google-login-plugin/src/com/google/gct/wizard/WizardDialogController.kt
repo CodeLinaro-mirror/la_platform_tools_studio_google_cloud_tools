@@ -294,12 +294,21 @@ abstract class WizardDialogController(
   }
 
   /**
-   * Checks if a previous page is available in the wizard.
+   * Checks if a previous page is available.
    *
-   * @return `true` if a previous page exists, `false` otherwise.
+   * This allows for standard back navigation in a `Ready` state, or for canceling an
+   * action/dismissing an error in `InProgress` or `Error` states.
    */
   fun hasPreviousPage(): Boolean {
-    return visitedPages.size > 1
+    return when (navigationState) {
+      is NavigationState.Error,
+      is NavigationState.InProgress -> {
+        currentPage != null
+      }
+      is NavigationState.Ready -> {
+        visitedPages.size > 1
+      }
+    }
   }
 
   /**

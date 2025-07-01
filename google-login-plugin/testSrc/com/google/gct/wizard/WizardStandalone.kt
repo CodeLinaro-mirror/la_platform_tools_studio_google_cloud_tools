@@ -60,7 +60,7 @@ private val page1 =
 
       override fun canCancel() = true
 
-      override fun canGoBack() = false
+      override fun canGoBack() = true
 
       override fun canProceed() = true
     }

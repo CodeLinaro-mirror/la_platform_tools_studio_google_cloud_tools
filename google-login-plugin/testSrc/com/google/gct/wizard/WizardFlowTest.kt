@@ -281,7 +281,7 @@ class WizardFlowTest {
       // During the transition, the navigation buttons should be disabled to prevent
       // conflicting actions, as per the logic we added to `updateNavigation`.
       composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
-      composeTestRule.onNodeWithText("Previous").assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertIsEnabled()
 
       // Advance time
       advanceTimeBy(2.1.seconds)
@@ -339,7 +339,7 @@ class WizardFlowTest {
       composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
 
       // 3. Check the main navigation buttons at the bottom
-      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
       composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
