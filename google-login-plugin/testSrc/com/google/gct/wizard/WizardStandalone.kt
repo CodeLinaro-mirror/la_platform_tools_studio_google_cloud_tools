@@ -56,7 +56,10 @@ private val wizardState =
 private val page1 =
   createPage("Page 1") { stateContext ->
     object : WizardPageControl() {
-      override suspend fun shouldShow(): Boolean = true
+      override suspend fun shouldShow(): Boolean {
+        delay(5000)
+        return true
+      }
 
       override fun canCancel() = true
 

@@ -517,4 +517,68 @@ class WizardFlowTest {
         .assertExists()
       composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
     }
+
+  @Test
+  fun `initial load error`() =
+    runTest(dispatcher) {
+      // Prepare: A wizard where the very first page will fail to load.
+      val wizardState = WizardState()
+      val page1 =
+        createPage("Page 1") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              throw RetryableException("Failed to initialize")
+            }
+          }
+        }
+      val controller = FakeController(listOf(page1), wizardState, this)
+
+      // Act
+      // Set the content, which triggers the initial page load.
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Verify
+      waitUntil { controller.navigationState is NavigationState.Error }
+      assertThat(controller.currentPage).isNull()
+
+      composeTestRule.onNodeWithText("Loading...").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Failed to initialize", substring = true).assertExists()
+      composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `can retry on initial load error`() =
+    runTest(dispatcher) {
+      // Prepare: A page that fails the first time but succeeds on retry.
+      var shouldFail = true
+      val wizardState = WizardState()
+      val page1 =
+        createPage("Page 1") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              if (shouldFail) {
+                shouldFail = false // Ensure the next attempt succeeds
+                throw RetryableException("Initial failure")
+              }
+              return true
+            }
+          }
+        }
+      val controller = FakeController(listOf(page1), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Initial State: Let the first load fail.
+      waitUntil { controller.navigationState is NavigationState.Error }
+      composeTestRule.onNodeWithText("Retry").assertExists().performClick()
+
+      // Act
+      // Let the retry action complete.
+      waitUntil { controller.navigationState is NavigationState.Ready }
+
+      // Verify
+      // The wizard has recovered and is now on the first page.
+      assertThat(controller.currentPage).isEqualTo(page1)
+      composeTestRule.onNodeWithText("Initial failure", substring = true).assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
 }

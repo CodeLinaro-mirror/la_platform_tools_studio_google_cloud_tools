@@ -103,39 +103,34 @@ abstract class WizardDialogController(
   @Composable
   fun CurrentComposablePage() {
     val targetPage = currentPage
-
     Column {
       Box(Modifier.weight(1f)) {
-        if (targetPage == null) {
-          // Draw loading...
-          InProgress()
-        } else {
-          with(navigationHandler) { targetPage.updateNavigation() }
+        with(navigationHandler) { targetPage?.updateNavigation() }
 
-          // This effect will re-launch whenever the dependency keys
-          // (i.e. keys that future navigation depends on for the current page)
-          // change, automatically updating the proceed button's state.
-          LaunchedEffect(with(targetPage) { state.navigationStateDependency }) {
-            navigationHandler.updateProceedButtonState()
+        when (val navigationState = this@WizardDialogController.navigationState) {
+          is NavigationState.InProgress -> {
+            // Draw loading...
+            InProgress(navigationState.message)
           }
+          is NavigationState.Error -> {
+            // Draw error message and retry button
+            Error(errorMessage = navigationState.message ?: "Unknown error", onRetry = { goNext() })
+          }
+          is NavigationState.Ready -> {
+            // For temporary null target page case, we show nothing.
+            targetPage ?: return
 
-          when (val navigationState = this@WizardDialogController.navigationState) {
-            is NavigationState.InProgress -> {
-              // Draw loading...
-              InProgress(navigationState.message)
+            // Only the Ready state truly depends on the targetPage.
+            // This effect will re-launch whenever the dependency keys
+            // (i.e. keys that future navigation depends on for the current page)
+            // change, automatically updating the proceed button's state.
+            LaunchedEffect(with(targetPage) { state.navigationStateDependency }) {
+              navigationHandler.updateProceedButtonState()
             }
-            is NavigationState.Ready -> {
-              with(targetPage) {
-                // Draw main page content
-                state.composableContent()
-              }
-            }
-            is NavigationState.Error -> {
-              // Draw error message
-              Error(
-                errorMessage = navigationState.message ?: "Unknown error",
-                onRetry = { goNext() },
-              )
+
+            with(targetPage) {
+              // Draw main page content
+              state.composableContent()
             }
           }
         }
@@ -289,7 +284,7 @@ abstract class WizardDialogController(
 
   /** Navigates to the next step in the wizard or finish. */
   fun goNext() {
-    val page = currentPage ?: return
+    val page = currentPage ?: return advanceToNextVisiblePage(startIndex = 0)
     advanceToNextVisiblePage(indexOf(page) + 1)
   }
 
