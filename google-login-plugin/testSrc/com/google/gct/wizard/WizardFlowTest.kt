@@ -23,12 +23,15 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.android.tools.adtui.compose.utils.StudioComposeTestRule.Companion.createStudioComposeTestRule
 import com.google.common.truth.Truth.assertThat
 import com.intellij.testFramework.ApplicationRule
 import com.intellij.testFramework.common.waitUntil
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -128,8 +131,6 @@ class WizardFlowTest {
   fun `basic flow, state change on the fly, action button availability gets changed`() =
     runTest(dispatcher) {
       class PageState : WizardStateElement {
-        override fun WizardState.handleFinished() = Unit
-
         var canCancel by mutableStateOf<Boolean>(false)
         var canProceed by mutableStateOf<Boolean>(false)
       }
@@ -180,14 +181,10 @@ class WizardFlowTest {
   fun `basic flow, show next or finish action button based on the page visibility`() =
     runTest(dispatcher) {
       class Page1State : WizardStateElement {
-        override fun WizardState.handleFinished() = Unit
-
         var canShow by mutableStateOf<Boolean>(true)
       }
 
       class Page2State : WizardStateElement {
-        override fun WizardState.handleFinished() = Unit
-
         var canShow by mutableStateOf<Boolean>(true)
       }
 
@@ -276,7 +273,7 @@ class WizardFlowTest {
       controller.goNext()
 
       // Assert: Mid-Transition State
-      assertThat(controller.navigationState).isEqualTo(NavigationState.InProgress)
+      assertThat(controller.navigationState).isEqualTo(NavigationState.InProgress())
 
       // The UI should reflect the transition by showing a loading indicator.
       composeTestRule.onNodeWithText("Loading...").assertExists()
@@ -284,7 +281,7 @@ class WizardFlowTest {
       // During the transition, the navigation buttons should be disabled to prevent
       // conflicting actions, as per the logic we added to `updateNavigation`.
       composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
-      composeTestRule.onNodeWithText("Previous").assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertIsEnabled()
 
       // Advance time
       advanceTimeBy(2.1.seconds)
@@ -342,7 +339,7 @@ class WizardFlowTest {
       composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
 
       // 3. Check the main navigation buttons at the bottom
-      composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
+      composeTestRule.onNodeWithText("Previous").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Finish").assertDoesNotExist()
       composeTestRule.onNodeWithText("Next").assertIsNotEnabled()
@@ -397,6 +394,191 @@ class WizardFlowTest {
       composeTestRule.onNodeWithText("Previous").assertExists().assertIsNotEnabled()
       composeTestRule.onNodeWithText("Cancel").assertExists().assertIsEnabled()
       composeTestRule.onNodeWithText("Next").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `applyChangesOnFinish when all sub-tasks succeed completes without error`() =
+    runTest(dispatcher) {
+      val workHitLog = MutableStateFlow<List<String>>(emptyList())
+      // Prepare
+      val wizardState = WizardState()
+
+      class Page1State : WizardStateElement {
+        override val handleFinishedTask =
+          HandleFinishedTask(description = "task 1") {
+            delay(1000)
+            workHitLog.update { it + "task 1" }
+          }
+      }
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            private val page1State = stateContext.getOrCreateState { Page1State() }
+
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      class Page2State : WizardStateElement {
+        override val handleFinishedTask =
+          HandleFinishedTask(description = "task 2") {
+            delay(1000)
+            workHitLog.update { it + "task 2" }
+          }
+      }
+
+      val page2 =
+        createPage("Page2") { stateContext ->
+          object : WizardPageControl() {
+            private val page2State = stateContext.getOrCreateState { Page2State() }
+
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+      waitUntil { controller.currentPage == page1 }
+
+      // Action
+      controller.goNext()
+      waitUntil { controller.currentPage != page1 }
+      assertThat(controller.currentPage).isEqualTo(page2)
+      composeTestRule.onNodeWithText("Finish").assertIsEnabled().performClick()
+
+      // Assert
+      waitUntil { workHitLog.value.size == 2 }
+      assertThat(workHitLog.value).containsExactlyElementsIn(listOf("task 1", "task 2"))
+    }
+
+  @Test
+  fun `applyChangesOnFinish when one sub-task fails throws FinishOperationException`() =
+    runTest(dispatcher) {
+      // Prepare
+      val workHitLog = MutableStateFlow<List<String>>(emptyList())
+      val wizardState = WizardState()
+
+      class Page1State : WizardStateElement {
+        override val handleFinishedTask =
+          HandleFinishedTask(description = "task 1") {
+            delay(1000)
+            workHitLog.update { it + "task 1" }
+          }
+      }
+
+      val page1 =
+        createPage("Page1") { stateContext ->
+          object : WizardPageControl() {
+            private val page1State = stateContext.getOrCreateState { Page1State() }
+
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      class Page2State : WizardStateElement {
+        override val handleFinishedTask =
+          HandleFinishedTask(description = "task 2") {
+            delay(1000)
+            workHitLog.update { it + "task 2" }
+
+            throw Exception("Error")
+          }
+      }
+
+      val page2 =
+        createPage("Page2") { stateContext ->
+          object : WizardPageControl() {
+            private val page2State = stateContext.getOrCreateState { Page2State() }
+
+            override suspend fun shouldShow(): Boolean = true
+          }
+        }
+
+      val controller = FakeController(listOf(page1, page2), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+      waitUntil { controller.currentPage == page1 }
+
+      // Action
+      controller.goNext()
+      waitUntil { controller.currentPage != page1 }
+      assertThat(controller.currentPage).isEqualTo(page2)
+
+      composeTestRule.onNodeWithText("Finish").assertIsEnabled().performClick()
+
+      // Assert
+      waitUntil { workHitLog.value.size == 2 }
+      assertThat(workHitLog.value).containsExactlyElementsIn(listOf("task 1", "task 2"))
+
+      waitUntil { controller.navigationState is NavigationState.Error }
+      composeTestRule
+        .onNodeWithText("One or more applying changes didn't go through", substring = true)
+        .assertExists()
+      composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `initial load error`() =
+    runTest(dispatcher) {
+      // Prepare: A wizard where the very first page will fail to load.
+      val wizardState = WizardState()
+      val page1 =
+        createPage("Page 1") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              throw RetryableException("Failed to initialize")
+            }
+          }
+        }
+      val controller = FakeController(listOf(page1), wizardState, this)
+
+      // Act
+      // Set the content, which triggers the initial page load.
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Verify
+      waitUntil { controller.navigationState is NavigationState.Error }
+      assertThat(controller.currentPage).isNull()
+
+      composeTestRule.onNodeWithText("Loading...").assertDoesNotExist()
+      composeTestRule.onNodeWithText("Failed to initialize", substring = true).assertExists()
+      composeTestRule.onNodeWithText("Retry").assertExists().assertIsEnabled()
+    }
+
+  @Test
+  fun `can retry on initial load error`() =
+    runTest(dispatcher) {
+      // Prepare: A page that fails the first time but succeeds on retry.
+      var shouldFail = true
+      val wizardState = WizardState()
+      val page1 =
+        createPage("Page 1") {
+          object : WizardPageControl() {
+            override suspend fun shouldShow(): Boolean {
+              if (shouldFail) {
+                shouldFail = false // Ensure the next attempt succeeds
+                throw RetryableException("Initial failure")
+              }
+              return true
+            }
+          }
+        }
+      val controller = FakeController(listOf(page1), wizardState, this)
+      composeTestRule.setContent { controller.CurrentComposablePage() }
+
+      // Initial State: Let the first load fail.
+      waitUntil { controller.navigationState is NavigationState.Error }
+      composeTestRule.onNodeWithText("Retry").assertExists().performClick()
+
+      // Act
+      // Let the retry action complete.
+      waitUntil { controller.navigationState is NavigationState.Ready }
+
+      // Verify
+      // The wizard has recovered and is now on the first page.
+      assertThat(controller.currentPage).isEqualTo(page1)
+      composeTestRule.onNodeWithText("Initial failure", substring = true).assertDoesNotExist()
       composeTestRule.onNodeWithText("Finish").assertExists().assertIsEnabled()
     }
 }

@@ -18,13 +18,9 @@ package com.google.gct.wizard
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-class StateA() : WizardStateElement {
-  override fun WizardState.handleFinished() = Unit
-}
+class StateA() : WizardStateElement
 
-class StateB : WizardStateElement {
-  override fun WizardState.handleFinished() = Unit
-}
+class StateB : WizardStateElement
 
 class WizardStateTest {
   @Test
@@ -36,7 +32,7 @@ class WizardStateTest {
     assertThat(stateProvider.getOrCreateState { StateA() }).isEqualTo(stateA)
     assertThat(stateProvider.getOrCreateState { StateB() }).isEqualTo(stateB)
 
-    val currentStates = stateProvider.getCurrentStates()
+    val currentStates = stateProvider.getAllCurrentStateElements()
     assertThat(currentStates.size).isEqualTo(2)
     assertThat(currentStates).containsExactly(stateA, stateB)
   }

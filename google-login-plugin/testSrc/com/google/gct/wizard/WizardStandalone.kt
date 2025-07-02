@@ -18,6 +18,7 @@ package com.google.gct.wizard
 import androidx.compose.ui.awt.ComposeWindow
 import com.android.tools.adtui.compose.standaloneSingleWindowApplication
 import javax.swing.JComponent
+import javax.swing.SwingUtilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -25,16 +26,44 @@ import kotlinx.coroutines.delay
 import org.jetbrains.jewel.intui.standalone.theme.IntUiTheme
 import org.mockito.kotlin.mock
 
-private val wizardState = WizardState()
+class StateForPage1() : WizardStateElement {
+  override val handleFinishedTask = HandleFinishedTask(description = "work 1") { delay(3000) }
+}
+
+class StateForPage2() : WizardStateElement {
+  override val handleFinishedTask = HandleFinishedTask(description = "work 2") { delay(3000) }
+}
+
+class StateForPage3() : WizardStateElement {
+  override val handleFinishedTask = HandleFinishedTask(description = "work 3") { delay(5000) }
+}
+
+class StateForPage4() : WizardStateElement {
+  override val handleFinishedTask = HandleFinishedTask(description = "work 4") { delay(5000) }
+}
+
+class StateForPage5() : WizardStateElement
+
+private val wizardState =
+  WizardState().apply {
+    getOrCreateState { StateForPage1() }
+    getOrCreateState { StateForPage2() }
+    getOrCreateState { StateForPage3() }
+    getOrCreateState { StateForPage4() }
+    getOrCreateState { StateForPage5() }
+  }
 
 private val page1 =
   createPage("Page 1") { stateContext ->
     object : WizardPageControl() {
-      override suspend fun shouldShow(): Boolean = true
+      override suspend fun shouldShow(): Boolean {
+        delay(5000)
+        return true
+      }
 
       override fun canCancel() = true
 
-      override fun canGoBack() = false
+      override fun canGoBack() = true
 
       override fun canProceed() = true
     }
@@ -127,7 +156,7 @@ fun main() {
         override fun cancel() = dispose()
 
         private fun dispose() {
-          parentProvider?.invoke()?.dispose()
+          SwingUtilities.invokeLater { parentProvider?.invoke()?.dispose() }
         }
       }
 
