@@ -37,11 +37,6 @@ class GoogleLoginCredentialProviderImpl : GoogleLoginCredentialProvider {
     }
   }
 
-  override fun isUserLoggedIntoGemini(): Boolean {
-    val feature = getLoginFeature() ?: return false
-    return feature.isLoggedIn()
-  }
-
   private fun getCredential(): Credential? {
     val feature = getLoginFeature() ?: return null
     if (!feature.isLoggedIn()) {
