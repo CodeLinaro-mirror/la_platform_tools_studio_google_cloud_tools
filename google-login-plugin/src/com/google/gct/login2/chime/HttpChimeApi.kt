@@ -48,7 +48,6 @@ private const val ANDROID_STUDIO_PREF_KEY = "ANDROID_STUDIO_PROMOTIONAL"
 // Response values
 private const val PREFERENCE_NOTIFY = "NOTIFY"
 private const val PREFERENCE_DROP = "DROP"
-private const val PREFERENCE_SOURCE_DEFAULT = "BEHAVIOR_DEFAULT"
 
 class HttpChimeApi(
   private val transport: HttpTransport = NetHttpTransport(),
@@ -69,24 +68,18 @@ class HttpChimeApi(
         request.execute().parseAsString()
       } catch (e: IOException) {
         thisLogger().warn("Error while fetching user preference: ${e.message}")
-        return true
+        return false
       }
     val parser =
       try {
         Gson().fromJson(response, ChimeResponse::class.java)
       } catch (e: Exception) {
         thisLogger().warn("Error while parsing response: ${e.message}")
-        return true
+        return false
       }
 
     val entry = parser.preferenceResult?.firstOrNull() ?: return true
-    return when (entry.preference) {
-      PREFERENCE_NOTIFY -> true
-      PREFERENCE_DROP -> {
-        entry.source == PREFERENCE_SOURCE_DEFAULT
-      }
-      else -> false
-    }
+    return entry.preference == PREFERENCE_NOTIFY
   }
 
   @WorkerThread
